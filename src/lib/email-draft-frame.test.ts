@@ -33,6 +33,6 @@ for (const brand of ["photographer", "general", "studio"] as const) {
     const rows = html.match(/<table[^>]*table-layout:fixed[^>]*><tr>[\s\S]*?<\/tr><\/table>/g) ?? [];
     assert.equal(rows.length, 1, "one button row");
     assert.equal((rows[0].match(/<td /g) ?? []).length, 3, "three cells in the row");
-    assert.ok(rows[0].includes('height="36"'));
+    assert.ok(rows[0].includes('height="50"'));
   });
 }

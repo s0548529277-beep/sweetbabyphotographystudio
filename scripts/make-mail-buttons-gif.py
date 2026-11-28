@@ -8,8 +8,7 @@ Backgrounds MUST equal the mail card colours: studio #f8ede4, photographer #f7f3
 import sys, math, os, numpy as np
 from PIL import Image, ImageDraw, ImageFont
 out = sys.argv[1]; os.makedirs(out, exist_ok=True)
-K = 3; W, H = 320, 72           # displayed at 160x36 (was 160x50: 11px of empty space above and below the pill; 2026-11-28 compact mails)
-M = 8                            # empty margin above / below the pill (was 22)
+K = 3; W, H = 320, 100          # displayed at 160x50
 FONTB = "/usr/share/fonts/truetype/freefont/FreeSansBold.ttf"
 def lerp(a, b, t): return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
 STUDIO = [(45, 61, 43), (76, 100, 72), (150, 88, 112), (45, 61, 43)]      # logo green -> sage-green -> deep rose (price cards + Noa bot colours)
@@ -26,7 +25,7 @@ def make(label, pal, bg_hex, name, float_amp=0, frames_n=1, soft=False, ink=(255
         dy = 0
         im = Image.new("RGB", (W * K, H * K), BG)
         # gradient pill
-        x0, y0, x1, y1 = 10 * K, M * K + dy, (W - 10) * K, (H - M) * K + dy
+        x0, y0, x1, y1 = 10 * K, 22 * K + dy, (W - 10) * K, (H - 22) * K + dy
         grad = Image.new("RGB", (x1 - x0, y1 - y0))
         gx = np.linspace(0, 1, x1 - x0)[None, :, None]
         a = np.array(c1)[None, None, :] * (1 - gx) + np.array(c2)[None, None, :] * gx
