@@ -26,6 +26,7 @@ import {
   markNewbornGalleryOpened,
   deleteNewbornOrder,
   sendNewbornPaymentReminderEmails,
+  resendNewbornContract,
 } from "@/lib/newborn-orders.functions";
 import {
   listNewbornPackageTypes,
@@ -279,6 +280,7 @@ function NewbornPackagesAdmin() {
   const runOutdoorPayment = useServerFn(updateOutdoorOrderPayment);
   const runOutdoorReminders = useServerFn(sendOutdoorPaymentReminderEmails);
   const runSendOutdoorContract = useServerFn(sendOutdoorContract);
+  const runSendNewbornContract = useServerFn(resendNewbornContract);
   const fetchStudioOrders = useServerFn(listStudioCustomOrders);
   const runDeleteStudio = useServerFn(deleteStudioCustomOrder);
   const runStudioPayment = useServerFn(updateStudioCustomOrderPayment);
@@ -656,6 +658,28 @@ function NewbornPackagesAdmin() {
     }
   };
 
+  /** "שליחת חוזה" on the newborn card — the same server function as the client page's resend button (snapshot of the text is saved, signed contracts are never overwritten). */
+  const sendNewbornContractHub = async (order: OrderRow) => {
+    if (!order.contact_email) return toast.error("לא נמצאה כתובת מייל ללקוחה הזו");
+    if (!order.session_date) return toast.error("יש להגדיר תאריך צילום לפני שליחת החוזה");
+    if (order.contract_confirmed_at) {
+      if (!confirm("הלקוחה כבר אישרה את החוזה. לשלוח לה אותו שוב?")) return;
+    } else if (order.contract_sent_at) {
+      if (!confirm("החוזה כבר נשלח. לשלוח אותו שוב?")) return;
+    }
+    setSendingContractId(order.id);
+    try {
+      const res = await runSendNewbornContract({ data: { id: order.id } });
+      if (res.ok) toast.success("החוזה נשלח");
+      else toast.error("שליחת החוזה נכשלה");
+      qc.invalidateQueries({ queryKey: ["newborn-orders"] });
+    } catch (e) {
+      toast.error(heError(e, "שליחת החוזה נכשלה"));
+    } finally {
+      setSendingContractId(null);
+    }
+  };
+
   const saveHubPayment = async (r: HubRow, amount: number) => {
     if (r.kind === "newborn") await runUpdatePayment({ data: { id: r.id, amount_paid: amount } });
     else if (r.kind === "outdoor") await runOutdoorPayment({ data: { id: r.id, amount_paid: amount } });
@@ -1022,10 +1046,12 @@ function NewbornPackagesAdmin() {
                   row={r}
                   busyStep={busyStep}
                   openingGallery={openingGalleryId === order.id}
+                  sendingContract={sendingContractId === order.id}
                   onToggleStep={(stepKey, done) => toggleStep(order, stepKey, done)}
                   onEdit={() => openEdit(order)}
                   onDelete={() => remove(order)}
                   onOpenGallery={() => openGallery(order)}
+                  onSendContract={() => sendNewbornContractHub(order)}
                 />
               );
             })}

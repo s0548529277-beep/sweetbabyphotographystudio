@@ -294,18 +294,22 @@ export function NewbornHubCard({
   row,
   busyStep,
   openingGallery,
+  sendingContract,
   onToggleStep,
   onEdit,
   onDelete,
   onOpenGallery,
+  onSendContract,
 }: {
   row: HubRow;
   busyStep: string | null;
   openingGallery: boolean;
+  sendingContract: boolean;
   onToggleStep: (stepKey: string, done: boolean) => void;
   onEdit: () => void;
   onDelete: () => void;
   onOpenGallery: () => void;
+  onSendContract: () => void;
 }) {
   const o = row.raw;
   return (
@@ -332,6 +336,26 @@ export function NewbornHubCard({
           </>
         }
       />
+
+      {/* Orders mirrored from the photographer site have no contract of their own here (same rule as the contract chip). */}
+      {!o.external_source && (
+        <button
+          type="button"
+          onClick={onSendContract}
+          disabled={sendingContract}
+          title={
+            !row.email
+              ? "יש להוסיף מייל ללקוחה קודם"
+              : o.contract_sent_at
+                ? "החוזה כבר נשלח — לחיצה שולחת שוב"
+                : undefined
+          }
+          className={GALLERY_BTN}
+        >
+          {sendingContract ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileSignature className="h-3.5 w-3.5" />}
+          {o.contract_sent_at ? "שליחת חוזה שוב" : "שליחת חוזה"}
+        </button>
+      )}
 
       <button
         type="button"
