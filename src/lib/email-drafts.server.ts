@@ -18,8 +18,8 @@
  * AUTO_FIRST_REPLY_ENABLED = false, so the assistant only prepares drafts.
  *
  * Cheap by design: a Gmail search every run, AI only for real new threads
- * (per-run caps in DraftRunLimits: small on the old hourly route, none on the dedicated 10-minute route), runs every 10 minutes
- * between 7:30 and 23:50 Israel time (owner request 2026-11-04), never on Shabbat. Threads already looked at are
+ * (per-run caps in DraftRunLimits: small on the old hourly route, none on the dedicated database-triggered route), runs every 3 minutes
+ * between 7:00 and 1:00 (after midnight) Israel time (owner request 2026-11-29), never on Shabbat. Threads already looked at are
  * remembered in app_settings (email_drafts_seen) so nothing is re-judged.
  */
 import { emailThumbUrl } from "./media-url";
@@ -50,19 +50,21 @@ import { isBlankTemplateDraft } from "./draft-template";
 export type DraftRunLimits = { maxNew: number; runBudgetMs: number; hardBudgetMs: number; maxFollowups: number; concurrency: number };
 export const LEGACY_DRAFT_LIMITS: DraftRunLimits = { maxNew: 3, runBudgetMs: 14_000, hardBudgetMs: 20_000, maxFollowups: 2, concurrency: 1 };
 export const DEDICATED_DRAFT_LIMITS: DraftRunLimits = { maxNew: Number.POSITIVE_INFINITY, runBudgetMs: 60_000, hardBudgetMs: 75_000, maxFollowups: 10, concurrency: 3 };
-// Owner request 2026-11-04: a run every 10 minutes. The gap is 9 min so that a scheduler firing every 10 minutes sharp
-// (with a few seconds of jitter) never gets skipped as "too_soon". The 10-minute cron of the database is the main caller; the
-// old external route only takes over (minGapMs 12 min, see below) when the cron has been silent for longer than that, so the
-// two never run at the same time.
-const MIN_GAP_MS = 9 * 60_000;
-// Owner request 19.11: every 5 minutes between 08:00 and 15:00 Israel time (the cron fires every 5 minutes around the clock;
-// outside this window the 9-minute gap above turns every second firing into a cheap "too_soon").
-const PEAK_START_MIN = 8 * 60;
-const PEAK_END_MIN = 15 * 60;
-const PEAK_GAP_MS = 4 * 60_000;
-// Active window (Israel time), in minutes from midnight: 07:30 – 23:50.
-const WINDOW_START_MIN = 7 * 60 + 30;
-const WINDOW_END_MIN = 23 * 60 + 50;
+// Owner request 2026-11-29: a run every 3 minutes, all day long inside the window below (before: every 5 minutes 08:00-15:00 and
+// every 10 minutes otherwise). The gap is 2.5 min so that the database cron firing every 3 minutes sharp (with a few seconds of
+// jitter) never gets skipped as "too_soon". The 3-minute cron of the database is the main caller; the old external route only
+// takes over (minGapMs 12 min, see below) when the cron has been silent for longer than that, so the two never run at the same time.
+const MIN_GAP_MS = 150_000;
+// Active window (Israel time), in minutes from midnight: 07:00 in the morning until 01:00 after midnight (owner request 2026-11-29).
+// The window crosses midnight: a minute is active when it is at/after the start OR at/before the end (see isInsideWindow).
+const WINDOW_START_MIN = 7 * 60;
+const WINDOW_END_MIN = 1 * 60;
+// Saturday: the assistant is back from 19:00 Israel time (owner request 2026-11-29). Friday it stops at 14:00.
+const SHABBAT_END_HOUR = 19;
+/** true when `minutesOfDay` (Israel time) falls inside the 07:00 -> 01:00 window that crosses midnight. */
+function isInsideWindow(minutesOfDay: number): boolean {
+  return minutesOfDay >= WINDOW_START_MIN || minutesOfDay <= WINDOW_END_MIN;
+}
 const SEEN_KEY = "email_drafts_seen";
 const STATUS_KEY = "email_drafts_status";
 const LAST_RUN_KEY = "email_drafts_last_run";
@@ -666,13 +668,15 @@ export async function runEmailDraftAssistant(
 
   const { weekday, hour, minute } = israelParts();
   if (!opts.force) {
-    if (weekday === "Sat" || (weekday === "Fri" && hour >= 14)) return { ...result, reason: "shabbat" };
-    // Owner request 2026-11-04: active 07:30–23:50 Israel time (was around the clock since 2026-11-02),
-    // a run about every 10 minutes. Shabbat (Fri 14:00 → Sat night) stays off.
+    // Owner request 2026-11-29: Shabbat is off from Friday 14:00 until Saturday 19:00 (it used to stay off for all of Saturday,
+    // so an inquiry that arrived on Saturday night got no draft until Sunday morning).
+    if ((weekday === "Sat" && hour < SHABBAT_END_HOUR) || (weekday === "Fri" && hour >= 14)) return { ...result, reason: "shabbat" };
+    // Owner request 2026-11-29: active 07:00 until 01:00 after midnight, Israel time (was 07:30–23:50 since 2026-11-04),
+    // a run every 3 minutes.
     const minutesOfDay = hour * 60 + minute;
-    if (minutesOfDay < WINDOW_START_MIN || minutesOfDay > WINDOW_END_MIN) return { ...result, reason: "outside_hours" };
+    if (!isInsideWindow(minutesOfDay)) return { ...result, reason: "outside_hours" };
     const last = await getSetting(db, LAST_RUN_KEY);
-    const gapMs = opts.minGapMs ?? (minutesOfDay >= PEAK_START_MIN && minutesOfDay < PEAK_END_MIN ? PEAK_GAP_MS : MIN_GAP_MS);
+    const gapMs = opts.minGapMs ?? MIN_GAP_MS;
     if (last && Date.now() - Date.parse(last) < gapMs) return { ...result, reason: "too_soon" };
   }
   await setSetting(db, LAST_RUN_KEY, new Date().toISOString());

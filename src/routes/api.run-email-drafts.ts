@@ -1,13 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 
-// Dedicated, database-triggered run of the e-mail draft assistant (owner request 19.11: "every 10 minutes, prepare everything
-// at once, no limit"). pg_cron inside the project's own database calls this route every 10 minutes through pg_net
-// (migration 0046, job `email-drafts-every-10-min`), so it no longer depends on the external scheduler that calls
-// /api/send-booking-reminders every 15 minutes and does not wait for a long run.
+// Dedicated, database-triggered run of the e-mail draft assistant (owner request 19.11: "prepare everything at once, no limit";
+// owner request 29.11: every 3 minutes). pg_cron inside the project's own database calls this route every 3 minutes through
+// pg_net (migrations 0046 + 0051, job `email-drafts-every-5-min` - the name is historical), so it no longer depends on the external
+// scheduler that calls /api/send-booking-reminders every 15 minutes and does not wait for a long run.
 //
 // Header `x-cron-secret` must equal app_settings.email_drafts_cron_secret (admin-only table). The assistant itself keeps its
-// own rules: window 07:30-23:50 Israel time, not on Shabbat, gap of 9 minutes since the last run. Unlike the old route it has no
+// own rules: window 07:00-01:00 Israel time, not from Friday 14:00 to Saturday 19:00, gap of 2.5 minutes since the last run. Unlike the old route it has no
 // per-run cap on drafts, only a time budget (DEDICATED_DRAFT_LIMITS).
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
