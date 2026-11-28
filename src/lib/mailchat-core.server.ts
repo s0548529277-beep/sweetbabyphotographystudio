@@ -6,6 +6,7 @@ import {
   gmailApi,
   gmailHeaderValue,
   encodeGmailHeader,
+  encodeAddressList,
   gmailToBase64Url,
   sendGmailDetailed,
   type GmailAttachment,
@@ -158,8 +159,8 @@ export function buildRaw(opts: {
   ].join("\r\n");
   const headers = [
     `From: ${encodeGmailHeader(opts.fromName)} <${opts.fromEmail}>`,
-    `To: ${opts.to.join(", ")}`,
-    ...(opts.cc?.length ? [`Cc: ${opts.cc.join(", ")}`] : []),
+    `To: ${encodeAddressList(opts.to.join(", "))}`,
+    ...(opts.cc?.length ? [`Cc: ${encodeAddressList(opts.cc.join(", "))}`] : []),
     `Subject: ${encodeGmailHeader(opts.subject)}`,
     ...(opts.inReplyTo ? [`In-Reply-To: ${opts.inReplyTo}`, `References: ${opts.inReplyTo}`] : []),
     "MIME-Version: 1.0",

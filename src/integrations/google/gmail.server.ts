@@ -38,18 +38,18 @@ function encodeHeader(value: string): string {
   return words.join("\r\n ");
 }
 
-/** Address header (To/Cc): the display name of each "Name <addr>" entry is RFC 2047-encoded when it has non-ASCII letters
- *  (a raw Hebrew name was shown as mojibake like "×”×“×¡" in Gmail); plain addresses and ASCII names stay as they are. */
-function encodeAddressList(value: string): string {
+/** Address header (To/Cc): ONLY the bare e-mail address is written — the display name of "Name <addr>" is dropped on purpose.
+ *  A display name is not needed, and a Hebrew one showed as mojibake ("×”×“×¡") in the "To" line of Gmail drafts
+ *  (owner asked to remove it, 2026-11-28). The From name is a separate header and is not affected. */
+export function encodeAddressList(value: string): string {
   return String(value ?? "")
     .split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/)
     .map((part) => {
-      const m = part.trim().match(/^"?([^"<]*?)"?\s*<([^>]+)>$/);
-      if (!m) return part.trim();
-      const name = m[1].replace(/[\u200e\u200f\u202a-\u202e]/g, "").trim();
-      if (!name) return `<${m[2]}>`;
-      return /^[\x20-\x7e]*$/.test(name) ? `"${name.replace(/"/g, "")}" <${m[2]}>` : `${encodeHeader(name)} <${m[2]}>`;
+      const t = part.trim();
+      const m = t.match(/<([^>]+)>\s*$/);
+      return (m ? m[1] : t).trim();
     })
+    .filter(Boolean)
     .join(", ");
 }
 
