@@ -15,6 +15,8 @@ import { heartImg, withEmailHearts, type HeartKind } from "@/lib/email-hearts";
 // (same approach as the contract emails, photoContract.ts).
 /** "MICHAL SIBONI" as an image in the SAME font as the animated signature (Montserrat, light, wide-spaced) — mail clients ignore web fonts. */
 const WORDMARK_IMG = `<div style="line-height:0"><img src="https://sweetbabyphoto.shop/email/michal-wordmark.png" alt="MICHAL SIBONI" width="250" style="width:250px;max-width:75%;height:auto;border:0;display:inline-block"></div>`;
+/** Smaller wordmark for the prepared drafts (owner 11-28: compact, light on a phone). */
+const WORDMARK_IMG_COMPACT = `<div style="line-height:0"><img src="https://sweetbabyphoto.shop/email/michal-wordmark.png" alt="MICHAL SIBONI" width="210" style="width:210px;max-width:70%;height:auto;border:0;display:inline-block"></div>`;
 const MICHAL_LOGO_URL = `https://sweetbabyphoto.shop${michalWordmark}`;
 // Michal's FIXED email signature (the animated GIF from her Gmail signature: circle photo + "MICHAL SIBONI",
 // phone, mail, site and services) — re-coloured to the card colour below by scripts/make-email-signature-gif.py
@@ -270,21 +272,22 @@ import { RB_STUDIO, RB_MICHAL, RB_CSS } from "@/lib/email-design";
 
 /** Animated (colour-rotating) button image — e-mail clients ignore CSS animation, a GIF wrapped in a link works everywhere. */
 function animBtn(href: string, gif: string, label: string): string {
-  return `<td width="33%" align="center" valign="top" style="padding:0 2px;line-height:0"><a href="${href}" style="display:block;text-decoration:none"><img src="https://sweetbabyphoto.shop/email/${gif}" alt="${label}" width="160" height="50" style="width:100%;max-width:160px;height:auto;border:0;display:block;margin:0 auto"></a></td>`;
+  return `<td width="33%" align="center" valign="top" style="padding:0 2px;line-height:0"><a href="${href}" style="display:block;text-decoration:none"><img src="https://sweetbabyphoto.shop/email/${gif}" alt="${label}" width="160" height="36" style="width:100%;max-width:160px;height:auto;border:0;display:block;margin:0 auto"></a></td>`;
 }
 
 /** Three animated buttons in ONE row (a table: works in Gmail Android, which ignores percentage widths on inline links). */
 function animBtnRow(...btns: string[]): string {
-  return `<table role="presentation" dir="rtl" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;margin:0 auto;table-layout:fixed"><tr>${btns.join("")}</tr></table>`;
+  return `<table role="presentation" dir="rtl" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;margin:0 auto;table-layout:fixed"><tr>${btns.join("")}</tr></table>`;
 }
 
 /**
  * Michal's fixed e-mail signature (animated GIF + her three buttons), as one RTL block. Used by the reply drafts
- * AND by the site's automatic mails (reminders etc.) so every mail closes the same way.
+ * AND by the site's automatic mails (reminders etc.) so every mail closes the same way. `compact` (prepared drafts)
+ * only tightens the gap between the signature picture and the buttons.
  */
-export function signatureBlockHtml(): string {
+export function signatureBlockHtml(compact = false): string {
   return `<div style="line-height:0"><img src="${SIGNATURE_GIF_URL}" alt="MICHAL SIBONI · ${SITE_PHONE} · ${SITE_MAIL} · michalsiboni.co.il" width="560" style="width:100%;max-width:560px;height:auto;border:0;display:inline-block"></div>
-      <div style="margin-top:14px;line-height:0">
+      <div style="margin-top:${compact ? 4 : 14}px;line-height:0">
         ${animBtnRow(animBtn("https://michalsiboni.co.il/", "btn-michal-gallery.gif", "לגלריה שלי"), animBtn("https://sweetbabyphoto.shop/", "btn-michal-site.gif", "לאתר הסטודיו"), animBtn(`mailto:${SITE_MAIL}`, "btn-michal-mail.gif", "שליחת מייל"))}
       </div>`;
 }
@@ -325,25 +328,32 @@ export function buildStudioMailHtml(opts: { title: string; innerHtml: string; th
   const rtl = "direction:rtl;text-align:right";
   const btn = (href: string, label: string, primary = false) =>
     `<a href="${href}" style="display:inline-block;background:${primary ? t.accent : t.cardBg};color:${primary ? t.cardBg : t.accent};border:1px solid ${t.accent};font-family:Arial,sans-serif;font-size:14px;font-weight:bold;text-decoration:none;padding:9px 22px;border-radius:18px;white-space:nowrap;margin:4px">${label}</a>`;
-  // thin = prepared drafts: no colour fill around the card, only a thin border line.
-  const outer = opts.thin
-    ? "background:#ffffff;padding:4px 4px;"
+  // thin = prepared drafts: NO background and NO padding around the card (not even white — owner 11-28), only a thin
+  // border line on the card itself, and tighter cell paddings so it stays small on a phone. The outer wrapper has no
+  // `padding:` on purpose: applyEmailDesignToHtml swaps the first padding after the data-mail marker for the saved
+  // frame, and with no padding there it has nothing to swap.
+  const thin = !!opts.thin;
+  const outer = thin
+    ? "margin:0;"
     : "background:#e9dcc8;background-image:linear-gradient(160deg,#dfe8d3 0%,#f3d9d2 55%,#e9d3b9 100%);padding:26px 16px;";
-  const cardFrame = opts.thin
+  const cardFrame = thin
     ? "border:1px solid #d8c9b6;border-radius:14px;overflow:hidden;"
     : "border:1px solid #efddd0;border-radius:22px;overflow:hidden;box-shadow:0 8px 28px rgba(90,70,50,0.16);";
+  const pad = thin
+    ? { head: "16px 14px 4px", heart: "2px 16px 0", body: "10px 18px 4px", foot: "6px 8px 12px", logoH: 44, sigGap: 4 }
+    : { head: "28px 28px 6px", heart: "6px 28px 0", body: "14px 30px 10px", foot: "14px 20px 24px", logoH: 52, sigGap: 14 };
   const html = `<div dir="rtl" data-mail="studio" style="${outer}${rtl}">${RB_CSS}
   <table role="presentation" dir="rtl" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:${t.cardBg};${cardFrame}font-family:${FONT};color:${t.text};${rtl}">
-    <tr><td align="center" style="padding:28px 28px 6px"><img src="${STUDIO_LOGO_URL}" alt="Sweetbaby" height="52" style="height:52px;width:auto;border:0">
-      <div style="font-size:12px;letter-spacing:2px;color:${t.soft};margin-top:8px">סטודיו בוטיק לצילום · בית שמש</div></td></tr>
-    <tr><td style="padding:6px 28px 0"><div style="border-top:1px solid ${t.soft}55;text-align:center;line-height:0"><span style="position:relative;top:-1px;background:${t.cardBg};padding:0 10px;font-size:12px;line-height:1">${heartImg("bot", 14)}</span></div></td></tr>
-    <tr><td dir="rtl" style="padding:14px 30px 10px;font-size:15px;line-height:1.8;${rtl}">
+    <tr><td align="center" style="padding:${pad.head}"><img src="${STUDIO_LOGO_URL}" alt="Sweetbaby" height="${pad.logoH}" style="height:${pad.logoH}px;width:auto;border:0">
+      <div style="font-size:12px;letter-spacing:2px;color:${t.soft};margin-top:${thin ? 4 : 8}px">סטודיו בוטיק לצילום · בית שמש</div></td></tr>
+    <tr><td style="padding:${pad.heart}"><div style="border-top:1px solid ${t.soft}55;text-align:center;line-height:0"><span style="position:relative;top:-1px;background:${t.cardBg};padding:0 10px;font-size:12px;line-height:1">${heartImg("bot", 14)}</span></div></td></tr>
+    <tr><td dir="rtl" style="padding:${pad.body};font-size:15px;line-height:${thin ? 1.65 : 1.8};${rtl}">
       ${opts.title ? `<h2 style="margin:0 0 14px;text-align:center;font-size:21px;font-weight:bold;color:${t.accent};font-family:${FONT}">${esc(opts.title)}</h2>` : ""}
       ${opts.innerHtml}
     </td></tr>
-    <tr><td style="padding:14px 20px 24px;font-size:13px;color:${t.soft};text-align:center;line-height:1.6">
+    <tr><td style="padding:${pad.foot};font-size:13px;color:${t.soft};text-align:center;line-height:1.6">
       <div style="line-height:0"><img src="${STUDIO_SIGNATURE_GIF_URL}" alt="Sweetbaby · תלמוד ירושלמי 24, בית שמש · 054-8529277" width="560" style="width:100%;max-width:560px;height:auto;border:0;display:inline-block"></div>
-      <div style="margin-top:14px;line-height:0">${animBtnRow(animBtn("https://sweetbabyphoto.shop/", "btn-studio-site.gif", "לאתר הסטודיו"), animBtn(STUDIO_WAZE, "btn-studio-waze.gif", "ניווט בוויז"), animBtn("mailto:m0548529277@gmail.com", "btn-studio-mail.gif", "שליחת מייל"))}</div>
+      <div style="margin-top:${pad.sigGap}px;line-height:0">${animBtnRow(animBtn("https://sweetbabyphoto.shop/", "btn-studio-site.gif", "לאתר הסטודיו"), animBtn(STUDIO_WAZE, "btn-studio-waze.gif", "ניווט בוויז"), animBtn("mailto:m0548529277@gmail.com", "btn-studio-mail.gif", "שליחת מייל"))}</div>
     </td></tr>
   </table>
 </div>`;
@@ -385,15 +395,16 @@ export function buildDraftHtml(opts: {
         ? `<img src="${STUDIO_LOGO_URL}" alt="Sweetbaby" height="${h}" style="height:${h}px;width:auto;border:0">`
         : "";
   // Personal replies: no big logo on top (it would repeat the signature) — the signature logo closes the mail.
-  const header = opts.brand === "general" ? "" : `<tr><td align="center" style="padding:30px 28px 6px">${
+  // Compact on purpose (owner 11-28: small and light on a phone): small paddings, smaller wordmark, tight signature gap.
+  const header = opts.brand === "general" ? "" : `<tr><td align="center" style="padding:16px 14px 4px">${
     look === "studio"
-      ? logo(52)
-      : `${WORDMARK_IMG}`
+      ? logo(44)
+      : `${WORDMARK_IMG_COMPACT}`
   }
-          <div style="font-size:12px;letter-spacing:2px;color:${t.soft};margin-top:8px">${
+          <div style="font-size:12px;letter-spacing:2px;color:${t.soft};margin-top:4px">${
             look === "studio" ? "סטודיו בוטיק לצילום · בית שמש" : "צילומי ניו בורן ומשפחה"
           }</div></td></tr>`;
-  const heart = `<tr><td style="padding:6px 28px 0"><div style="border-top:1px solid ${t.soft}55;text-align:center;line-height:0"><span style="position:relative;top:-1px;background:${t.cardBg};padding:0 10px;color:${t.accent};font-size:12px;line-height:1">${heartImg(heartKind, 14)}</span></div></td></tr>`;
+  const heart = `<tr><td style="padding:2px 16px 0"><div style="border-top:1px solid ${t.soft}55;text-align:center;line-height:0"><span style="position:relative;top:-1px;background:${t.cardBg};padding:0 10px;color:${t.accent};font-size:12px;line-height:1">${heartImg(heartKind, 14)}</span></div></td></tr>`;
   const lists =
     opts.brand === "photographer" && opts.priceList && opts.priceList !== "none"
       ? (opts.priceList === "newborn" || opts.priceList === "both" ? priceBlock(NEWBORN, t, "newborn", opts.cardPhotos?.newborn) : "") +
@@ -413,10 +424,12 @@ export function buildDraftHtml(opts: {
   // logo, animated studio signature + buttons).
   if (look === "studio") return buildStudioMailHtml({ title: "", innerHtml: `${bodyToHtml(opts.body, t)}${cta}`, thin: true });
   const branded = true;
-  const html = `<div dir="rtl" data-mail="${look}" style="background:#ffffff;padding:4px 4px;direction:rtl">${RB_CSS}
+  // No background and no padding around the card — not even white (owner 11-28). The outer wrapper deliberately has no
+  // `padding:` (applyEmailDesignToHtml would swap the first one after the marker for the saved frame).
+  const html = `<div dir="rtl" data-mail="${look}" style="margin:0;direction:rtl">${RB_CSS}
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:${t.cardBg};border:1px solid #d8c9b6;border-radius:14px;overflow:hidden;font-family:${FONT};color:${t.text};direction:rtl;text-align:right">
     ${header}
-    <tr><td style="padding:${opts.brand === "general" ? "30px 34px 10px" : "18px 34px 10px"};font-size:15px;line-height:1.8">
+    <tr><td style="padding:${opts.brand === "general" ? "16px 18px 4px" : "10px 18px 4px"};font-size:15px;line-height:1.65">
       ${photos}
       ${bodyToHtml(opts.body, t)}
       ${lists}
@@ -424,10 +437,10 @@ export function buildDraftHtml(opts: {
       ${opts.extraHtml ?? ""}
     </td></tr>
     ${heart}
-    <tr><td style="padding:${branded ? "14px 28px 26px" : "16px 28px 20px"};${branded ? "" : `border-top:1px solid ${t.border};`}font-size:13px;color:${t.soft};text-align:center;line-height:1.6">
+    <tr><td style="padding:${branded ? "6px 8px 12px" : "10px 12px 12px"};${branded ? "" : `border-top:1px solid ${t.border};`}font-size:13px;color:${t.soft};text-align:center;line-height:1.6">
       ${
         useSiteSig
-          ? signatureBlockHtml()
+          ? signatureBlockHtml(true)
           : `<div style="font-weight:bold;color:${t.accent}">${esc(sig.name)}</div>
       ${sig.lines.map((l) => `<div>${esc(l)}</div>`).join("")}
       ${sig.site ? `<div><a href="${sig.site.url}" style="color:${t.soft}">${esc(sig.site.label)}</a></div>` : ""}
