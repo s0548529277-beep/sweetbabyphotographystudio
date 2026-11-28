@@ -38,7 +38,8 @@ function Overview() {
     queryFn: async () => {
       const [items, orders, pending, revenue] = await Promise.all([
         supabase.from("items").select("id", { count: "exact", head: true }),
-        supabase.from("orders").select("id", { count: "exact", head: true }),
+        // Owner, 2026-11-29: "הזמנות" shows only what is still OPEN (not returned / completed / cancelled).
+        supabase.from("orders").select("id", { count: "exact", head: true }).in("status", ["pending", "confirmed", "active"]),
         supabase.from("orders").select("id", { count: "exact", head: true }).eq("status", "pending"),
         supabase.from("orders").select("total,status,scheduled_date,session_date,return_date,return_at"),
       ]);
@@ -87,7 +88,7 @@ function Overview() {
 
   const cards = [
     { icon: Package, label: "אביזרים בקטלוג", value: stats.data?.items ?? 0, to: "/admin/items" },
-    { icon: ShoppingBag, label: "הזמנות סה״כ", value: stats.data?.orders ?? 0, to: "/admin/orders" },
+    { icon: ShoppingBag, label: "הזמנות פתוחות", value: stats.data?.orders ?? 0, to: "/admin/orders" },
     { icon: CalendarDays, label: "ממתין לאישור", value: stats.data?.pending ?? 0, to: "/admin/orders" },
     { icon: TrendingUp, label: "הכנסות (₪)", value: `₪${(stats.data?.revenue ?? 0).toFixed(0)}`, to: "/admin/orders" },
   ];
@@ -101,18 +102,23 @@ function Overview() {
         <SevereIssuesTile />
       </div>
       <IncomeSummary />
-      <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        {cards.map((c) => (
-          <Link key={c.label} to={c.to} className="bg-card rounded-2xl p-4 sm:p-6 border border-primary/5 hover:shadow-[var(--shadow-card)] transition-shadow">
-            <div className="flex items-center justify-between">
-              <div className="h-10 w-10 rounded-full bg-peach text-primary flex items-center justify-center">
-                <c.icon className="h-4 w-4" />
+
+      {/* "הבוקר שלך" — the part that matters most, right under the income figure */}
+      <AdminMorningCard />
+
+      {/* Owner, 2026-11-29: the four big stat cards became ONE small tile ("לא כל כך חשוב") */}
+      <div className="bg-card rounded-2xl p-3 sm:p-4 border border-primary/5">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {cards.map((c) => (
+            <Link key={c.label} to={c.to} className="flex items-center gap-2.5 rounded-xl bg-cream/50 hover:bg-cream px-3 py-2 transition-colors">
+              <c.icon className="h-4 w-4 text-primary shrink-0" />
+              <div className="min-w-0">
+                <div className="font-display text-lg leading-none text-primary">{c.value}</div>
+                <div className="text-[11px] text-muted-foreground truncate mt-1">{c.label}</div>
               </div>
-              <div className="text-xs tracking-widest uppercase text-muted-foreground">{c.label}</div>
-            </div>
-            <div className="font-display text-4xl text-primary mt-4">{c.value}</div>
-          </Link>
-        ))}
+            </Link>
+          ))}
+        </div>
       </div>
 
       <div className="bg-card rounded-2xl p-4 sm:p-6 border border-primary/5">
@@ -184,7 +190,6 @@ function Overview() {
         )}
       </div>
 
-      <AdminMorningCard />
       <AdminMailPanel />
     </div>
   );
