@@ -35,7 +35,12 @@ export const Route = createFileRoute("/api/voice-audio-upload")({
           if (body.action === "list") {
             const r = await listYemotRoot();
             const mine = r.names.filter((n) => n.startsWith("sbp_"));
-            return json(200, { ok: r.ok, total: r.names.length, sbp: mine, message: r.message ?? null, raw: r.raw ?? null, ms: Date.now() - started });
+            // Verification aid (2026-11-30): the file objects exactly as Yemot returns them for a few of ours (size / date
+          // fields show whether an upload REPLACED a file) and what else sits at the root.
+          const files = (r.files ?? []) as any[];
+          const sample = files.filter((f) => ["sbp_greeting.wav", "sbp_m_greeting.wav", "sbp_no_choice.wav", "sbp_menu_prompt_dtmf.wav"].includes(String(f?.name)));
+          const others = r.names.filter((n) => !n.startsWith("sbp_"));
+          return json(200, { ok: r.ok, total: r.names.length, sbp: mine, sample, otherCount: others.length, others: others.slice(0, 30), message: r.message ?? null, raw: r.raw ?? null, ms: Date.now() - started });
           }
           if (body.action !== "upload") return json(400, { error: "action must be upload or list" });
           const voice = body.voice === "male" ? "male" : "female";

@@ -44,7 +44,7 @@ export async function uploadVoiceRecording(key: string, voice: VoiceAudioVoice):
 }
 
 /** Lists the files at the Yemot root (ivr2:/) so an upload can be verified. Returns the raw JSON (trimmed) when its shape is unexpected. */
-export async function listYemotRoot(): Promise<{ ok: boolean; names: string[]; raw?: unknown; message?: string }> {
+export async function listYemotRoot(): Promise<{ ok: boolean; names: string[]; files?: any[]; raw?: unknown; message?: string }> {
   const token = yemotToken();
   if (!token) return { ok: false, names: [], message: "חסרים פרטי ההתחברות לימות בהגדרות האתר" };
   try {
@@ -53,7 +53,7 @@ export async function listYemotRoot(): Promise<{ ok: boolean; names: string[]; r
     const json = (await res.json().catch(() => null)) as any;
     const files: any[] = Array.isArray(json?.files) ? json.files : [];
     const names = files.map((f) => String(f?.name ?? "")).filter(Boolean);
-    if (json?.responseStatus === "OK") return { ok: true, names };
+    if (json?.responseStatus === "OK") return { ok: true, names, files };
     return { ok: false, names, raw: json, message: json?.message ?? `HTTP ${res.status}` };
   } catch (e) {
     return { ok: false, names: [], message: e instanceof Error ? e.message : String(e) };
