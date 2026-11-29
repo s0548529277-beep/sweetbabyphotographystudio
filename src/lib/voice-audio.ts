@@ -1,0 +1,131 @@
+// Recorded (audio-file) version of the phone bot's fixed phrases — shared,
+// dependency-free helpers. The files are Emma-voice recordings with a soft
+// "Für Elise" background (see public/voice-prompts/), uploaded into the
+// Yemot system's root as ivr2:/sbp_<key>.wav by the admin screen
+// (/admin/voice-bot-text -> "הקלטות במקום הקראה"). The IVR route (api.yemot.ivr.ts)
+// then plays `f-<prefix>sbp_<key><ext>` instead of Yemot's own text-to-speech
+// whenever a spoken string contains one of the recorded phrases.
+//
+// OFF by default (no row = off). "owner" = only the owner's two phone numbers
+// hear the recordings (to test on a real call), "on" = every caller.
+// The exact `f-` path format is NOT verified against a live call yet, which is
+// why prefix and extension are admin-editable settings and not constants.
+
+export type VoiceAudioMode = "off" | "owner" | "on";
+/** Which narrator is heard when recordings are active: Emma (woman) or Asaf (man). */
+export type VoiceAudioVoice = "female" | "male";
+
+export const VOICE_AUDIO_MODE_KEY = "voice_audio_mode";
+export const VOICE_AUDIO_PREFIX_KEY = "voice_audio_prefix";
+export const VOICE_AUDIO_EXT_KEY = "voice_audio_ext";
+export const VOICE_AUDIO_VOICE_KEY = "voice_audio_voice";
+
+/** Callers who hear the recordings in "owner" mode (local format, no country code). */
+export const VOICE_AUDIO_OWNER_PHONES = ["0548529277", "0583270184"];
+
+export const VOICE_AUDIO_FILE_PREFIX = "sbp_";
+
+/** Yemot file name (without extension): sbp_<key> for the woman, sbp_m_<key> for the man. */
+export function voiceAudioFileName(key: string, voice: VoiceAudioVoice = "female"): string {
+  return `${VOICE_AUDIO_FILE_PREFIX}${voice === "male" ? "m_" : ""}${key}`;
+}
+
+/**
+ * The wording each recording says, plain unvocalized Hebrew (niqqud made the
+ * recorded voice worse). While recordings are active these REPLACE the
+ * editable phrase texts, so the strings the IVR code builds always match what
+ * was recorded. Change a text here -> re-record that file.
+ */
+export const VOICE_AUDIO_TEXTS: Record<string, string> = {
+  greeting: "שלום, הגעתם לסטודיו סוויט בייבי. אפשר להשאיר הודעה לצלמת מיכל סיבוני.",
+  menu_prompt:
+    "אפשר לשאול אותי על הזמנת סטודיו, השכרת אביזרים, דרכי הגעה או הדרכה לשימוש בסטודיו, ואפשר גם להשאיר הודעה לצלמת מיכל סיבוני. או פשוט לשאול כל שאלה אחרת.",
+  menu_prompt_dtmf:
+    "אפשר להקיש עכשיו: אחת להשארת הודעה, שתיים להזמנת סטודיו כאן בטלפון, שלוש לדרכי הגעה, ארבע להדרכה לשימוש בסטודיו, חמש למידע על השכרת אביזרים.",
+  dtmf_leave_message_confirm: "לאישור ושליחת ההודעה הקישו אחת. להקלטה מחדש הקישו שתיים.",
+  dtmf_leave_message_redo: "בסדר, אפשר להגיד את ההודעה שוב.",
+  studio_blurb:
+    "השכרת סטודיו: שעה ראשונה מאה שמונים שקלים, כל שעה נוספת מאה שקלים. לשריון נדרשת מקדמה של תשעים שקלים. יש גם חבילת ניו בורן: שלוש שעות רצופות, בין אחת עשרה בבוקר לשמונה בערב, בשלוש מאות ועשרים שקלים, מחיר קבוע ללא כפל מבצעים והנחות. את כל הפרטים וההזמנה אפשר לראות באתר.",
+  props_blurb:
+    "השכרת אביזרים: באתר יש קטלוג של יותר מארבע מאות אביזרים. מינימום הזמנה מאה שקלים, והמחיר הוא לכל עשרים וארבע שעות השכרה.",
+  guide_choice_prompt: "רוצים שאספר את כל ההדרכה לשימוש בסטודיו, או שיש תקלה או שאלה מסוימת?",
+  full_guide_spoken:
+    "הדרכה מלאה לשימוש בסטודיו. נתחיל במשדר. יש קופסה עם המשדר מאחורי הדלת בכניסה. מחברים את המשדר למצלמה עד הסוף. מפעילים אותו: יש שני לחצנים בצד, מזיזים אותם ימינה ולמעלה. לא נדלק? מנסים שוב. עדיין לא? מחליפים סוללה. הסוללות נמצאות בקופסת הציוד שמעל עמדת הרקע הוורוד. עכשיו הפלאש. מפעילים אותו בלחיצה ארוכה על הכפתור עם סימן הברק, ומיד מסובבים את הגלגלת. בודקים שהמסך דולק. עושים צילום בדיקה קצר, והפלאש אמור להבזיק. בודקים את התמונה: לא שרופה מדי ולא חשוכה מדי. לתיקון העוצמה מסובבים את הגלגלת שוב: מספר נמוך יותר בגלגלת אומר אור חזק יותר. עכשיו המצלמה. למי שאין ניסיון בצילום מקצועי, מומלץ לכוון את המצלמה על אוטומט. חובה לצלם דרך העינית ולא דרך המסך, כי ברוב המצלמות במצב הזה המסך לא יעבוד בכלל. אם הפלאש לא הבזיק, בודקים בסדר הזה: שהמשדר מחובר עד הסוף למצלמה, שהמשדר מופעל כמו שצריך, ושהפלאש עצמו דולק ומחובר. לגבי הרקעים. רקעי צבע, חום בהיר, צהוב או כחול, אפשר לדרוך עליהם בזהירות, אבל רק המצולמים. ילדים עם נעליים זה בסדר, אבל הורים וצלמים, בלי נעליים על הרקע, בבקשה. רקעי נייר, לבן או ירוק במבוק, אסור לדרוך עליהם בכלל, בשום מצב. על הרצפה לפניהם חובה להניח פלטת פורמייקה לבנה מבריקה, או קרשי עץ לבנים או חומים, כי זה מגן על הנייר ונותן ברק. אפשר להשאיר את הנייר מגולגל בתחתית עם רצפת העץ, ולפתוח ולסגור בעדינות. לפני הצילומים, לנקות היטב עם מטלית או מגבונים. שאלה או תקלה שלא מכוסות כאן? אפשר להתקשר: אפס חמש ארבע, שמונה חמש שתיים, תשע שתיים שבע שבע.",
+  arrival_spoken:
+    "דרכי הגעה. ברכב: בוויז לכתוב תלמוד ירושלמי עשרים וארבע, בית שמש. באוטובוס: קווים שתיים, ארבע או שש, ולרדת בתחנת פומבדיתא או בשדרות האמוראים. משם הולכים אל המעבר עם המדרגות שבין הבניינים חמישים ושבע וחמישים ותשע בשדרות האמוראים. בסוף המעבר, בצד ימין, זה בניין עשרים וארבע. הסטודיו נמצא בחדר הכחול בחניה.",
+  leave_message_prompt:
+    "בשמחה. אפשר להגיד עכשיו את ההודעה, כדאי לציין שם ובמה מדובר, ואני אעביר אותה לצלמת מיכל סיבוני יחד עם מספר הטלפון שממנו התקשרתם.",
+  leave_message_thanks: "תודה רבה, ההודעה הועברה לצלמת מיכל סיבוני, והיא תחזור אליכם בהקדם. יש עוד משהו שאפשר לעזור בו?",
+  personal_message_intro: "הנה ההודעה שממתינה לך:",
+  personal_messages_none: "אין לך כרגע הודעות אישיות ממתינות.",
+  transfer_to_ai_intro: "עוברים עכשיו לשיחה חופשית עם סוויט בוט, הבינה המלאכותית של הסטודיו. אפשר לשאול כל שאלה, או לבקש לשריין תור.",
+  didnt_hear: "סליחה, לא שמעתי טוב. אפשר לחזור על זה?",
+  anything_else: "יש עוד משהו שאפשר לעזור בו?",
+  no_human_transfer:
+    "כרגע אין מי שיכול לענות לשיחה. אפשר להשאיר הודעה עכשיו, ואני אעביר אותה מיד לצלמת מיכל סיבוני יחד עם מספר הטלפון שממנו התקשרתם.",
+  temporary_error:
+    "מצטערים, נתקלנו בתקלה קטנה. אפשר להגיד את ההודעה עכשיו, ואני אעביר אותה מיד לצלמת מיכל סיבוני יחד עם מספר הטלפון שממנו התקשרתם.",
+  final_error_hangup: "מצטערים, נתקלנו בתקלה. הצלמת מיכל סיבוני תחזור אליכם טלפונית. תודה ולהתראות.",
+  thinking_filler: "רגע אחד.",
+};
+
+export const VOICE_AUDIO_KEYS = Object.keys(VOICE_AUDIO_TEXTS);
+
+/** "+972 54-852-9277" / "972548529277" / "0548529277" -> "0548529277". */
+export function localPhone(phone: string): string {
+  const digits = (phone || "").replace(/\D/g, "");
+  return digits.startsWith("972") ? `0${digits.slice(3)}` : digits;
+}
+
+/** Whether this caller should hear the recordings under the given mode. */
+export function isVoiceAudioActive(mode: VoiceAudioMode, callerPhone: string): boolean {
+  if (mode === "on") return true;
+  if (mode === "owner") return VOICE_AUDIO_OWNER_PHONES.includes(localPhone(callerPhone));
+  return false;
+}
+
+export type AudioPlanItem = { text: string; file: string };
+export type AudioPlan = { prefix: string; ext: string; items: AudioPlanItem[] };
+
+export function buildAudioPlan(prefix: string, ext: string, voice: VoiceAudioVoice = "female"): AudioPlan {
+  return {
+    prefix,
+    ext,
+    items: VOICE_AUDIO_KEYS.map((key) => ({ text: VOICE_AUDIO_TEXTS[key], file: voiceAudioFileName(key, voice) })),
+  };
+}
+
+/** The phrase map with every recorded phrase replaced by the exact recorded wording. */
+export function withRecordedTexts<T extends Record<string, string>>(phrases: T): T {
+  return { ...phrases, ...VOICE_AUDIO_TEXTS } as T;
+}
+
+export type AudioPart = { kind: "file"; file: string } | { kind: "text"; text: string };
+
+/**
+ * Splits a spoken string into recorded-file parts and leftover text parts, in
+ * order. At each step the earliest match wins (the longest one on a tie), so
+ * "<greeting> <menu>" becomes [greeting file, menu file] and dynamic text
+ * (a caller's name, a personal message) stays as text between them.
+ */
+export function splitTextByAudio(text: string, items: AudioPlanItem[]): AudioPart[] {
+  const out: AudioPart[] = [];
+  let rest = text;
+  while (rest) {
+    let best: { index: number; item: AudioPlanItem } | null = null;
+    for (const item of items) {
+      if (!item.text) continue;
+      const index = rest.indexOf(item.text);
+      if (index < 0) continue;
+      if (!best || index < best.index || (index === best.index && item.text.length > best.item.text.length)) best = { index, item };
+    }
+    if (!best) {
+      out.push({ kind: "text", text: rest });
+      break;
+    }
+    if (best.index > 0) out.push({ kind: "text", text: rest.slice(0, best.index) });
+    out.push({ kind: "file", file: best.item.file });
+    rest = rest.slice(best.index + best.item.text.length);
+  }
+  return out.filter((p) => p.kind === "file" || p.text.trim().length > 0);
+}

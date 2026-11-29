@@ -20,6 +20,12 @@ import {
   type NoAiBookingSessionRow,
   type VoiceBotPhraseRow,
 } from "@/lib/admin-voice-phrases.functions";
+import {
+  getVoiceAudioSettings,
+  setVoiceAudioSettings,
+  uploadVoiceAudioToYemot,
+  type VoiceAudioUploadResult,
+} from "@/lib/admin-voice-audio.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -327,6 +333,167 @@ function BotVoiceGenderCard() {
   );
 }
 
+// ---- Recorded phrases (Emma / Asaf recordings with soft background music) ----
+// See src/lib/voice-audio.ts. Off by default. "owner" = only the owner's two
+// numbers hear the recordings, so a real test call is possible before everyone
+// does. The files live on this site (/voice-prompts/) and are uploaded to the
+// Yemot system with the upload buttons below.
+function VoiceAudioCard() {
+  const qc = useQueryClient();
+  const fetchSettings = useServerFn(getVoiceAudioSettings);
+  const doSave = useServerFn(setVoiceAudioSettings);
+  const doUpload = useServerFn(uploadVoiceAudioToYemot);
+  const q = useQuery({ queryKey: ["admin-voice-audio"], queryFn: () => fetchSettings({}) });
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState<"female" | "male" | null>(null);
+  const [progress, setProgress] = useState("");
+  const [failures, setFailures] = useState<VoiceAudioUploadResult[]>([]);
+  const [prefix, setPrefix] = useState<string | null>(null);
+  const [ext, setExt] = useState<string | null>(null);
+
+  const mode = q.data?.mode ?? "off";
+  const voice = q.data?.voice ?? "female";
+  const prefixValue = prefix ?? q.data?.prefix ?? "";
+  const extValue = ext ?? q.data?.ext ?? "";
+
+  const save = async (next: Partial<{ mode: "off" | "owner" | "on"; voice: "female" | "male" }>) => {
+    if (saving || !q.data) return;
+    setSaving(true);
+    try {
+      await doSave({ data: { mode: next.mode ?? mode, voice: next.voice ?? voice, prefix: prefixValue.trim(), ext: extValue.trim() } });
+      toast.success("נשמר — נכנס לתוקף בשיחה הבאה");
+      qc.invalidateQueries({ queryKey: ["admin-voice-audio"] });
+    } catch (e: any) {
+      toast.error(e?.message ?? "השמירה נכשלה");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const upload = async (which: "female" | "male") => {
+    if (uploading || !q.data) return;
+    setUploading(which);
+    setFailures([]);
+    const bad: VoiceAudioUploadResult[] = [];
+    let done = 0;
+    try {
+      for (const key of q.data.keys) {
+        setProgress(`מעלה ${done + 1} מתוך ${q.data.keys.length}…`);
+        const r = await doUpload({ data: { key, voice: which } });
+        if (!r.ok) bad.push(r);
+        done += 1;
+      }
+      setFailures(bad);
+      if (bad.length === 0) toast.success(`כל ${done} ההקלטות הועלו לימות`);
+      else toast.error(`${bad.length} קבצים לא עלו — הפירוט מתחת לכפתורים`);
+    } catch (e: any) {
+      toast.error(e?.message ?? "ההעלאה נכשלה");
+    } finally {
+      setUploading(null);
+      setProgress("");
+    }
+  };
+
+  const modeBtn = (value: "off" | "owner" | "on", title: string, text: string) => (
+    <button
+      type="button"
+      disabled={saving || q.isLoading}
+      onClick={() => save({ mode: value })}
+      className={`text-right rounded-xl border p-3 transition-colors ${mode === value ? "border-primary bg-primary/5" : "border-primary/10 hover:bg-cream"}`}
+    >
+      <div className="text-sm font-medium text-primary mb-1">{title}</div>
+      <p className="text-xs text-muted-foreground">{text}</p>
+    </button>
+  );
+
+  return (
+    <div className="bg-card rounded-2xl border border-primary/5 p-4 space-y-3">
+      <div className="flex items-center gap-2 text-sm font-medium text-primary">
+        <Volume2 className="h-4 w-4 text-blush-deep" /> הקלטות במקום הקראה של ימות
+      </div>
+      <p className="text-xs text-muted-foreground">
+        קבצי שמע מוקלטים (קול איכותי עם מנגינה שקטה ברקע) במקום ההקראה של ימות המשיח. כל עוד זה כבוי — שום דבר לא משתנה. כשהמצב פעיל, נוסחי ההודעות
+        הם הנוסחים שהוקלטו, ושינוי מלל כאן לא ישנה את מה שנשמע. טקסט דינמי (שם המתקשרת, הודעה אישית, תשובות הבינה) נשאר בהקראה של ימות.
+      </p>
+
+      <div className="space-y-1.5">
+        <div className="text-xs font-medium text-primary">מצב</div>
+        <div className="grid sm:grid-cols-3 gap-3">
+          {modeBtn("off", "כבוי (ברירת מחדל)", "כולם שומעים את ההקראה של ימות, כמו היום")}
+          {modeBtn("owner", "בדיקה — רק אצלי", "רק שני המספרים של הבעלים שומעים את ההקלטות. מתאים לשיחת ניסיון")}
+          {modeBtn("on", "פעיל לכולם", "כל המתקשרות שומעות את ההקלטות")}
+        </div>
+      </div>
+
+      <div className="space-y-1.5">
+        <div className="text-xs font-medium text-primary">הקול</div>
+        <div className="grid sm:grid-cols-2 gap-3">
+          <button
+            type="button"
+            disabled={saving || q.isLoading}
+            onClick={() => save({ voice: "female" })}
+            className={`text-right rounded-xl border p-3 transition-colors ${voice === "female" ? "border-primary bg-primary/5" : "border-primary/10 hover:bg-cream"}`}
+          >
+            <div className="flex items-center gap-2 text-sm font-medium text-primary mb-1">
+              <UserRound className="h-4 w-4 text-blush-deep" /> קול אישה (Emma)
+            </div>
+          </button>
+          <button
+            type="button"
+            disabled={saving || q.isLoading}
+            onClick={() => save({ voice: "male" })}
+            className={`text-right rounded-xl border p-3 transition-colors ${voice === "male" ? "border-primary bg-primary/5" : "border-primary/10 hover:bg-cream"}`}
+          >
+            <div className="flex items-center gap-2 text-sm font-medium text-primary mb-1">
+              <User className="h-4 w-4 text-blush-deep" /> קול גבר (אסף)
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <div className="space-y-1.5">
+        <div className="text-xs font-medium text-primary">העלאת ההקלטות לימות</div>
+        <p className="text-xs text-muted-foreground">
+          מעלה את הקבצים מהאתר אל מערכת ימות (לשורש המערכת, בשם sbp_...). דורש שהאתר פורסם עם הקבצים. אפשר להעלות שוב בכל זמן.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" className="rounded-full" disabled={!!uploading || q.isLoading} onClick={() => upload("female")}>
+            {uploading === "female" ? progress || "מעלה…" : "העלאת קול אישה"}
+          </Button>
+          <Button size="sm" variant="outline" className="rounded-full" disabled={!!uploading || q.isLoading} onClick={() => upload("male")}>
+            {uploading === "male" ? progress || "מעלה…" : "העלאת קול גבר"}
+          </Button>
+        </div>
+        {failures.length > 0 && (
+          <ul className="text-xs text-red-700 space-y-0.5 pt-1">
+            {failures.slice(0, 8).map((f) => (
+              <li key={f.key}>
+                {f.key}: {f.message}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className="space-y-1.5">
+        <div className="text-xs font-medium text-primary">הגדרה מתקדמת — איך מפנים לקובץ בימות</div>
+        <p className="text-xs text-muted-foreground">
+          ההפניה לקובץ נשלחת כ-f-&lt;קידומת&gt;sbp_שם&lt;סיומת&gt;. ברירת המחדל (שדות ריקים) מפנה לשם הקובץ בשורש. אם בשיחת הניסיון נשמעת שתיקה, אפשר לנסות
+          קידומת "/" או סיומת ".wav" — בלי צורך בפרסום מחדש.
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <Input dir="ltr" className="w-28" placeholder="קידומת" value={prefixValue} onChange={(e) => setPrefix(e.target.value)} />
+          <Input dir="ltr" className="w-28" placeholder="סיומת" value={extValue} onChange={(e) => setExt(e.target.value)} />
+          <Button size="sm" variant="outline" className="rounded-full" disabled={saving || q.isLoading} onClick={() => save({})}>
+            שמירה
+          </Button>
+        </div>
+      </div>
+      {q.isLoading && <p className="text-xs text-muted-foreground">טוען מצב נוכחי…</p>}
+    </div>
+  );
+}
+
 function ThinkingFillerCard() {
   const qc = useQueryClient();
   const fetchMode = useServerFn(getThinkingFillerEnabled);
@@ -599,6 +766,7 @@ function VoiceBotTextAdmin() {
         <NoAiBookingCard />
         <BotVoiceGenderCard />
         <ThinkingFillerCard />
+        <VoiceAudioCard />
       </div>
 
       <NoAiBookingSessionsCard />

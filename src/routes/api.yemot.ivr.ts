@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
-import { parseYemotParams, yemotAck, yemotSayAndHangup, yemotSayAndListen, yemotSayAndListenTap, yemotSayThenResume, type YemotTapOptions } from "@/lib/yemot.server";
+import { parseYemotParams, setYemotAudioPlan, yemotAck, yemotSayAndHangup, yemotSayAndListen, yemotSayAndListenTap, yemotSayThenResume, type YemotTapOptions } from "@/lib/yemot.server";
+import { buildAudioPlan, isVoiceAudioActive, withRecordedTexts } from "@/lib/voice-audio";
 import { runVoiceTurn, type VoiceMessage, type VoiceTurnResult } from "@/lib/voice-chat.server";
 import { sendMessageToStudio } from "@/lib/voice-message.server";
 import { detectMenuIntent, wantsFullGuide, wantsToBookNow } from "@/lib/voice-menu.server";
@@ -157,7 +158,14 @@ async function handle(request: Request): Promise<Response> {
   // silence and get re-prompted with the wrong (speech) message.
   const rawDigits = (params.digits ?? "").trim();
   const hasAnswer = !!speech || !!rawDigits;
-  const { phrases, menuMode, noAiBookingMode, thinkingFillerEnabled, thinkingFillerMusicId } = await getVoiceBotConfig();
+  const voiceCfg = await getVoiceBotConfig();
+  const { menuMode, noAiBookingMode, thinkingFillerEnabled, thinkingFillerMusicId } = voiceCfg;
+  // Recorded phrases (src/lib/voice-audio.ts): off unless the admin turned them on; "owner"
+  // = only the owner's two numbers hear them. When active, the phrase texts become the
+  // recorded wordings and yemot.server.ts plays the matching files instead of text-to-speech.
+  const audioActive = isVoiceAudioActive(voiceCfg.voiceAudio.mode, callerPhone);
+  const phrases = audioActive ? withRecordedTexts(voiceCfg.phrases) : voiceCfg.phrases;
+  setYemotAudioPlan(audioActive ? buildAudioPlan(voiceCfg.voiceAudio.prefix, voiceCfg.voiceAudio.ext, voiceCfg.voiceAudio.voice) : null);
   const noAiBookingEnabled = noAiBookingMode !== "off";
   const nbInputMode: NbInputMode = noAiBookingMode === "dtmf" ? "dtmf" : "speech";
 

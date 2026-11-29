@@ -26,6 +26,8 @@
 // other directive pair Yemot documents (ApiCallId etc.) being query-string
 // shaped.
 
+import { splitTextByAudio, type AudioPlan } from "@/lib/voice-audio";
+
 /** Parses an incoming Yemot webhook request (GET query string or POST form body) into a plain object. */
 export async function parseYemotParams(request: Request): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
@@ -66,6 +68,32 @@ function sanitize(text: string): string {
  * after the first short sentence. Same words, same order.
  */
 function textSegment(text: string): string {
+  // Recorded phrases (src/lib/voice-audio.ts): when a plan is set for this
+  // request and the text contains one of the recorded wordings, play the
+  // audio file for it (`f-<prefix><file><ext>`) and keep the text between
+  // recorded parts as ordinary `t-` speech. No plan = exactly the old behavior.
+  if (audioPlan) {
+    const parts = splitTextByAudio(text, audioPlan.items);
+    if (parts.some((p) => p.kind === "file")) {
+      return parts
+        .map((p) => (p.kind === "file" ? `f-${audioPlan!.prefix}${p.file}${audioPlan!.ext}` : plainTextSegments(p.text)))
+        .filter(Boolean)
+        .join(".");
+    }
+  }
+  return plainTextSegments(text) || `t-${sanitize(text)}`;
+}
+
+// Set once per request by the IVR route (api.yemot.ivr.ts) from the admin's
+// "recordings" setting — null (the default) means Yemot's own text-to-speech
+// for everything, as before. Same value for every concurrent request, so a
+// module-level variable is safe here.
+let audioPlan: AudioPlan | null = null;
+export function setYemotAudioPlan(plan: AudioPlan | null): void {
+  audioPlan = plan;
+}
+
+function plainTextSegments(text: string): string {
   const sentences = text
     .split(/(?<=[.!?:])\s+|\n+/)
     .map(sanitize)

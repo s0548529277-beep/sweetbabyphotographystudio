@@ -1,0 +1,60 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  VOICE_AUDIO_KEYS,
+  VOICE_AUDIO_TEXTS,
+  buildAudioPlan,
+  isVoiceAudioActive,
+  localPhone,
+  splitTextByAudio,
+  voiceAudioFileName,
+  withRecordedTexts,
+} from "./voice-audio";
+
+test("file names: woman sbp_<key>, man sbp_m_<key>", () => {
+  assert.equal(voiceAudioFileName("greeting"), "sbp_greeting");
+  assert.equal(voiceAudioFileName("greeting", "male"), "sbp_m_greeting");
+});
+
+test("owner mode only for the owner's numbers (any format)", () => {
+  assert.equal(localPhone("+972 54-852-9277"), "0548529277");
+  assert.equal(isVoiceAudioActive("owner", "972548529277"), true);
+  assert.equal(isVoiceAudioActive("owner", "0521234567"), false);
+  assert.equal(isVoiceAudioActive("off", "0548529277"), false);
+  assert.equal(isVoiceAudioActive("on", "0521234567"), true);
+});
+
+test("greeting + menu becomes two files; dynamic text stays text", () => {
+  const plan = buildAudioPlan("", "");
+  const both = splitTextByAudio(`${VOICE_AUDIO_TEXTS.greeting} ${VOICE_AUDIO_TEXTS.menu_prompt_dtmf}`, plan.items);
+  assert.deepEqual(both, [
+    { kind: "file", file: "sbp_greeting" },
+    { kind: "file", file: "sbp_menu_prompt_dtmf" },
+  ]);
+  const mixed = splitTextByAudio(`שלום דנה! ${VOICE_AUDIO_TEXTS.menu_prompt_dtmf}`, plan.items);
+  assert.deepEqual(mixed, [
+    { kind: "text", text: "שלום דנה! " },
+    { kind: "file", file: "sbp_menu_prompt_dtmf" },
+  ]);
+});
+
+test("the thank-you phrase is not split into 'anything else'", () => {
+  const plan = buildAudioPlan("", "", "male");
+  const parts = splitTextByAudio(VOICE_AUDIO_TEXTS.leave_message_thanks, plan.items);
+  assert.deepEqual(parts, [{ kind: "file", file: "sbp_m_leave_message_thanks" }]);
+});
+
+test("unknown text stays plain; recorded texts replace phrases", () => {
+  const plan = buildAudioPlan("", "");
+  assert.deepEqual(splitTextByAudio("טקסט אחר לגמרי", plan.items), [{ kind: "text", text: "טקסט אחר לגמרי" }]);
+  const out = withRecordedTexts({ greeting: "x", other: "y" });
+  assert.equal(out.greeting, VOICE_AUDIO_TEXTS.greeting);
+  assert.equal(out.other, "y");
+});
+
+test("every recorded key has a text and unique file", () => {
+  const files = new Set(VOICE_AUDIO_KEYS.map((k) => voiceAudioFileName(k)));
+  assert.equal(files.size, VOICE_AUDIO_KEYS.length);
+  for (const k of VOICE_AUDIO_KEYS) assert.ok(VOICE_AUDIO_TEXTS[k].length > 3);
+  assert.equal(VOICE_AUDIO_KEYS.length, 21);
+});

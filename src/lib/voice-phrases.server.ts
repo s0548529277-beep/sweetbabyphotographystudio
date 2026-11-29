@@ -12,6 +12,15 @@
 // proofread — if a specific word still comes out wrong, it's easy to fix
 // either here (ships to everyone) or per-installation via the admin editor.
 
+import {
+  VOICE_AUDIO_EXT_KEY,
+  VOICE_AUDIO_MODE_KEY,
+  VOICE_AUDIO_PREFIX_KEY,
+  VOICE_AUDIO_VOICE_KEY,
+  type VoiceAudioMode,
+  type VoiceAudioVoice,
+} from "@/lib/voice-audio";
+
 export type PhraseKey =
   | "greeting"
   | "menu_prompt"
@@ -281,8 +290,11 @@ export async function getVoiceBotConfig(): Promise<{
   botVoiceGender: BotVoiceGender;
   thinkingFillerEnabled: boolean;
   thinkingFillerMusicId: string | null;
+  voiceAudio: { mode: VoiceAudioMode; voice: VoiceAudioVoice; prefix: string; ext: string };
 }> {
   const phrases = { ...DEFAULT_PHRASES };
+  // Recorded-phrase setting (src/lib/voice-audio.ts) — off unless an admin turns it on.
+  const voiceAudio: { mode: VoiceAudioMode; voice: VoiceAudioVoice; prefix: string; ext: string } = { mode: "off", voice: "female", prefix: "", ext: "" };
   let menuMode: VoiceMenuMode = "ai";
   let noAiBookingMode: NoAiBookingMode = "speech";
   let botVoiceGender: BotVoiceGender = "female";
@@ -308,6 +320,14 @@ export async function getVoiceBotConfig(): Promise<{
         thinkingFillerEnabled = row.value !== "off";
       } else if (key === THINKING_FILLER_MUSIC_KEY) {
         thinkingFillerMusicId = (row as { value: string }).value.trim() || null;
+      } else if (key === VOICE_AUDIO_MODE_KEY) {
+        if (row.value === "owner" || row.value === "on") voiceAudio.mode = row.value;
+      } else if (key === VOICE_AUDIO_VOICE_KEY) {
+        if (row.value === "male") voiceAudio.voice = "male";
+      } else if (key === VOICE_AUDIO_PREFIX_KEY) {
+        voiceAudio.prefix = String((row as { value: string }).value ?? "").trim();
+      } else if (key === VOICE_AUDIO_EXT_KEY) {
+        voiceAudio.ext = String((row as { value: string }).value ?? "").trim();
       } else if (key in phrases) {
         (phrases as Record<string, string>)[key] = (row as { value: string }).value;
       }
@@ -318,7 +338,7 @@ export async function getVoiceBotConfig(): Promise<{
   if (botVoiceGender === "male") {
     for (const key of Object.keys(phrases) as PhraseKey[]) phrases[key] = applyMaleGenderToPhrase(phrases[key]);
   }
-  return { phrases, menuMode, noAiBookingMode, botVoiceGender, thinkingFillerEnabled, thinkingFillerMusicId };
+  return { phrases, menuMode, noAiBookingMode, botVoiceGender, thinkingFillerEnabled, thinkingFillerMusicId, voiceAudio };
 }
 
 /** Just the phrases, for the one caller (the Twilio incoming-call greeting) that doesn't need the menu mode. */
