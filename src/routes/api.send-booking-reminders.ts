@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
+import { isSchedulerQuietHour } from "@/lib/scheduler-quiet";
 import { runDueBookingReminders, runDueAbandonedHoldReminders, notifyPendingPhoneBookingConfirmations, notifyPendingPropsRequests } from "@/lib/bookings.functions";
 import { runDueOrderReminders, runDuePropsHoldReminders } from "@/lib/orders.functions";
 import { runDueProofSelectionReminders } from "@/lib/photo-clients.functions";
@@ -44,6 +45,13 @@ export const Route = createFileRoute("/api/send-booking-reminders")({
             status: 401,
             headers: { "Content-Type": "application/json" },
           });
+        }
+
+        // Night pause (01:00-07:00 Israel time): answer at once, touch NOTHING (no database read or write), so the database can rest
+        // while the external scheduler keeps calling every ~15 minutes. Nothing important waits for the night; the first call at 07:00
+        // catches up (reminders are sent any time before the session, thank-you mails and the rest are due-based).
+        if (isSchedulerQuietHour()) {
+          return new Response(JSON.stringify({ quiet: true }), { status: 200, headers: { "Content-Type": "application/json" } });
         }
 
         // One failing job must not take the whole run (and every other reminder) down with it:

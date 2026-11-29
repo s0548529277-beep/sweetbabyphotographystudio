@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { AlertTriangle } from "lucide-react";
+import { isSchedulerQuietForWarning } from "@/lib/scheduler-quiet";
 
 /** Warns when the external scheduler (which sends reminders, thank-you mails and prepares email drafts) has not called /api/send-booking-reminders recently. Silent while healthy. */
 const STALE_MINUTES = 20;
@@ -40,6 +41,8 @@ export function SchedulerStatusTile() {
   });
 
   if (q.isLoading) return null;
+  // The scheduler route does nothing between 01:00 and 07:00 (see scheduler-quiet.ts), so no calls is normal then.
+  if (isSchedulerQuietForWarning(new Date(now))) return null;
   const last = q.data ? new Date(q.data).getTime() : null;
   const minutes = last ? Math.round((now - last) / 60_000) : null;
   const errorNames = Object.keys(errs.data ?? {});
