@@ -46,6 +46,7 @@ import { Route as ApiPhotographerSyncRouteImport } from './routes/api.photograph
 import { Route as ApiRunEmailDraftsRouteImport } from './routes/api.run-email-drafts'
 import { Route as ApiSendBookingRemindersRouteImport } from './routes/api.send-booking-reminders'
 import { Route as ApiTrackDwellRouteImport } from './routes/api.track-dwell'
+import { Route as ApiVoiceAudioUploadRouteImport } from './routes/api.voice-audio-upload'
 import { Route as BlogIndexRouteImport } from './routes/blog.index'
 import { Route as BlogChalakahPhotoshootGuideRouteImport } from './routes/blog.chalakah-photoshoot-guide'
 import { Route as BlogEssentialNewbornPropsRouteImport } from './routes/blog.essential-newborn-props'
@@ -301,6 +302,11 @@ const ApiSendBookingRemindersRoute = ApiSendBookingRemindersRouteImport.update({
 const ApiTrackDwellRoute = ApiTrackDwellRouteImport.update({
   id: '/api/track-dwell',
   path: '/api/track-dwell',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiVoiceAudioUploadRoute = ApiVoiceAudioUploadRouteImport.update({
+  id: '/api/voice-audio-upload',
+  path: '/api/voice-audio-upload',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BlogIndexRoute = BlogIndexRouteImport.update({
@@ -750,6 +756,7 @@ export interface FileRoutesByFullPath {
   '/api/run-email-drafts': typeof ApiRunEmailDraftsRoute
   '/api/send-booking-reminders': typeof ApiSendBookingRemindersRoute
   '/api/track-dwell': typeof ApiTrackDwellRoute
+  '/api/voice-audio-upload': typeof ApiVoiceAudioUploadRoute
   '/blog/chalakah-photoshoot-guide': typeof BlogChalakahPhotoshootGuideRoute
   '/blog/essential-newborn-props': typeof BlogEssentialNewbornPropsRoute
   '/blog/newborn-photo-crying-baby': typeof BlogNewbornPhotoCryingBabyRoute
@@ -859,6 +866,7 @@ export interface FileRoutesByTo {
   '/api/run-email-drafts': typeof ApiRunEmailDraftsRoute
   '/api/send-booking-reminders': typeof ApiSendBookingRemindersRoute
   '/api/track-dwell': typeof ApiTrackDwellRoute
+  '/api/voice-audio-upload': typeof ApiVoiceAudioUploadRoute
   '/blog/chalakah-photoshoot-guide': typeof BlogChalakahPhotoshootGuideRoute
   '/blog/essential-newborn-props': typeof BlogEssentialNewbornPropsRoute
   '/blog/newborn-photo-crying-baby': typeof BlogNewbornPhotoCryingBabyRoute
@@ -971,6 +979,7 @@ export interface FileRoutesById {
   '/api/run-email-drafts': typeof ApiRunEmailDraftsRoute
   '/api/send-booking-reminders': typeof ApiSendBookingRemindersRoute
   '/api/track-dwell': typeof ApiTrackDwellRoute
+  '/api/voice-audio-upload': typeof ApiVoiceAudioUploadRoute
   '/blog/chalakah-photoshoot-guide': typeof BlogChalakahPhotoshootGuideRoute
   '/blog/essential-newborn-props': typeof BlogEssentialNewbornPropsRoute
   '/blog/newborn-photo-crying-baby': typeof BlogNewbornPhotoCryingBabyRoute
@@ -1083,6 +1092,7 @@ export interface FileRouteTypes {
     | '/api/run-email-drafts'
     | '/api/send-booking-reminders'
     | '/api/track-dwell'
+    | '/api/voice-audio-upload'
     | '/blog/chalakah-photoshoot-guide'
     | '/blog/essential-newborn-props'
     | '/blog/newborn-photo-crying-baby'
@@ -1192,6 +1202,7 @@ export interface FileRouteTypes {
     | '/api/run-email-drafts'
     | '/api/send-booking-reminders'
     | '/api/track-dwell'
+    | '/api/voice-audio-upload'
     | '/blog/chalakah-photoshoot-guide'
     | '/blog/essential-newborn-props'
     | '/blog/newborn-photo-crying-baby'
@@ -1303,6 +1314,7 @@ export interface FileRouteTypes {
     | '/api/run-email-drafts'
     | '/api/send-booking-reminders'
     | '/api/track-dwell'
+    | '/api/voice-audio-upload'
     | '/blog/chalakah-photoshoot-guide'
     | '/blog/essential-newborn-props'
     | '/blog/newborn-photo-crying-baby'
@@ -1411,6 +1423,7 @@ export interface RootRouteChildren {
   ApiRunEmailDraftsRoute: typeof ApiRunEmailDraftsRoute
   ApiSendBookingRemindersRoute: typeof ApiSendBookingRemindersRoute
   ApiTrackDwellRoute: typeof ApiTrackDwellRoute
+  ApiVoiceAudioUploadRoute: typeof ApiVoiceAudioUploadRoute
   BlogChalakahPhotoshootGuideRoute: typeof BlogChalakahPhotoshootGuideRoute
   BlogEssentialNewbornPropsRoute: typeof BlogEssentialNewbornPropsRoute
   BlogNewbornPhotoCryingBabyRoute: typeof BlogNewbornPhotoCryingBabyRoute
@@ -1695,6 +1708,13 @@ declare module '@tanstack/react-router' {
       path: '/api/track-dwell'
       fullPath: '/api/track-dwell'
       preLoaderRoute: typeof ApiTrackDwellRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/voice-audio-upload': {
+      id: '/api/voice-audio-upload'
+      path: '/api/voice-audio-upload'
+      fullPath: '/api/voice-audio-upload'
+      preLoaderRoute: typeof ApiVoiceAudioUploadRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/blog/': {
@@ -2417,6 +2437,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiRunEmailDraftsRoute: ApiRunEmailDraftsRoute,
   ApiSendBookingRemindersRoute: ApiSendBookingRemindersRoute,
   ApiTrackDwellRoute: ApiTrackDwellRoute,
+  ApiVoiceAudioUploadRoute: ApiVoiceAudioUploadRoute,
   BlogChalakahPhotoshootGuideRoute: BlogChalakahPhotoshootGuideRoute,
   BlogEssentialNewbornPropsRoute: BlogEssentialNewbornPropsRoute,
   BlogNewbornPhotoCryingBabyRoute: BlogNewbornPhotoCryingBabyRoute,

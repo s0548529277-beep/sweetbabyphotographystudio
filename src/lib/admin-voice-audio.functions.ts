@@ -7,7 +7,6 @@ import {
   VOICE_AUDIO_MODE_KEY,
   VOICE_AUDIO_PREFIX_KEY,
   VOICE_AUDIO_VOICE_KEY,
-  voiceAudioFileName,
   type VoiceAudioMode,
   type VoiceAudioVoice,
 } from "@/lib/voice-audio";
@@ -17,9 +16,6 @@ import {
 // format, and a one-click upload of the recordings from this site into the
 // Yemot system (ivr2:/sbp_<key>.wav). Nothing here is spoken until the mode is
 // switched from "off".
-
-const SITE_URL = "https://sweetbabyphoto.shop";
-const YEMOT_UPLOAD_URL = "https://www.call2all.co.il/ym/api/UploadFile";
 
 async function assertAdmin(supabase: any, userId: string) {
   const { data } = await supabase.from("user_roles").select("role").eq("user_id", userId);
@@ -83,43 +79,19 @@ export const setVoiceAudioSettings = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
-export type VoiceAudioUploadResult = { ok: boolean; key: string; voice: VoiceAudioVoice; message: string };
+export type { VoiceAudioUploadResult } from "@/lib/voice-audio";
 
 /**
  * Uploads ONE recording (taken from this site's own /voice-prompts/ folder) into the
  * Yemot system as ivr2:/<file>.wav with automatic audio conversion. One file per call
  * so a single request stays short; the admin screen loops over all keys.
+ * The upload logic itself lives in voice-audio-upload.server.ts (shared with /api/voice-audio-upload).
  */
 export const uploadVoiceAudioToYemot = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ key: z.string().min(1).max(60), voice: z.enum(["female", "male"]) }).parse(d))
-  .handler(async ({ data, context }): Promise<VoiceAudioUploadResult> => {
+  .handler(async ({ data, context }) => {
     await assertAdmin(context.supabase, context.userId);
-    const fail = (message: string): VoiceAudioUploadResult => ({ ok: false, key: data.key, voice: data.voice, message });
-    if (!VOICE_AUDIO_KEYS.includes(data.key)) return fail("מפתח לא מוכר");
-    const systemNumber = process.env.YEMOT_SYSTEM_NUMBER;
-    const password = process.env.YEMOT_SYSTEM_PASSWORD;
-    if (!systemNumber || !password) return fail("חסרים פרטי ההתחברות לימות בהגדרות האתר");
-
-    const file = voiceAudioFileName(data.key, data.voice);
-    const src = await fetch(`${SITE_URL}/voice-prompts/${file}.wav`);
-    if (!src.ok) return fail(`הקובץ לא נמצא באתר (${src.status}) — צריך לפרסם את האתר קודם`);
-    const bytes = await src.arrayBuffer();
-
-    const query = new URLSearchParams({ token: `${systemNumber}:${password}`, path: `ivr2:/${file}.wav`, convertAudio: "1" });
-    let lastMessage = "לא התקבלה תשובה מימות";
-    // The multipart field name of the file isn't documented anywhere we could verify — try the likely ones.
-    for (const field of ["file", "upload", "fileUpload"]) {
-      try {
-        const form = new FormData();
-        form.append(field, new Blob([bytes], { type: "audio/wav" }), `${file}.wav`);
-        const res = await fetch(`${YEMOT_UPLOAD_URL}?${query.toString()}`, { method: "POST", body: form });
-        const json = (await res.json().catch(() => null)) as { responseStatus?: string; message?: string } | null;
-        if (json?.responseStatus === "OK") return { ok: true, key: data.key, voice: data.voice, message: "הועלה" };
-        lastMessage = json?.message ?? `HTTP ${res.status}`;
-      } catch (e) {
-        lastMessage = e instanceof Error ? e.message : String(e);
-      }
-    }
-    return fail(`ימות לא קיבלה: ${lastMessage}`);
+    const { uploadVoiceRecording } = await import("@/lib/voice-audio-upload.server");
+    return uploadVoiceRecording(data.key, data.voice);
   });

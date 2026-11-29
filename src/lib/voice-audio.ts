@@ -129,3 +129,6 @@ export function splitTextByAudio(text: string, items: AudioPlanItem[]): AudioPar
   }
   return out.filter((p) => p.kind === "file" || p.text.trim().length > 0);
 }
+
+/** Result of uploading one recording into Yemot (admin button and /api/voice-audio-upload). */
+export type VoiceAudioUploadResult = { ok: boolean; key: string; voice: VoiceAudioVoice; message: string; field?: string };
