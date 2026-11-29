@@ -18,8 +18,9 @@
  * AUTO_FIRST_REPLY_ENABLED = false, so the assistant only prepares drafts.
  *
  * Cheap by design: a Gmail search every run, AI only for real new threads
- * (per-run caps in DraftRunLimits: small on the old hourly route, none on the dedicated database-triggered route), runs every 3 minutes
- * between 7:00 and 1:00 (after midnight) Israel time (owner request 2026-11-29), never on Shabbat. Threads already looked at are
+ * (per-run caps in DraftRunLimits: small on the old hourly route, none on the dedicated database-triggered route), runs every 8 minutes
+ * by day and evening and every 30 minutes in the other hours, between 7:00 and 1:00 (after midnight) Israel time (owner request
+ * 2026-11-29, see migration 0052), never on Shabbat. Threads already looked at are
  * remembered in app_settings (email_drafts_seen) so nothing is re-judged.
  */
 import { emailThumbUrl } from "./media-url";
@@ -52,8 +53,10 @@ export const LEGACY_DRAFT_LIMITS: DraftRunLimits = { maxNew: 3, runBudgetMs: 14_
 export const DEDICATED_DRAFT_LIMITS: DraftRunLimits = { maxNew: Number.POSITIVE_INFINITY, runBudgetMs: 60_000, hardBudgetMs: 75_000, maxFollowups: 10, concurrency: 3 };
 // Owner request 2026-11-29: a run every 3 minutes, all day long inside the window below (before: every 5 minutes 08:00-15:00 and
 // every 10 minutes otherwise). The gap is 2.5 min so that the database cron firing every 3 minutes sharp (with a few seconds of
-// jitter) never gets skipped as "too_soon". The 3-minute cron of the database is the main caller; the old external route only
-// takes over (minGapMs 12 min, see below) when the cron has been silent for longer than that, so the two never run at the same time.
+// jitter) never gets skipped as "too_soon". LATER the same day the owner slowed the cron down (migration 0052: every 8 minutes by
+// day / evening, every 30 minutes in the other hours), the 2.5-minute gap stays valid for any cadence. The database cron is the main
+// caller; the old external route only takes over (minGapMs 35 min, see api.send-booking-reminders.ts) when the cron has been silent
+// for longer than that, so the two never run at the same time.
 const MIN_GAP_MS = 150_000;
 // Active window (Israel time), in minutes from midnight: 07:00 in the morning until 01:00 after midnight (owner request 2026-11-29).
 // The window crosses midnight: a minute is active when it is at/after the start OR at/before the end (see isInsideWindow).

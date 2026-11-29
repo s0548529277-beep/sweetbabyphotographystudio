@@ -2,8 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 
 // Dedicated, database-triggered run of the e-mail draft assistant (owner request 19.11: "prepare everything at once, no limit";
-// owner request 29.11: every 3 minutes). pg_cron inside the project's own database calls this route every 3 minutes through
-// pg_net (migrations 0046 + 0051, job `email-drafts-every-5-min` - the name is historical), so it no longer depends on the external
+// owner request 29.11: faster by day, slower at night). pg_cron inside the project's own database calls this route through pg_net
+// (migrations 0046 + 0052: job `email-drafts-every-5-min` - the name is historical - every 8 minutes 08:00-14:00 and 20:00-23:00
+// Israel time, job `email-drafts-every-30-min` every 30 minutes in the other hours up to 01:00, nothing from 01:00 to 07:00; the
+// schedules are in UTC and shift by an hour when Israel changes to summer time), so it no longer depends on the external
 // scheduler that calls /api/send-booking-reminders every 15 minutes and does not wait for a long run.
 //
 // Header `x-cron-secret` must equal app_settings.email_drafts_cron_secret (admin-only table). The assistant itself keeps its
