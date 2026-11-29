@@ -4,7 +4,8 @@
 -- the clock. Now pg_cron (the same mechanism as the e-mail drafts, migrations 0046 / 0052) calls the same route with POST and the
 -- header x-cron-secret = app_settings.email_drafts_cron_secret (admin-only table, secret generated in the database, never in git).
 --
--- Schedule: every 15 minutes, UTC hours 4-22 (= 06:00-00:59 Israel time in winter, 07:00-01:59 in summer). No firing at all from
+-- Schedule: every 15 minutes at minutes 5, 20, 35, 50 (NOT 0/15/30/45: the daily 20:00 digest is heavy and the first run at 20:00 collided
+-- with the drafts job that fires at :00, both requests got a 5xx on 2026-11-29 20:00; the offset keeps the two apart), UTC hours 4-22 (= 06:00-00:59 Israel time in winter, 07:00-01:59 in summer). No firing at all from
 -- 23:00 to 03:59 UTC. The route itself keeps the night pause 01:00-06:59 Israel time (src/lib/scheduler-quiet.ts) and answers
 -- {"quiet":true} without touching the database, so the clock change in March needs NO rewrite of this schedule.
 --
@@ -21,7 +22,7 @@
 
 SELECT cron.schedule(
   'reminders-every-15-min',
-  '*/15 4-22 * * *',
+  '5,20,35,50 4-22 * * *',
   $cmd$
   SELECT net.http_post(
     url := 'https://sweetbabyphoto.shop/api/send-booking-reminders',
