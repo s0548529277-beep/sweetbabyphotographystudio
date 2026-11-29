@@ -550,3 +550,13 @@ survivors?"
   credits run out (402) the chat shows its busy message. Low thinking level is
   not set for this path (the gateway option name was not verified); revisit if
   the site chat feels slow.
+- **2026-11-29**: Duplicate-action guard for the parallel Gemini key race.
+  `generateTextResilient` runs every key's full tool loop in parallel, so two
+  attempts could both call a tool that acts (`create_phone_booking`,
+  `leave_message_for_studio`, send mail, open door). New
+  `src/lib/ai-side-effect-guard.ts`: with 2+ keys and tools, the first attempt to
+  reach a side-effect tool (matched BY NAME) claims the turn, the others are
+  aborted and their calls refused. RULE for new tools: name a tool that changes
+  data / sends something with one of create / send / leave / request / submit /
+  cancel / delete / update / book / open_door, or it will not be guarded. Extra
+  keys still add no speed and multiply Google-side usage: 2-3 keys are enough.

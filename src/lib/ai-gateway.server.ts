@@ -1,6 +1,7 @@
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { generateText } from "ai";
+import { createSideEffectClaim, wrapSideEffectTools } from "./ai-side-effect-guard";
 
 export function createLovableAiGatewayProvider(apiKey: string) {
   return createOpenAICompatible({
@@ -404,20 +405,34 @@ export async function generateTextResilient(options: GenerateTextOptionsNoModel,
     // continuing to burn quota/cost in the background for a result nobody
     // needs. With a single key configured this degenerates to exactly the
     // old sequential behavior — no change for that common case.
-    const activeControllers: AbortController[] = [];
-    const cancelOthers = () => {
-      for (const c of activeControllers) if (!c.signal.aborted) c.abort();
+    //
+    // 2026-11-29 duplicate-action guard: every raced key runs its OWN full tool
+    // loop, so with 2+ keys two attempts could in theory both call a tool that
+    // DOES something (create_phone_booking, leave_message_for_studio, send mail,
+    // open the door). The first attempt that reaches such a tool claims the turn:
+    // all the other attempts are aborted at once and, if one of them is already
+    // inside a step, its own call of such a tool is refused (src/lib/
+    // ai-side-effect-guard.ts). Read-only tools are untouched, so a normal turn
+    // is exactly as fast as before; with ONE key nothing is wrapped at all.
+    const activeControllers: { attemptId: number; controller: AbortController }[] = [];
+    const cancelOthers = (exceptAttemptId?: number) => {
+      for (const c of activeControllers) {
+        if (c.attemptId !== exceptAttemptId && !c.controller.signal.aborted) c.controller.abort();
+      }
     };
+    const claimSideEffects = createSideEffectClaim((ownerId) => cancelOthers(ownerId));
+    const guardTools = geminiKeys.length > 1 && !!(options as { tools?: unknown }).tools;
 
-    const attempts = geminiKeys.map(async (key) => {
+    const attempts = geminiKeys.map(async (key, attemptId) => {
       let lastErr: unknown;
       for (const modelId of DIRECT_GEMINI_MODEL_CANDIDATES) {
         const controller = new AbortController();
-        activeControllers.push(controller);
+        activeControllers.push({ attemptId, controller });
         const timer = setTimeout(() => controller.abort(), timeoutMs);
         try {
           const result = await generateText({
             ...options,
+            ...(guardTools ? { tools: wrapSideEffectTools((options as { tools?: Record<string, any> }).tools, attemptId, claimSideEffects) } : {}),
             model: createDirectGeminiProvider(key)(modelId),
             abortSignal: controller.signal,
             providerOptions: {
