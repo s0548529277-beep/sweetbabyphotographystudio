@@ -71,3 +71,13 @@ export function nightOpening(greeting: string, notice: string): string {
   const [first = "", ...rest] = sentences;
   return [first, notice, ...rest].filter(Boolean).join(" ").replace(/\s{2,}/g, " ").trim();
 }
+
+/**
+ * With recorded audio on, the night opening is ONE recording (greeting + night notice together,
+ * see VOICE_AUDIO_TEXTS): "late" before midnight (pickup "מחר משמונה"), "early" after midnight
+ * ("משמונה"). Returns null in the daytime. Same hour logic as afterHoursNotice().
+ */
+export function nightGreetingKey(now: Date = new Date()): "greeting_night_late" | "greeting_night_early" | null {
+  if (!isPhoneAfterHours(now)) return null;
+  return jerusalemHour(now) >= AFTER_HOURS_START ? "greeting_night_late" : "greeting_night_early";
+}

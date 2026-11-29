@@ -56,5 +56,39 @@ test("every recorded key has a text and unique file", () => {
   const files = new Set(VOICE_AUDIO_KEYS.map((k) => voiceAudioFileName(k)));
   assert.equal(files.size, VOICE_AUDIO_KEYS.length);
   for (const k of VOICE_AUDIO_KEYS) assert.ok(VOICE_AUDIO_TEXTS[k].length > 3);
-  assert.equal(VOICE_AUDIO_KEYS.length, 21);
+  assert.equal(VOICE_AUDIO_KEYS.length, 25);
+});
+
+test("every recorded phrase has both voices' files in public/voice-prompts", async () => {
+  const { existsSync } = await import("node:fs");
+  for (const key of VOICE_AUDIO_KEYS) {
+    for (const voice of ["female", "male"] as const) {
+      assert.ok(existsSync(`public/voice-prompts/${voiceAudioFileName(key, voice)}.wav`), `${voice} ${key}`);
+    }
+  }
+});
+
+test("music only under the main parts: greetings + main menus (owner 2026-11-29)", async () => {
+  const { VOICE_AUDIO_MUSIC_KEYS } = await import("./voice-audio");
+  assert.deepEqual([...VOICE_AUDIO_MUSIC_KEYS].sort(), ["greeting", "greeting_night_early", "greeting_night_late", "menu_prompt", "menu_prompt_dtmf"]);
+  for (const k of VOICE_AUDIO_MUSIC_KEYS) assert.ok(VOICE_AUDIO_KEYS.includes(k));
+});
+
+test("night greetings: before midnight says tomorrow from eight, after midnight does not", async () => {
+  const { nightGreetingKey } = await import("./voice-after-hours.server");
+  // Israel is UTC+2 in November: 20:30 UTC = 22:30 Israel, 22:30 UTC = 00:30 Israel, 10:00 UTC = 12:00 Israel.
+  assert.equal(nightGreetingKey(new Date("2026-11-29T20:30:00Z")), "greeting_night_late");
+  assert.equal(nightGreetingKey(new Date("2026-11-29T22:30:00Z")), "greeting_night_early");
+  assert.equal(nightGreetingKey(new Date("2026-11-29T10:00:00Z")), null);
+  assert.ok(VOICE_AUDIO_TEXTS.greeting_night_late.includes("מחר משמונה"));
+  assert.ok(!VOICE_AUDIO_TEXTS.greeting_night_early.includes("מחר"));
+});
+
+test("the new phrases are not contained in any other recorded text (and contain none), so the split is unambiguous", () => {
+  const added = ["greeting_night_late", "greeting_night_early", "no_choice", "silence_goodbye"];
+  for (const a of added) for (const b of VOICE_AUDIO_KEYS) {
+    if (a === b) continue;
+    assert.ok(!VOICE_AUDIO_TEXTS[b].includes(VOICE_AUDIO_TEXTS[a]), `${a} inside ${b}`);
+    assert.ok(!VOICE_AUDIO_TEXTS[a].includes(VOICE_AUDIO_TEXTS[b]), `${b} inside ${a}`);
+  }
 });

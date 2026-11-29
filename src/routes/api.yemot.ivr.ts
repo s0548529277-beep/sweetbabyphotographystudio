@@ -1,12 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
-import { parseYemotParams, setYemotAudioPlan, yemotAck, yemotSayAndHangup, yemotSayAndListen, yemotSayAndListenTap, yemotSayThenResume, type YemotTapOptions } from "@/lib/yemot.server";
-import { buildAudioPlan, isVoiceAudioActive, withRecordedTexts } from "@/lib/voice-audio";
+import { parseYemotParams, setYemotAudioPlan, yemotAck, yemotSayAndHangup, yemotSayAndListen, yemotSayAndListenTap, yemotSayThenResume, YEMOT_NO_DIGITS, type YemotTapOptions } from "@/lib/yemot.server";
+import { buildAudioPlan, isVoiceAudioActive, VOICE_AUDIO_TEXTS, withRecordedTexts } from "@/lib/voice-audio";
 import { runVoiceTurn, type VoiceMessage, type VoiceTurnResult } from "@/lib/voice-chat.server";
 import { sendMessageToStudio } from "@/lib/voice-message.server";
 import { detectMenuIntent, wantsFullGuide, wantsToBookNow } from "@/lib/voice-menu.server";
 import { getVoiceBotConfig } from "@/lib/voice-phrases.server";
-import { afterHoursNotice, nightOpening } from "@/lib/voice-after-hours.server";
+import { afterHoursNotice, nightGreetingKey, nightOpening } from "@/lib/voice-after-hours.server";
 import { personalizedGreeting } from "@/lib/voice-caller.server";
 import { consumePendingVoiceNotification } from "@/lib/voice-pending-notification.server";
 import { startNoAiBooking, continueNoAiBooking, currentNbQuestion, isNbStage, NB_TAP_STAGES, type DraftBooking, type NbInputMode } from "@/lib/voice-noai-booking.server";
@@ -35,6 +35,42 @@ import { startNoAiBooking, continueNoAiBooking, currentNbQuestion, isNbStage, NB
 const MENU_DTMF_TAP: YemotTapOptions = { digitsAllowed: [1, 2, 3, 4, 5, 6, 7, 8, 9], minDigits: 1, maxDigits: 1 };
 const LEAVE_MSG_DTMF_CONFIRM_TAP: YemotTapOptions = { digitsAllowed: [1, 2], minDigits: 1, maxDigits: 1 };
 const DTMF_MENU_STAGES = new Set(["menu_dtmf", "leaving_message_dtmf_confirm"]);
+
+// Recorded-voice mode (owner, 2026-11-29: Yemot's own "לא זוהתה בחירה" was still heard in its
+// own voice). Yemot itself plays that message when nothing is pressed or the digit is not in
+// digitsAllowed, so in recorded mode both are lifted: an empty press comes back as
+// digits=YEMOT_NO_DIGITS and ANY digit reaches this route, which answers with the recorded
+// no_choice phrase + the same prompt again (planNoChoice). Other callers keep the old taps.
+const RECORDED_MENU_TAP: YemotTapOptions = { minDigits: 1, maxDigits: 1, allowEmpty: true };
+const RECORDED_CONFIRM_TAP: YemotTapOptions = { minDigits: 1, maxDigits: 1, allowEmpty: true };
+const NO_CHOICE_MAX_REPEATS = 3;
+
+/** Consecutive "no choice" re-prompts at the end of the call so far (a real digit resets it). */
+function trailingNoChoiceCount(messages: VoiceMessage[]): number {
+  let n = 0;
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const m = messages[i];
+    if (m.role === "assistant" && m.content.startsWith(VOICE_AUDIO_TEXTS.no_choice)) n++;
+    else break;
+  }
+  return n;
+}
+
+/**
+ * What to say when a keypad menu got no press or an unknown digit: recorded "no choice" + the
+ * same prompt, and after NO_CHOICE_MAX_REPEATS in a row a recorded goodbye + hang up (so a
+ * silent line is not replayed forever).
+ */
+function planNoChoice(
+  stage: "menu_dtmf" | "leaving_message_dtmf_confirm",
+  priorMessages: VoiceMessage[],
+  prompts: { menu_prompt_dtmf: string; dtmf_leave_message_confirm: string },
+): { hangup: true; say: string } | { hangup: false; say: string; messages: VoiceMessage[] } {
+  if (trailingNoChoiceCount(priorMessages) >= NO_CHOICE_MAX_REPEATS) return { hangup: true, say: VOICE_AUDIO_TEXTS.silence_goodbye };
+  const prompt = stage === "menu_dtmf" ? prompts.menu_prompt_dtmf : prompts.dtmf_leave_message_confirm;
+  const say = `${VOICE_AUDIO_TEXTS.no_choice} ${prompt}`;
+  return { hangup: false, say, messages: [...priorMessages, { role: "assistant", content: say }] };
+}
 
 // Played instead of phrases.leave_message_thanks when sendMessageToStudio's
 // email genuinely didn't go out — per explicit request, the "thanks" phrase
@@ -156,7 +192,9 @@ async function handle(request: Request): Promise<Response> {
   // populates `speech` at all, so the "no answer" gate right below has to
   // check for this too, or a real keypad answer would be misread as
   // silence and get re-prompted with the wrong (speech) message.
-  const rawDigits = (params.digits ?? "").trim();
+  const digitsParam = (params.digits ?? "").trim();
+  // "none" = Yemot's allow_empty value for "nothing was pressed" (recorded mode only) — same as no digits.
+  const rawDigits = digitsParam === YEMOT_NO_DIGITS ? "" : digitsParam;
   const hasAnswer = !!speech || !!rawDigits;
   const voiceCfg = await getVoiceBotConfig();
   const { menuMode, noAiBookingMode, thinkingFillerEnabled, thinkingFillerMusicId } = voiceCfg;
@@ -166,6 +204,8 @@ async function handle(request: Request): Promise<Response> {
   const audioActive = isVoiceAudioActive(voiceCfg.voiceAudio.mode, callerPhone);
   const phrases = audioActive ? withRecordedTexts(voiceCfg.phrases) : voiceCfg.phrases;
   setYemotAudioPlan(audioActive ? buildAudioPlan(voiceCfg.voiceAudio.prefix, voiceCfg.voiceAudio.ext, voiceCfg.voiceAudio.voice) : null);
+  const menuTap = audioActive ? RECORDED_MENU_TAP : MENU_DTMF_TAP;
+  const confirmTap = audioActive ? RECORDED_CONFIRM_TAP : LEAVE_MSG_DTMF_CONFIRM_TAP;
   const noAiBookingEnabled = noAiBookingMode !== "off";
   const nbInputMode: NbInputMode = noAiBookingMode === "dtmf" ? "dtmf" : "speech";
 
@@ -250,17 +290,24 @@ async function handle(request: Request): Promise<Response> {
         // Night hours (22:00–08:00): notice right after the greeting's first sentence —
         // the call itself continues normally (voice-after-hours.server.ts).
         const nightNotice = afterHoursNotice();
-        const greetingWithMenu = await personalizedGreeting(
-          nightNotice ? `${nightOpening(phrases.greeting, nightNotice)} ${menuText}` : `${phrases.greeting} ${menuText}`,
-          callerPhone,
-        );
+        // Recorded mode: ONE continuous recording per opening (the daytime greeting, or the night
+        // greeting that already contains the night notice) and NO text-to-speech name prefix, so the
+        // caller hears a single voice. The splitting of the greeting around the night notice
+        // (nightOpening) is only for the text-to-speech path.
+        const nightKey = audioActive ? nightGreetingKey() : null;
+        const greetingWithMenu = audioActive
+          ? `${nightKey ? VOICE_AUDIO_TEXTS[nightKey] : phrases.greeting} ${menuText}`
+          : await personalizedGreeting(
+              nightNotice ? `${nightOpening(phrases.greeting, nightNotice)} ${menuText}` : `${phrases.greeting} ${menuText}`,
+              callerPhone,
+            );
         const fullGreeting = pending ? `${pending} ${greetingWithMenu}` : greetingWithMenu;
         const stage = menuMode === "dtmf" ? "menu_dtmf" : "menu";
         await supabaseAdmin.from("voice_call_sessions").upsert(
           { call_sid: callSid, from_number: callerPhone, messages: [{ role: "assistant", content: fullGreeting }], stage, updated_at: new Date().toISOString() },
           { onConflict: "call_sid" },
         );
-        return menuMode === "dtmf" ? yemotSayAndListenTap(fullGreeting, MENU_DTMF_TAP) : yemotSayAndListen(fullGreeting);
+        return menuMode === "dtmf" ? yemotSayAndListenTap(fullGreeting, menuTap) : yemotSayAndListen(fullGreeting);
       }
 
       // Mid-call with no speech heard (silence, or Yemot's speech-to-text
@@ -298,8 +345,14 @@ async function handle(request: Request): Promise<Response> {
       // silence instead of falling through to the generic speech-mode
       // didnt_hear below, which would silently bump her out of keypad mode.
       if (DTMF_MENU_STAGES.has(existingStage)) {
+        if (audioActive) {
+          const plan = planNoChoice(existingStage as "menu_dtmf" | "leaving_message_dtmf_confirm", priorMessages, phrases);
+          if (plan.hangup) return yemotSayAndHangup(plan.say);
+          await upsertVoiceSession(supabaseAdmin, { call_sid: callSid, from_number: phone, messages: plan.messages, stage: existingStage });
+          return yemotSayAndListenTap(plan.say, existingStage === "menu_dtmf" ? menuTap : confirmTap);
+        }
         const lastAssistant = [...priorMessages].reverse().find((m) => m.role === "assistant")?.content ?? phrases.menu_prompt_dtmf;
-        const tap = existingStage === "menu_dtmf" ? MENU_DTMF_TAP : LEAVE_MSG_DTMF_CONFIRM_TAP;
+        const tap = existingStage === "menu_dtmf" ? menuTap : confirmTap;
         await upsertVoiceSession(supabaseAdmin, { call_sid: callSid, from_number: phone, messages: priorMessages, stage: existingStage });
         return yemotSayAndListenTap(lastAssistant, tap);
       }
@@ -353,7 +406,7 @@ async function handle(request: Request): Promise<Response> {
       console.error(`[SWEETBABY] yemot speech-recognition units exhausted — callSid=${callSid}`);
       const text = `שִׂיחָה חָפְשִׁית לֹא זְמִינָה כָּרֶגַע. ${phrases.menu_prompt_dtmf}`;
       await save([...priorMessages, { role: "assistant", content: text }], "menu_dtmf");
-      return yemotSayAndListenTap(text, MENU_DTMF_TAP);
+      return yemotSayAndListenTap(text, menuTap);
     }
 
     // The OTHER half of the thinking-filler resume (see the `!hasAnswer`
@@ -466,10 +519,17 @@ async function handle(request: Request): Promise<Response> {
     const respondMenuDtmfWithInfo = async (userDigit: string, infoText: string): Promise<Response> => {
       const text = `${infoText} ${phrases.menu_prompt_dtmf}`;
       await save([...priorMessages, { role: "user", content: userDigit }, { role: "assistant", content: text }], "menu_dtmf");
-      return yemotSayAndListenTap(text, MENU_DTMF_TAP);
+      return yemotSayAndListenTap(text, menuTap);
     };
 
     if (stage === "menu_dtmf") {
+      // Recorded mode lifts Yemot's own digit filter (see RECORDED_MENU_TAP), so 0, *, # etc. arrive here.
+      if (audioActive && !/^[1-9]$/.test(rawDigits)) {
+        const plan = planNoChoice("menu_dtmf", priorMessages, phrases);
+        if (plan.hangup) return yemotSayAndHangup(plan.say);
+        await save(plan.messages, "menu_dtmf");
+        return yemotSayAndListenTap(plan.say, menuTap);
+      }
       // Hidden door-code options (owner request 2026-11-14), NOT in the menu text:
       // 8 = random 4-digit code valid 10 minutes, 7 = random 4-digit code valid 3 hours.
       // ONLY for the owner's two numbers; anyone else just hears the menu again.
@@ -525,11 +585,17 @@ async function handle(request: Request): Promise<Response> {
     // ---- Stage 0c: recording the message text for option 1 above ----
     if (stage === "leaving_message_dtmf") {
       await save([...priorMessages, { role: "user", content: speech }, { role: "assistant", content: phrases.dtmf_leave_message_confirm }], "leaving_message_dtmf_confirm");
-      return yemotSayAndListenTap(phrases.dtmf_leave_message_confirm, LEAVE_MSG_DTMF_CONFIRM_TAP);
+      return yemotSayAndListenTap(phrases.dtmf_leave_message_confirm, confirmTap);
     }
 
     // ---- Stage 0d: keypad confirm/send for the message just recorded ----
     if (stage === "leaving_message_dtmf_confirm") {
+      if (audioActive && rawDigits !== "1" && rawDigits !== "2") {
+        const plan = planNoChoice("leaving_message_dtmf_confirm", priorMessages, phrases);
+        if (plan.hangup) return yemotSayAndHangup(plan.say);
+        await save(plan.messages, "leaving_message_dtmf_confirm");
+        return yemotSayAndListenTap(plan.say, confirmTap);
+      }
       if (rawDigits === "2") {
         const text = `${phrases.dtmf_leave_message_redo} ${phrases.leave_message_prompt}`;
         await save([...priorMessages, { role: "user", content: rawDigits }, { role: "assistant", content: text }], "leaving_message_dtmf");
@@ -546,7 +612,7 @@ async function handle(request: Request): Promise<Response> {
       // stage below.
       const combined = `${result.emailed ? phrases.leave_message_thanks : LEAVE_MESSAGE_EMAIL_FAILED_TEXT} ${phrases.menu_prompt_dtmf}`;
       await save([...priorMessages, { role: "user", content: rawDigits }, { role: "assistant", content: combined }], "menu_dtmf");
-      return yemotSayAndListenTap(combined, MENU_DTMF_TAP);
+      return yemotSayAndListenTap(combined, menuTap);
     }
 
     // ---- Stage 1: the spoken-keyword menu ----

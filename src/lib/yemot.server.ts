@@ -257,7 +257,16 @@ export type YemotTapOptions = {
   minDigits?: number;
   maxDigits?: number;
   secWait?: number;
+  /**
+   * Let Yemot continue when nothing is pressed (read parameters 12-13: allow_empty=yes, empty_val=YEMOT_NO_DIGITS)
+   * instead of playing its OWN native "לא זוהתה בחירה" in its own voice. The next hit then carries
+   * digits=YEMOT_NO_DIGITS and the IVR route says its recorded "no choice" phrase. Used only with recordings.
+   */
+  allowEmpty?: boolean;
 };
+
+/** What Yemot sends back as `digits` when allowEmpty was set and nothing was pressed. */
+export const YEMOT_NO_DIGITS = "none";
 
 /**
  * Speaks `text` then listens for KEYPAD digits (not speech) — the DTMF
@@ -288,8 +297,8 @@ export function yemotSayAndListenTap(text: string, opts: YemotTapOptions = {}): 
     "", // replace_char
     opts.digitsAllowed ? opts.digitsAllowed.join(".") : "",
     "", // amount_attempts
-    "", // allow_empty
-    "", // empty_val
+    opts.allowEmpty ? "yes" : "", // allow_empty
+    opts.allowEmpty ? YEMOT_NO_DIGITS : "", // empty_val
     "", // block_change_keyboard
   ];
   return yemotResponse(`read=${textSegment(text)}=${tapOps.join(",")}`);

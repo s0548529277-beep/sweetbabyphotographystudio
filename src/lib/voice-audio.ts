@@ -67,7 +67,23 @@ export const VOICE_AUDIO_TEXTS: Record<string, string> = {
     "מצטערים, נתקלנו בתקלה קטנה. אפשר להגיד את ההודעה עכשיו, ואני אעביר אותה מיד לצלמת מיכל סיבוני יחד עם מספר הטלפון שממנו התקשרתם.",
   final_error_hangup: "מצטערים, נתקלנו בתקלה. הצלמת מיכל סיבוני תחזור אליכם טלפונית. תודה ולהתראות.",
   thinking_filler: "רגע אחד.",
+  // Added 2026-11-29 (owner: night message + "לא זוהתה בחירה" in the recorded voice too).
+  // The two night greetings REPLACE greeting + night notice as ONE continuous recording
+  // (the code used to split the greeting around the notice, which left all of it as TTS).
+  greeting_night_late:
+    "שלום, הגעתם לסטודיו סוויט בייבי. אחרי עשר בלילה אין מענה. איסוף והחזרת אביזרים אפשר לתאם מחר משמונה בבוקר. אפשר להשאיר הודעה לצלמת מיכל סיבוני.",
+  greeting_night_early:
+    "שלום, הגעתם לסטודיו סוויט בייבי. אחרי עשר בלילה אין מענה. איסוף והחזרת אביזרים אפשר לתאם משמונה בבוקר. אפשר להשאיר הודעה לצלמת מיכל סיבוני.",
+  no_choice: "לא זוהתה בחירה.",
+  silence_goodbye: "לא התקבלה בחירה. אפשר להתקשר שוב בכל עת, ואפשר גם להשאיר הודעה לצלמת מיכל סיבוני. להתראות.",
 };
+
+/**
+ * Which recordings carry the soft "Für Elise" background (owner, 2026-11-29: music ONLY in the
+ * main part, not in the extensions). The music is baked into these files (about -16 dB under the
+ * voice); every other recording is the voice alone. Informational — see scripts in the AGENTS.md log.
+ */
+export const VOICE_AUDIO_MUSIC_KEYS = ["greeting", "greeting_night_late", "greeting_night_early", "menu_prompt", "menu_prompt_dtmf"];
 
 export const VOICE_AUDIO_KEYS = Object.keys(VOICE_AUDIO_TEXTS);
 
