@@ -90,9 +90,10 @@ async function runAllJobs(source: SchedulerSource): Promise<Response> {
   await stamp("scheduler_last_call", now);
   if (source === "db") await stamp("scheduler_last_db_call", now);
 
-  const [followUpDigest, bookings, orders, pendingPhoneCalls, pendingPropsCalls, proofReminders, abandonedHolds, propsHolds, pendingPassApprovals, dataBackup, recurringExpenses, outdoorStylingCallReminders, clientManagement, emailDrafts, postSessionThanks, unfinishedBookings, preSessionReminders] = await Promise.all([
+  const [followUpDigest, weeklySummary, bookings, orders, pendingPhoneCalls, pendingPropsCalls, proofReminders, abandonedHolds, propsHolds, pendingPassApprovals, dataBackup, recurringExpenses, outdoorStylingCallReminders, clientManagement, emailDrafts, postSessionThanks, unfinishedBookings, preSessionReminders] = await Promise.all([
     // Hourly "who to call back and why" summary mail — see follow-up-digest.server.ts.
     safe("followUpDigest", async () => (await import("@/lib/follow-up-digest.server")).runHourlyFollowUpDigest()),
+    safe("weeklySummary", async () => (await import("@/lib/weekly-summary.server")).runWeeklyBusinessSummary()),
     safe("bookings", () => runDueBookingReminders()),
     safe("orders", () => runDueOrderReminders()),
     safe("pendingPhoneCalls", () => notifyPendingPhoneBookingConfirmations()),
@@ -119,7 +120,7 @@ async function runAllJobs(source: SchedulerSource): Promise<Response> {
   // Heartbeat: lets the admin dashboard warn when the scheduler stops calling this route.
   await stamp("scheduler_last_run", new Date().toISOString());
   await stamp("scheduler_last_errors", JSON.stringify({ at: new Date().toISOString(), errors }));
-  return json(200, { source, followUpDigest, bookings, orders, pendingPhoneCalls, pendingPropsCalls, proofReminders, abandonedHolds, propsHolds, pendingPassApprovals, dataBackup, recurringExpenses, outdoorStylingCallReminders, clientManagement, emailDrafts, postSessionThanks, unfinishedBookings, preSessionReminders });
+  return json(200, { source, followUpDigest, weeklySummary, bookings, orders, pendingPhoneCalls, pendingPropsCalls, proofReminders, abandonedHolds, propsHolds, pendingPassApprovals, dataBackup, recurringExpenses, outdoorStylingCallReminders, clientManagement, emailDrafts, postSessionThanks, unfinishedBookings, preSessionReminders });
 }
 
 export const Route = createFileRoute("/api/send-booking-reminders")({
