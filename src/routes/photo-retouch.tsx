@@ -12,8 +12,10 @@ import { useAuth } from "@/lib/auth";
 import { heError } from "@/lib/he-errors";
 import { fileToCompressedDataUrl } from "@/lib/downscale-image";
 import { generateRetouchPreview } from "@/lib/retouch.functions";
+import { requireOption } from "@/lib/require-option";
 
 export const Route = createFileRoute("/photo-retouch")({
+  beforeLoad: () => requireOption("site_photo_retouch"),
   component: PhotoRetouchPage,
   head: () => ({
     meta: [

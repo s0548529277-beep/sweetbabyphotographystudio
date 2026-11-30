@@ -207,8 +207,10 @@ function RootComponent() {
               </OptionGate>
             )}
             {!appScreen && <AccessibilityWidget />}
-            <Analytics />
-            <SiteTracking />
+            <OptionGate option="site_analytics">
+              <Analytics />
+              <SiteTracking />
+            </OptionGate>
             {!appScreen && <NewsletterPopupGate />}
             <DynamicFavicon />
             {!appScreen && <SiteTexts />}

@@ -17,6 +17,7 @@ import { submitStudioIntake, adminGetBookingIntake, adminSaveBookingIntake } fro
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { InspirationStrip } from "@/components/InspirationStrip";
+import { OptionGate } from "@/components/OptionGate";
 import { usePageGallery, PAGE_IMAGE_KEYS } from "@/lib/page-images";
 import { ArrivalDirections } from "@/components/ArrivalDirections";
 import { saveBookingProgress } from "@/lib/booking-draft";
@@ -349,12 +350,14 @@ function StudioRentalPage() {
 
         <div className="relative container-page pt-6 pb-8">
           <div className="flex flex-wrap gap-3 justify-end mb-5">
-            <a
-              href="#studio-inspiration"
-              className="inline-flex items-center gap-2 h-11 px-5 rounded-full bg-[#f5d5cf] text-[#2d3d2b] text-sm font-semibold hover:bg-[#efc7c0] transition-colors"
-            >
-              <Sparkles className="h-4 w-4" /> השראה מהסטודיו
-            </a>
+            <OptionGate option="site_inspiration" whileLoading>
+              <a
+                href="#studio-inspiration"
+                className="inline-flex items-center gap-2 h-11 px-5 rounded-full bg-[#f5d5cf] text-[#2d3d2b] text-sm font-semibold hover:bg-[#efc7c0] transition-colors"
+              >
+                <Sparkles className="h-4 w-4" /> השראה מהסטודיו
+              </a>
+            </OptionGate>
             <button
               type="button"
               onClick={() => setShowGuide(true)}
@@ -597,13 +600,15 @@ function StudioRentalPage() {
                 לצפייה בקטלוג
                 <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-1" />
               </Link>
-              <a
-                href="#studio-inspiration"
-                className="inline-flex items-center justify-center gap-2 border border-[#2d3d2b]/20 text-[#2d3d2b] px-5 py-2.5 rounded-full text-sm font-semibold hover:bg-[#f8ede4] transition-colors whitespace-nowrap"
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                השראה מהסטודיו
-              </a>
+              <OptionGate option="site_inspiration" whileLoading>
+                <a
+                  href="#studio-inspiration"
+                  className="inline-flex items-center justify-center gap-2 border border-[#2d3d2b]/20 text-[#2d3d2b] px-5 py-2.5 rounded-full text-sm font-semibold hover:bg-[#f8ede4] transition-colors whitespace-nowrap"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  השראה מהסטודיו
+                </a>
+              </OptionGate>
             </div>
           </div>
         </div>
@@ -633,14 +638,16 @@ function StudioRentalPage() {
       <section className="container-page pb-4" dir="rtl">
         <ArrivalDirections className="max-w-4xl mx-auto" variant="colorful" />
       </section>
-      <section id="studio-inspiration" className="container-page pb-12 scroll-mt-24">
-        <InspirationStrip
-          images={studioGallery.images}
+      <OptionGate option="site_inspiration" whileLoading>
+        <section id="studio-inspiration" className="container-page pb-12 scroll-mt-24">
+          <InspirationStrip
+            images={studioGallery.images}
 
-          title="השראה מהסטודיו"
-          subtitle="השכרת סטודיו — כך החלל נראה בפועל — תוכלי לקבל את אותה אווירה בצילומים שלך."
-        />
-      </section>
+            title="השראה מהסטודיו"
+            subtitle="השכרת סטודיו — כך החלל נראה בפועל — תוכלי לקבל את אותה אווירה בצילומים שלך."
+          />
+        </section>
+      </OptionGate>
 
 
     <StudioGuideModal open={showGuide} onClose={() => setShowGuide(false)} />

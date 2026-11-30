@@ -4,6 +4,7 @@ import {
   Gift, Phone, Mail, MapPin, ArrowLeft,
 } from "lucide-react";
 import { SleepConsultantMark } from "@/components/SleepConsultantMark";
+import { requireOption } from "@/lib/require-option";
 import homeHero0 from "@/assets/home-hero-0.png.asset.json";
 import homeHero1 from "@/assets/home-hero-1.png.asset.json";
 import homeHero3 from "@/assets/home-hero-3.jpg.asset.json";
@@ -28,6 +29,7 @@ const WHATSAPP_TEXT = encodeURIComponent("שלום שולמית, ראיתי את
 const OG_IMAGE = `https://sweetbabyphoto.shop${homeHero0.url}`;
 
 export const Route = createFileRoute("/sleep-consultant")({
+  beforeLoad: () => requireOption("site_sleep_consultant"),
   component: SleepConsultant,
   head: () => ({
     meta: [

@@ -11,6 +11,8 @@ import { FUNNEL_LABELS, answerLines, type FunnelId, type FunnelSettings, type Le
 import { getFunnelSettings, setFunnelSettings } from "@/lib/funnels.functions";
 import { getVisitorJourneys } from "@/lib/visitor-tracking.functions";
 import { VisitorJourneyPanel } from "@/components/VisitorJourneyPanel";
+import { LeadScoreBadge, useLeadScoring } from "@/components/admin/LeadScore";
+import { fromFunnelLead } from "@/lib/lead-score";
 
 // משפכי שאלון: on/off switch per funnel + the leads that came out of them (table funnel_leads, see funnels.ts).
 
@@ -49,6 +51,8 @@ function waLink(phone: string, name: string) {
 
 function FunnelLeadsAdmin() {
   const qc = useQueryClient();
+  // Hot / warm / cold badge for every lead (option "admin_lead_scoring", off by default).
+  const scoring = useLeadScoring();
   const loadSettings = useServerFn(getFunnelSettings);
   const saveSettings = useServerFn(setFunnelSettings);
   const loadJourneys = useServerFn(getVisitorJourneys);
@@ -205,6 +209,7 @@ function FunnelLeadsAdmin() {
                       <span className="text-xs text-muted-foreground">
                         {FUNNEL_LABELS[l.funnel]} · ניקוד {l.score}
                       </span>
+                      {scoring.enabled && <LeadScoreBadge lead={fromFunnelLead(l)} weights={scoring.weights} />}
                     </div>
                     <div className="text-sm" dir="ltr" style={{ textAlign: "right" }}>
                       {l.phone}

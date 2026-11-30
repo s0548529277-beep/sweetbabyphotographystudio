@@ -132,6 +132,8 @@ export const editPhoto = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => editSchema.parse(d))
   .handler(async ({ data, context }) => {
     await assertAdmin(context.supabase, context.userId);
+    // Options center: the AI editor is off by default; while it is off this refuses even if the endpoint is called directly.
+    await (await import("@/lib/site-options.server")).assertOptionOn("admin_photo_editor");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const { data: historyRow, error: histErr } = await supabaseAdmin

@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { ChevronRight, ShoppingBag, Plus, Minus, Heart } from "lucide-react";
 import { useMemo } from "react";
 import { InspirationStrip } from "@/components/InspirationStrip";
+import { OptionGate } from "@/components/OptionGate";
 import { inspirationFor } from "@/lib/inspiration";
 import { useWishlist } from "@/lib/wishlist";
 
@@ -219,11 +220,13 @@ function ItemPage() {
           </div>
         </div>
 
-        <InspirationStrip
-          images={inspirationFor(it.sku)}
-          title="כך זה נראה בצילומים"
-          subtitle="השראה בלבד — הצילומים לא כלולים בהשכרה."
-        />
+        <OptionGate option="site_inspiration" whileLoading>
+          <InspirationStrip
+            images={inspirationFor(it.sku)}
+            title="כך זה נראה בצילומים"
+            subtitle="השראה בלבד — הצילומים לא כלולים בהשכרה."
+          />
+        </OptionGate>
 
         {combos.data && combos.data.length > 0 && (
           <div className="mt-14 pt-10 border-t border-black/5">

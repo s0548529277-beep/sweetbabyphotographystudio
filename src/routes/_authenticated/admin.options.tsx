@@ -89,7 +89,7 @@ function OptionsAdmin() {
           icon={ToggleRight}
           tone="good"
         />
-        <StatTile label="כבויות" value={ALL_OPTION_ITEMS.filter((it) => !draft[it.key]).length} icon={ToggleLeft} />
+        <StatTile label="כבויות" value={ALL_OPTION_ITEMS.filter((it) => it.status !== "soon" && !draft[it.key]).length} icon={ToggleLeft} />
         <StatTile
           label="לא נשמרו"
           value={ALL_OPTION_ITEMS.filter((it) => draft[it.key] !== base[it.key]).length}
@@ -107,27 +107,34 @@ function OptionsAdmin() {
             description={g.description}
             actions={
               <Badge variant="secondary">
-                {onCount} מתוך {g.items.length} דולקות
+                {onCount} מתוך {g.items.filter((it) => it.status !== "soon").length} דולקות
               </Badge>
             }
           >
             <div className="-mt-1 divide-y divide-primary/10">
               {g.items.map((it) => {
                 const on = !!draft[it.key];
+                // "soon" = announced but not built: greyed, honest label, cannot be switched (isOptionOn is always false for it).
+                const soon = it.status === "soon";
                 const changed = on !== base[it.key];
                 return (
                   <div key={it.key}>
-                    <label className="flex cursor-pointer items-start gap-3 py-3.5">
+                    <label className={`flex items-start gap-3 py-3.5 ${soon ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}>
                       <Switch
                         className="mt-0.5"
                         checked={on}
+                        disabled={soon}
                         onCheckedChange={(v) => setDraft((d) => ({ ...(d ?? {}), [it.key]: v }))}
                         aria-label={it.label}
                       />
                       <span className="min-w-0 flex-1">
                         <span className="flex flex-wrap items-center gap-2 font-medium">
                           {it.label}
-                          <Badge variant={on ? "default" : "outline"}>{on ? "דולק" : "כבוי"}</Badge>
+                          {soon ? (
+                            <Badge variant="secondary">בפיתוח</Badge>
+                          ) : (
+                            <Badge variant={on ? "default" : "outline"}>{on ? "דולק" : "כבוי"}</Badge>
+                          )}
                           {changed ? <span className="text-xs text-amber-700">לא נשמר</span> : null}
                         </span>
                         <span className="block text-sm text-forest/70">{it.hint}</span>

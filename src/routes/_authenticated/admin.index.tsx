@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminMailPanel } from "@/components/AdminMailPanel";
+import { OptionGate } from "@/components/OptionGate";
 import { AdminMorningCard } from "@/components/AdminMorningCard";
 import { DraftsStatusTile } from "@/components/DraftsStatusTile";
 import { SevereIssuesTile } from "@/components/SevereIssuesTile";
@@ -193,7 +194,10 @@ function Overview() {
         )}
       </AdminCard>
 
-      <AdminMailPanel />
+      {/* Options center "admin_mail_panel" (on by default; whileLoading keeps the panel exactly as before until the settings arrive). */}
+      <OptionGate option="admin_mail_panel" whileLoading>
+        <AdminMailPanel />
+      </OptionGate>
     </div>
   );
 }

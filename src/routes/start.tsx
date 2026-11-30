@@ -9,6 +9,7 @@ import { EmailDatalist } from "@/components/EmailDatalist";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Camera, Sparkles } from "lucide-react";
+import { notifyStartLead } from "@/lib/lead-alert.functions";
 
 export const Route = createFileRoute("/start")({
   component: Start,
@@ -39,6 +40,9 @@ function Start() {
         referral_source: form.referral_source.trim(),
       });
       if (error) throw new Error(error.message);
+      // Options center "lead_alert_all_sources" (off by default): the server mails the owner once about this lead.
+      // Fire and forget: it can never block or break the form, and it does nothing while the option is off.
+      try { void notifyStartLead({ data: { email: form.email.trim(), phone: form.phone.trim() } }).catch(() => {}); } catch {}
       try { localStorage.setItem(KEY, JSON.stringify({ ...form, ts: Date.now() })); } catch {}
       toast.success("נעים מאוד! בואי נבחר מסלול.");
       nav({ to: "/track" });

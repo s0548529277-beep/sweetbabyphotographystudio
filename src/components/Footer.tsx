@@ -2,8 +2,13 @@ import logo from "@/assets/logo-peach.png";
 import { Link } from "@tanstack/react-router";
 import { NewsletterSignup } from "@/components/NewsletterSignup";
 import { InstallAppButton } from "@/components/InstallAppButton";
+import { useSiteOptions } from "@/lib/use-site-options";
+import { infoPageLinks } from "@/lib/info-pages";
 
 export function Footer() {
+  // Information pages (accessibility statement, website regulations, testimonials) are linked only while their switch in the options center is on.
+  const { on } = useSiteOptions();
+  const infoLinks = infoPageLinks(on);
   return (
     <footer className="mt-14 md:mt-24 bg-foreground text-background border-t border-foreground">
       <div className="container-page py-12 md:py-20">
@@ -32,9 +37,16 @@ export function Footer() {
         </div>
         <div className="flex flex-col md:flex-row justify-between gap-4 pt-8 text-[11px] tracking-[0.28em] uppercase text-background/50">
           <span>© {new Date().getFullYear()} Sweetbaby Studio · <span className="normal-case tracking-normal">בבעלות מיכל אפרת שיר עשור · עוסק פטור · כתובת רשומה: טורי זהב 26, גני מודיעין (משרד, ללא קבלת קהל)</span></span>
-          <Link to="/terms" className="inline-block py-2 hover:text-background transition-colors">
-            תנאים והגבלות
-          </Link>
+          <div className="flex flex-wrap items-center gap-x-6">
+            <Link to="/terms" className="inline-block py-2 hover:text-background transition-colors">
+              תנאים והגבלות
+            </Link>
+            {infoLinks.map((l) => (
+              <Link key={l.to} to={l.to} className="inline-block py-2 hover:text-background transition-colors">
+                {l.label}
+              </Link>
+            ))}
+          </div>
           <span>Photography Props · Est. 2023</span>
         </div>
       </div>

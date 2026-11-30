@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AboutRouteImport } from './routes/about'
+import { Route as AccessibilityStatementRouteImport } from './routes/accessibility-statement'
 import { Route as AlbumBuilderRouteImport } from './routes/album-builder'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BookingRouteImport } from './routes/booking'
@@ -21,6 +22,7 @@ import { Route as CollageCanvasRouteImport } from './routes/collage-canvas'
 import { Route as CollageMakerRouteImport } from './routes/collage-maker'
 import { Route as CollageTextRouteImport } from './routes/collage-text'
 import { Route as ContactRouteImport } from './routes/contact'
+import { Route as FeedbackRouteImport } from './routes/feedback'
 import { Route as NewbornRouteImport } from './routes/newborn'
 import { Route as PaymentFailedRouteImport } from './routes/payment-failed'
 import { Route as PhotoRetouchRouteImport } from './routes/photo-retouch'
@@ -33,8 +35,10 @@ import { Route as StartRouteImport } from './routes/start'
 import { Route as StudioPhotographyRouteImport } from './routes/studio-photography'
 import { Route as StudioRentalRouteImport } from './routes/studio-rental'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as TestimonialsRouteImport } from './routes/testimonials'
 import { Route as ThankYouRouteImport } from './routes/thank-you'
 import { Route as TrackRouteImport } from './routes/track'
+import { Route as WebsiteRegulationsRouteImport } from './routes/website-regulations'
 import { Route as WishlistRouteImport } from './routes/wishlist'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
@@ -68,6 +72,7 @@ import { Route as AuthenticatedAdminBackupRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAdminBirthBasketTextRouteImport } from './routes/_authenticated/admin.birth-basket-text'
 import { Route as AuthenticatedAdminBotKnowledgeRouteImport } from './routes/_authenticated/admin.bot-knowledge'
 import { Route as AuthenticatedAdminCalendarRouteImport } from './routes/_authenticated/admin.calendar'
+import { Route as AuthenticatedAdminCatalogRouteImport } from './routes/_authenticated/admin.catalog'
 import { Route as AuthenticatedAdminChatLogsRouteImport } from './routes/_authenticated/admin.chat-logs'
 import { Route as AuthenticatedAdminClientManagementRouteImport } from './routes/_authenticated/admin.client-management'
 import { Route as AuthenticatedAdminClientsRouteImport } from './routes/_authenticated/admin.clients'
@@ -75,6 +80,7 @@ import { Route as AuthenticatedAdminContractTextRouteImport } from './routes/_au
 import { Route as AuthenticatedAdminCouponsRouteImport } from './routes/_authenticated/admin.coupons'
 import { Route as AuthenticatedAdminEmailAssistantRouteImport } from './routes/_authenticated/admin.email-assistant'
 import { Route as AuthenticatedAdminEmailDesignRouteImport } from './routes/_authenticated/admin.email-design'
+import { Route as AuthenticatedAdminFeedbackRouteImport } from './routes/_authenticated/admin.feedback'
 import { Route as AuthenticatedAdminFinanceRouteImport } from './routes/_authenticated/admin.finance'
 import { Route as AuthenticatedAdminFunnelEditorRouteImport } from './routes/_authenticated/admin.funnel-editor'
 import { Route as AuthenticatedAdminFunnelLeadsRouteImport } from './routes/_authenticated/admin.funnel-leads'
@@ -100,6 +106,7 @@ import { Route as AuthenticatedAdminQuotesRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAdminRetouchPresetsRouteImport } from './routes/_authenticated/admin.retouch-presets'
 import { Route as AuthenticatedAdminSiteBotRouteImport } from './routes/_authenticated/admin.site-bot'
 import { Route as AuthenticatedAdminSiteBotAskRouteImport } from './routes/_authenticated/admin.site-bot-ask'
+import { Route as AuthenticatedAdminStatusDesignerRouteImport } from './routes/_authenticated/admin.status-designer'
 import { Route as AuthenticatedAdminSubscriptionsRouteImport } from './routes/_authenticated/admin.subscriptions'
 import { Route as AuthenticatedAdminVoiceBotRouteImport } from './routes/_authenticated/admin.voice-bot'
 import { Route as AuthenticatedAdminVoiceBotTextRouteImport } from './routes/_authenticated/admin.voice-bot-text'
@@ -133,6 +140,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AboutRoute = AboutRouteImport.update({
   id: '/about',
   path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccessibilityStatementRoute = AccessibilityStatementRouteImport.update({
+  id: '/accessibility-statement',
+  path: '/accessibility-statement',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AlbumBuilderRoute = AlbumBuilderRouteImport.update({
@@ -178,6 +190,11 @@ const CollageTextRoute = CollageTextRouteImport.update({
 const ContactRoute = ContactRouteImport.update({
   id: '/contact',
   path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FeedbackRoute = FeedbackRouteImport.update({
+  id: '/feedback',
+  path: '/feedback',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NewbornRoute = NewbornRouteImport.update({
@@ -240,6 +257,11 @@ const TermsRoute = TermsRouteImport.update({
   path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TestimonialsRoute = TestimonialsRouteImport.update({
+  id: '/testimonials',
+  path: '/testimonials',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ThankYouRoute = ThankYouRouteImport.update({
   id: '/thank-you',
   path: '/thank-you',
@@ -248,6 +270,11 @@ const ThankYouRoute = ThankYouRouteImport.update({
 const TrackRoute = TrackRouteImport.update({
   id: '/track',
   path: '/track',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WebsiteRegulationsRoute = WebsiteRegulationsRouteImport.update({
+  id: '/website-regulations',
+  path: '/website-regulations',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WishlistRoute = WishlistRouteImport.update({
@@ -425,6 +452,12 @@ const AuthenticatedAdminCalendarRoute =
     path: '/calendar',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminCatalogRoute =
+  AuthenticatedAdminCatalogRouteImport.update({
+    id: '/catalog',
+    path: '/catalog',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminChatLogsRoute =
   AuthenticatedAdminChatLogsRouteImport.update({
     id: '/chat-logs',
@@ -465,6 +498,12 @@ const AuthenticatedAdminEmailDesignRoute =
   AuthenticatedAdminEmailDesignRouteImport.update({
     id: '/email-design',
     path: '/email-design',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminFeedbackRoute =
+  AuthenticatedAdminFeedbackRouteImport.update({
+    id: '/feedback',
+    path: '/feedback',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminFinanceRoute =
@@ -615,6 +654,12 @@ const AuthenticatedAdminSiteBotAskRoute =
     path: '/site-bot-ask',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminStatusDesignerRoute =
+  AuthenticatedAdminStatusDesignerRouteImport.update({
+    id: '/status-designer',
+    path: '/status-designer',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminSubscriptionsRoute =
   AuthenticatedAdminSubscriptionsRouteImport.update({
     id: '/subscriptions',
@@ -729,6 +774,7 @@ const ApiPublicWhatsappWebhookRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/accessibility-statement': typeof AccessibilityStatementRoute
   '/album-builder': typeof AlbumBuilderRoute
   '/auth': typeof AuthRoute
   '/booking': typeof BookingRoute
@@ -738,6 +784,7 @@ export interface FileRoutesByFullPath {
   '/collage-maker': typeof CollageMakerRoute
   '/collage-text': typeof CollageTextRoute
   '/contact': typeof ContactRoute
+  '/feedback': typeof FeedbackRoute
   '/newborn': typeof NewbornRouteWithChildren
   '/payment-failed': typeof PaymentFailedRoute
   '/photo-retouch': typeof PhotoRetouchRoute
@@ -750,8 +797,10 @@ export interface FileRoutesByFullPath {
   '/studio-photography': typeof StudioPhotographyRoute
   '/studio-rental': typeof StudioRentalRoute
   '/terms': typeof TermsRoute
+  '/testimonials': typeof TestimonialsRoute
   '/thank-you': typeof ThankYouRoute
   '/track': typeof TrackRoute
+  '/website-regulations': typeof WebsiteRegulationsRoute
   '/wishlist': typeof WishlistRoute
   '/account': typeof AuthenticatedAccountRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
@@ -784,6 +833,7 @@ export interface FileRoutesByFullPath {
   '/admin/birth-basket-text': typeof AuthenticatedAdminBirthBasketTextRoute
   '/admin/bot-knowledge': typeof AuthenticatedAdminBotKnowledgeRoute
   '/admin/calendar': typeof AuthenticatedAdminCalendarRoute
+  '/admin/catalog': typeof AuthenticatedAdminCatalogRoute
   '/admin/chat-logs': typeof AuthenticatedAdminChatLogsRoute
   '/admin/client-management': typeof AuthenticatedAdminClientManagementRoute
   '/admin/clients': typeof AuthenticatedAdminClientsRoute
@@ -791,6 +841,7 @@ export interface FileRoutesByFullPath {
   '/admin/coupons': typeof AuthenticatedAdminCouponsRoute
   '/admin/email-assistant': typeof AuthenticatedAdminEmailAssistantRoute
   '/admin/email-design': typeof AuthenticatedAdminEmailDesignRoute
+  '/admin/feedback': typeof AuthenticatedAdminFeedbackRoute
   '/admin/finance': typeof AuthenticatedAdminFinanceRoute
   '/admin/funnel-editor': typeof AuthenticatedAdminFunnelEditorRoute
   '/admin/funnel-leads': typeof AuthenticatedAdminFunnelLeadsRoute
@@ -816,6 +867,7 @@ export interface FileRoutesByFullPath {
   '/admin/retouch-presets': typeof AuthenticatedAdminRetouchPresetsRoute
   '/admin/site-bot': typeof AuthenticatedAdminSiteBotRoute
   '/admin/site-bot-ask': typeof AuthenticatedAdminSiteBotAskRoute
+  '/admin/status-designer': typeof AuthenticatedAdminStatusDesignerRoute
   '/admin/subscriptions': typeof AuthenticatedAdminSubscriptionsRoute
   '/admin/voice-bot': typeof AuthenticatedAdminVoiceBotRoute
   '/admin/voice-bot-text': typeof AuthenticatedAdminVoiceBotTextRoute
@@ -841,6 +893,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/accessibility-statement': typeof AccessibilityStatementRoute
   '/album-builder': typeof AlbumBuilderRoute
   '/auth': typeof AuthRoute
   '/booking': typeof BookingRoute
@@ -850,6 +903,7 @@ export interface FileRoutesByTo {
   '/collage-maker': typeof CollageMakerRoute
   '/collage-text': typeof CollageTextRoute
   '/contact': typeof ContactRoute
+  '/feedback': typeof FeedbackRoute
   '/newborn': typeof NewbornRouteWithChildren
   '/payment-failed': typeof PaymentFailedRoute
   '/photo-retouch': typeof PhotoRetouchRoute
@@ -862,8 +916,10 @@ export interface FileRoutesByTo {
   '/studio-photography': typeof StudioPhotographyRoute
   '/studio-rental': typeof StudioRentalRoute
   '/terms': typeof TermsRoute
+  '/testimonials': typeof TestimonialsRoute
   '/thank-you': typeof ThankYouRoute
   '/track': typeof TrackRoute
+  '/website-regulations': typeof WebsiteRegulationsRoute
   '/wishlist': typeof WishlistRoute
   '/account': typeof AuthenticatedAccountRoute
   '/edit-order': typeof AuthenticatedEditOrderRoute
@@ -895,6 +951,7 @@ export interface FileRoutesByTo {
   '/admin/birth-basket-text': typeof AuthenticatedAdminBirthBasketTextRoute
   '/admin/bot-knowledge': typeof AuthenticatedAdminBotKnowledgeRoute
   '/admin/calendar': typeof AuthenticatedAdminCalendarRoute
+  '/admin/catalog': typeof AuthenticatedAdminCatalogRoute
   '/admin/chat-logs': typeof AuthenticatedAdminChatLogsRoute
   '/admin/client-management': typeof AuthenticatedAdminClientManagementRoute
   '/admin/clients': typeof AuthenticatedAdminClientsRoute
@@ -902,6 +959,7 @@ export interface FileRoutesByTo {
   '/admin/coupons': typeof AuthenticatedAdminCouponsRoute
   '/admin/email-assistant': typeof AuthenticatedAdminEmailAssistantRoute
   '/admin/email-design': typeof AuthenticatedAdminEmailDesignRoute
+  '/admin/feedback': typeof AuthenticatedAdminFeedbackRoute
   '/admin/finance': typeof AuthenticatedAdminFinanceRoute
   '/admin/funnel-editor': typeof AuthenticatedAdminFunnelEditorRoute
   '/admin/funnel-leads': typeof AuthenticatedAdminFunnelLeadsRoute
@@ -927,6 +985,7 @@ export interface FileRoutesByTo {
   '/admin/retouch-presets': typeof AuthenticatedAdminRetouchPresetsRoute
   '/admin/site-bot': typeof AuthenticatedAdminSiteBotRoute
   '/admin/site-bot-ask': typeof AuthenticatedAdminSiteBotAskRoute
+  '/admin/status-designer': typeof AuthenticatedAdminStatusDesignerRoute
   '/admin/subscriptions': typeof AuthenticatedAdminSubscriptionsRoute
   '/admin/voice-bot': typeof AuthenticatedAdminVoiceBotRoute
   '/admin/voice-bot-text': typeof AuthenticatedAdminVoiceBotTextRoute
@@ -954,6 +1013,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/about': typeof AboutRoute
+  '/accessibility-statement': typeof AccessibilityStatementRoute
   '/album-builder': typeof AlbumBuilderRoute
   '/auth': typeof AuthRoute
   '/booking': typeof BookingRoute
@@ -963,6 +1023,7 @@ export interface FileRoutesById {
   '/collage-maker': typeof CollageMakerRoute
   '/collage-text': typeof CollageTextRoute
   '/contact': typeof ContactRoute
+  '/feedback': typeof FeedbackRoute
   '/newborn': typeof NewbornRouteWithChildren
   '/payment-failed': typeof PaymentFailedRoute
   '/photo-retouch': typeof PhotoRetouchRoute
@@ -975,8 +1036,10 @@ export interface FileRoutesById {
   '/studio-photography': typeof StudioPhotographyRoute
   '/studio-rental': typeof StudioRentalRoute
   '/terms': typeof TermsRoute
+  '/testimonials': typeof TestimonialsRoute
   '/thank-you': typeof ThankYouRoute
   '/track': typeof TrackRoute
+  '/website-regulations': typeof WebsiteRegulationsRoute
   '/wishlist': typeof WishlistRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
@@ -1009,6 +1072,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/birth-basket-text': typeof AuthenticatedAdminBirthBasketTextRoute
   '/_authenticated/admin/bot-knowledge': typeof AuthenticatedAdminBotKnowledgeRoute
   '/_authenticated/admin/calendar': typeof AuthenticatedAdminCalendarRoute
+  '/_authenticated/admin/catalog': typeof AuthenticatedAdminCatalogRoute
   '/_authenticated/admin/chat-logs': typeof AuthenticatedAdminChatLogsRoute
   '/_authenticated/admin/client-management': typeof AuthenticatedAdminClientManagementRoute
   '/_authenticated/admin/clients': typeof AuthenticatedAdminClientsRoute
@@ -1016,6 +1080,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/coupons': typeof AuthenticatedAdminCouponsRoute
   '/_authenticated/admin/email-assistant': typeof AuthenticatedAdminEmailAssistantRoute
   '/_authenticated/admin/email-design': typeof AuthenticatedAdminEmailDesignRoute
+  '/_authenticated/admin/feedback': typeof AuthenticatedAdminFeedbackRoute
   '/_authenticated/admin/finance': typeof AuthenticatedAdminFinanceRoute
   '/_authenticated/admin/funnel-editor': typeof AuthenticatedAdminFunnelEditorRoute
   '/_authenticated/admin/funnel-leads': typeof AuthenticatedAdminFunnelLeadsRoute
@@ -1041,6 +1106,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/retouch-presets': typeof AuthenticatedAdminRetouchPresetsRoute
   '/_authenticated/admin/site-bot': typeof AuthenticatedAdminSiteBotRoute
   '/_authenticated/admin/site-bot-ask': typeof AuthenticatedAdminSiteBotAskRoute
+  '/_authenticated/admin/status-designer': typeof AuthenticatedAdminStatusDesignerRoute
   '/_authenticated/admin/subscriptions': typeof AuthenticatedAdminSubscriptionsRoute
   '/_authenticated/admin/voice-bot': typeof AuthenticatedAdminVoiceBotRoute
   '/_authenticated/admin/voice-bot-text': typeof AuthenticatedAdminVoiceBotTextRoute
@@ -1068,6 +1134,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/about'
+    | '/accessibility-statement'
     | '/album-builder'
     | '/auth'
     | '/booking'
@@ -1077,6 +1144,7 @@ export interface FileRouteTypes {
     | '/collage-maker'
     | '/collage-text'
     | '/contact'
+    | '/feedback'
     | '/newborn'
     | '/payment-failed'
     | '/photo-retouch'
@@ -1089,8 +1157,10 @@ export interface FileRouteTypes {
     | '/studio-photography'
     | '/studio-rental'
     | '/terms'
+    | '/testimonials'
     | '/thank-you'
     | '/track'
+    | '/website-regulations'
     | '/wishlist'
     | '/account'
     | '/admin'
@@ -1123,6 +1193,7 @@ export interface FileRouteTypes {
     | '/admin/birth-basket-text'
     | '/admin/bot-knowledge'
     | '/admin/calendar'
+    | '/admin/catalog'
     | '/admin/chat-logs'
     | '/admin/client-management'
     | '/admin/clients'
@@ -1130,6 +1201,7 @@ export interface FileRouteTypes {
     | '/admin/coupons'
     | '/admin/email-assistant'
     | '/admin/email-design'
+    | '/admin/feedback'
     | '/admin/finance'
     | '/admin/funnel-editor'
     | '/admin/funnel-leads'
@@ -1155,6 +1227,7 @@ export interface FileRouteTypes {
     | '/admin/retouch-presets'
     | '/admin/site-bot'
     | '/admin/site-bot-ask'
+    | '/admin/status-designer'
     | '/admin/subscriptions'
     | '/admin/voice-bot'
     | '/admin/voice-bot-text'
@@ -1180,6 +1253,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/about'
+    | '/accessibility-statement'
     | '/album-builder'
     | '/auth'
     | '/booking'
@@ -1189,6 +1263,7 @@ export interface FileRouteTypes {
     | '/collage-maker'
     | '/collage-text'
     | '/contact'
+    | '/feedback'
     | '/newborn'
     | '/payment-failed'
     | '/photo-retouch'
@@ -1201,8 +1276,10 @@ export interface FileRouteTypes {
     | '/studio-photography'
     | '/studio-rental'
     | '/terms'
+    | '/testimonials'
     | '/thank-you'
     | '/track'
+    | '/website-regulations'
     | '/wishlist'
     | '/account'
     | '/edit-order'
@@ -1234,6 +1311,7 @@ export interface FileRouteTypes {
     | '/admin/birth-basket-text'
     | '/admin/bot-knowledge'
     | '/admin/calendar'
+    | '/admin/catalog'
     | '/admin/chat-logs'
     | '/admin/client-management'
     | '/admin/clients'
@@ -1241,6 +1319,7 @@ export interface FileRouteTypes {
     | '/admin/coupons'
     | '/admin/email-assistant'
     | '/admin/email-design'
+    | '/admin/feedback'
     | '/admin/finance'
     | '/admin/funnel-editor'
     | '/admin/funnel-leads'
@@ -1266,6 +1345,7 @@ export interface FileRouteTypes {
     | '/admin/retouch-presets'
     | '/admin/site-bot'
     | '/admin/site-bot-ask'
+    | '/admin/status-designer'
     | '/admin/subscriptions'
     | '/admin/voice-bot'
     | '/admin/voice-bot-text'
@@ -1292,6 +1372,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/about'
+    | '/accessibility-statement'
     | '/album-builder'
     | '/auth'
     | '/booking'
@@ -1301,6 +1382,7 @@ export interface FileRouteTypes {
     | '/collage-maker'
     | '/collage-text'
     | '/contact'
+    | '/feedback'
     | '/newborn'
     | '/payment-failed'
     | '/photo-retouch'
@@ -1313,8 +1395,10 @@ export interface FileRouteTypes {
     | '/studio-photography'
     | '/studio-rental'
     | '/terms'
+    | '/testimonials'
     | '/thank-you'
     | '/track'
+    | '/website-regulations'
     | '/wishlist'
     | '/_authenticated/account'
     | '/_authenticated/admin'
@@ -1347,6 +1431,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/birth-basket-text'
     | '/_authenticated/admin/bot-knowledge'
     | '/_authenticated/admin/calendar'
+    | '/_authenticated/admin/catalog'
     | '/_authenticated/admin/chat-logs'
     | '/_authenticated/admin/client-management'
     | '/_authenticated/admin/clients'
@@ -1354,6 +1439,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/coupons'
     | '/_authenticated/admin/email-assistant'
     | '/_authenticated/admin/email-design'
+    | '/_authenticated/admin/feedback'
     | '/_authenticated/admin/finance'
     | '/_authenticated/admin/funnel-editor'
     | '/_authenticated/admin/funnel-leads'
@@ -1379,6 +1465,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/retouch-presets'
     | '/_authenticated/admin/site-bot'
     | '/_authenticated/admin/site-bot-ask'
+    | '/_authenticated/admin/status-designer'
     | '/_authenticated/admin/subscriptions'
     | '/_authenticated/admin/voice-bot'
     | '/_authenticated/admin/voice-bot-text'
@@ -1406,6 +1493,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AboutRoute: typeof AboutRoute
+  AccessibilityStatementRoute: typeof AccessibilityStatementRoute
   AlbumBuilderRoute: typeof AlbumBuilderRoute
   AuthRoute: typeof AuthRoute
   BookingRoute: typeof BookingRoute
@@ -1415,6 +1503,7 @@ export interface RootRouteChildren {
   CollageMakerRoute: typeof CollageMakerRoute
   CollageTextRoute: typeof CollageTextRoute
   ContactRoute: typeof ContactRoute
+  FeedbackRoute: typeof FeedbackRoute
   NewbornRoute: typeof NewbornRouteWithChildren
   PaymentFailedRoute: typeof PaymentFailedRoute
   PhotoRetouchRoute: typeof PhotoRetouchRoute
@@ -1427,8 +1516,10 @@ export interface RootRouteChildren {
   StudioPhotographyRoute: typeof StudioPhotographyRoute
   StudioRentalRoute: typeof StudioRentalRoute
   TermsRoute: typeof TermsRoute
+  TestimonialsRoute: typeof TestimonialsRoute
   ThankYouRoute: typeof ThankYouRoute
   TrackRoute: typeof TrackRoute
+  WebsiteRegulationsRoute: typeof WebsiteRegulationsRoute
   WishlistRoute: typeof WishlistRoute
   ApiChatStreamRoute: typeof ApiChatStreamRoute
   ApiLeadStatusRoute: typeof ApiLeadStatusRoute
@@ -1483,6 +1574,13 @@ declare module '@tanstack/react-router' {
       path: '/about'
       fullPath: '/about'
       preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/accessibility-statement': {
+      id: '/accessibility-statement'
+      path: '/accessibility-statement'
+      fullPath: '/accessibility-statement'
+      preLoaderRoute: typeof AccessibilityStatementRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/album-builder': {
@@ -1546,6 +1644,13 @@ declare module '@tanstack/react-router' {
       path: '/contact'
       fullPath: '/contact'
       preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/feedback': {
+      id: '/feedback'
+      path: '/feedback'
+      fullPath: '/feedback'
+      preLoaderRoute: typeof FeedbackRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/newborn': {
@@ -1632,6 +1737,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/testimonials': {
+      id: '/testimonials'
+      path: '/testimonials'
+      fullPath: '/testimonials'
+      preLoaderRoute: typeof TestimonialsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/thank-you': {
       id: '/thank-you'
       path: '/thank-you'
@@ -1644,6 +1756,13 @@ declare module '@tanstack/react-router' {
       path: '/track'
       fullPath: '/track'
       preLoaderRoute: typeof TrackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/website-regulations': {
+      id: '/website-regulations'
+      path: '/website-regulations'
+      fullPath: '/website-regulations'
+      preLoaderRoute: typeof WebsiteRegulationsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/wishlist': {
@@ -1877,6 +1996,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminCalendarRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/catalog': {
+      id: '/_authenticated/admin/catalog'
+      path: '/catalog'
+      fullPath: '/admin/catalog'
+      preLoaderRoute: typeof AuthenticatedAdminCatalogRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/chat-logs': {
       id: '/_authenticated/admin/chat-logs'
       path: '/chat-logs'
@@ -1924,6 +2050,13 @@ declare module '@tanstack/react-router' {
       path: '/email-design'
       fullPath: '/admin/email-design'
       preLoaderRoute: typeof AuthenticatedAdminEmailDesignRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/feedback': {
+      id: '/_authenticated/admin/feedback'
+      path: '/feedback'
+      fullPath: '/admin/feedback'
+      preLoaderRoute: typeof AuthenticatedAdminFeedbackRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/finance': {
@@ -2099,6 +2232,13 @@ declare module '@tanstack/react-router' {
       path: '/site-bot-ask'
       fullPath: '/admin/site-bot-ask'
       preLoaderRoute: typeof AuthenticatedAdminSiteBotAskRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/status-designer': {
+      id: '/_authenticated/admin/status-designer'
+      path: '/status-designer'
+      fullPath: '/admin/status-designer'
+      preLoaderRoute: typeof AuthenticatedAdminStatusDesignerRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/subscriptions': {
@@ -2296,6 +2436,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminBirthBasketTextRoute: typeof AuthenticatedAdminBirthBasketTextRoute
   AuthenticatedAdminBotKnowledgeRoute: typeof AuthenticatedAdminBotKnowledgeRoute
   AuthenticatedAdminCalendarRoute: typeof AuthenticatedAdminCalendarRoute
+  AuthenticatedAdminCatalogRoute: typeof AuthenticatedAdminCatalogRoute
   AuthenticatedAdminChatLogsRoute: typeof AuthenticatedAdminChatLogsRoute
   AuthenticatedAdminClientManagementRoute: typeof AuthenticatedAdminClientManagementRoute
   AuthenticatedAdminClientsRoute: typeof AuthenticatedAdminClientsRoute
@@ -2303,6 +2444,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminCouponsRoute: typeof AuthenticatedAdminCouponsRoute
   AuthenticatedAdminEmailAssistantRoute: typeof AuthenticatedAdminEmailAssistantRoute
   AuthenticatedAdminEmailDesignRoute: typeof AuthenticatedAdminEmailDesignRoute
+  AuthenticatedAdminFeedbackRoute: typeof AuthenticatedAdminFeedbackRoute
   AuthenticatedAdminFinanceRoute: typeof AuthenticatedAdminFinanceRoute
   AuthenticatedAdminFunnelEditorRoute: typeof AuthenticatedAdminFunnelEditorRoute
   AuthenticatedAdminFunnelLeadsRoute: typeof AuthenticatedAdminFunnelLeadsRoute
@@ -2328,6 +2470,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminRetouchPresetsRoute: typeof AuthenticatedAdminRetouchPresetsRoute
   AuthenticatedAdminSiteBotRoute: typeof AuthenticatedAdminSiteBotRoute
   AuthenticatedAdminSiteBotAskRoute: typeof AuthenticatedAdminSiteBotAskRoute
+  AuthenticatedAdminStatusDesignerRoute: typeof AuthenticatedAdminStatusDesignerRoute
   AuthenticatedAdminSubscriptionsRoute: typeof AuthenticatedAdminSubscriptionsRoute
   AuthenticatedAdminVoiceBotRoute: typeof AuthenticatedAdminVoiceBotRoute
   AuthenticatedAdminVoiceBotTextRoute: typeof AuthenticatedAdminVoiceBotTextRoute
@@ -2344,6 +2487,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
     AuthenticatedAdminBirthBasketTextRoute,
   AuthenticatedAdminBotKnowledgeRoute: AuthenticatedAdminBotKnowledgeRoute,
   AuthenticatedAdminCalendarRoute: AuthenticatedAdminCalendarRoute,
+  AuthenticatedAdminCatalogRoute: AuthenticatedAdminCatalogRoute,
   AuthenticatedAdminChatLogsRoute: AuthenticatedAdminChatLogsRoute,
   AuthenticatedAdminClientManagementRoute:
     AuthenticatedAdminClientManagementRoute,
@@ -2352,6 +2496,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminCouponsRoute: AuthenticatedAdminCouponsRoute,
   AuthenticatedAdminEmailAssistantRoute: AuthenticatedAdminEmailAssistantRoute,
   AuthenticatedAdminEmailDesignRoute: AuthenticatedAdminEmailDesignRoute,
+  AuthenticatedAdminFeedbackRoute: AuthenticatedAdminFeedbackRoute,
   AuthenticatedAdminFinanceRoute: AuthenticatedAdminFinanceRoute,
   AuthenticatedAdminFunnelEditorRoute: AuthenticatedAdminFunnelEditorRoute,
   AuthenticatedAdminFunnelLeadsRoute: AuthenticatedAdminFunnelLeadsRoute,
@@ -2382,6 +2527,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminRetouchPresetsRoute: AuthenticatedAdminRetouchPresetsRoute,
   AuthenticatedAdminSiteBotRoute: AuthenticatedAdminSiteBotRoute,
   AuthenticatedAdminSiteBotAskRoute: AuthenticatedAdminSiteBotAskRoute,
+  AuthenticatedAdminStatusDesignerRoute: AuthenticatedAdminStatusDesignerRoute,
   AuthenticatedAdminSubscriptionsRoute: AuthenticatedAdminSubscriptionsRoute,
   AuthenticatedAdminVoiceBotRoute: AuthenticatedAdminVoiceBotRoute,
   AuthenticatedAdminVoiceBotTextRoute: AuthenticatedAdminVoiceBotTextRoute,
@@ -2429,6 +2575,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AboutRoute: AboutRoute,
+  AccessibilityStatementRoute: AccessibilityStatementRoute,
   AlbumBuilderRoute: AlbumBuilderRoute,
   AuthRoute: AuthRoute,
   BookingRoute: BookingRoute,
@@ -2438,6 +2585,7 @@ const rootRouteChildren: RootRouteChildren = {
   CollageMakerRoute: CollageMakerRoute,
   CollageTextRoute: CollageTextRoute,
   ContactRoute: ContactRoute,
+  FeedbackRoute: FeedbackRoute,
   NewbornRoute: NewbornRouteWithChildren,
   PaymentFailedRoute: PaymentFailedRoute,
   PhotoRetouchRoute: PhotoRetouchRoute,
@@ -2450,8 +2598,10 @@ const rootRouteChildren: RootRouteChildren = {
   StudioPhotographyRoute: StudioPhotographyRoute,
   StudioRentalRoute: StudioRentalRoute,
   TermsRoute: TermsRoute,
+  TestimonialsRoute: TestimonialsRoute,
   ThankYouRoute: ThankYouRoute,
   TrackRoute: TrackRoute,
+  WebsiteRegulationsRoute: WebsiteRegulationsRoute,
   WishlistRoute: WishlistRoute,
   ApiChatStreamRoute: ApiChatStreamRoute,
   ApiLeadStatusRoute: ApiLeadStatusRoute,

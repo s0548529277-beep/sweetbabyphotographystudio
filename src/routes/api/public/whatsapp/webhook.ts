@@ -184,11 +184,22 @@ async function handleIncomingMessage(
     });
   }
 
+  // Options center "lead_alert_all_sources" (OFF by default): the FIRST plain-text message from a number we have never
+  // seen mails the owner once (non-text messages already have their own alert above). Never throws, does nothing while off.
+  if (msg.type === "text" && body && !error) {
+    const { notifyNewWhatsAppContact } = await import("@/lib/lead-alert.server");
+    await notifyNewWhatsAppContact({ phone: msg.from, contactName, body });
+  }
+
   // Auto-reply bot: text goes to the AI. Everything else is answered by
   // `runWhatsAppNonTextReply` (a caption goes to the AI too, a voice note /
   // photo without a caption / location / contact gets a short fixed reply).
   // A duplicate delivery is skipped (`error` is set when the insert hit the
   // unique key), so one message is never answered twice.
+  // Options center switch "whatsapp_bot" (default ON, so nothing changes until the owner switches it off): while off the
+  // message above is still stored and non-text alerts still go out, but nobody answers automatically.
+  const { isSiteOptionOn } = await import("@/lib/site-options.server");
+  if (!(await isSiteOptionOn("whatsapp_bot"))) return;
   if (msg.type === "text" && body) {
     await runWhatsAppBotReply(msg.from, contactName, body);
   } else if (msg.type !== "text" && !error) {

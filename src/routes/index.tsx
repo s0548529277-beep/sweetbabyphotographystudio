@@ -7,6 +7,7 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { useSiteOptions } from "@/lib/use-site-options";
 import { CountUp } from "@/components/CountUp";
+import { TESTIMONIALS } from "@/lib/testimonials";
 // A tightly-cropped copy of the header's logo (that file has a lot of
 // transparent padding baked in) — trimmed so its visible right edge lines
 // up with the text right below it in this right-aligned RTL heading;
@@ -338,23 +339,7 @@ function Home() {
           </h2>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
-          {[
-            {
-              name: "מיכל אזולאי",
-              initial: "א",
-              text: "הגענו לצילומי ניוברן כשהיינו מותשים אחרי הלידה, ומיכל ידעה בדיוק איך להרגיע את כולנו. התמונות יצאו מעבר לציפיות — ממש יצירות אמנות.",
-            },
-            {
-              name: "חני גוטליב",
-              initial: "ג",
-              text: "שכרנו את הסטודיו לחלאקה של הבן שלנו והאווירה הייתה חמה ומושקעת. כל פינה מעוצבת עד הפרט האחרון, וקיבלנו תמונות שנשארות איתנו לתמיד.",
-            },
-            {
-              name: "שירה כהן",
-              initial: "כ",
-              text: "השכרתי אביזרים לצילומי גיל שנה בבית והתהליך היה קל ומהיר — בחירה אונליין, איסוף נוח, והכל הגיע נקי ומטופל. ממליצה בחום!",
-            },
-          ].map((t, i) => (
+          {TESTIMONIALS.map((t, i) => (
             <motion.div
               key={t.name}
               initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.3 }} custom={i} variants={fadeUp}

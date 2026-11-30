@@ -54,6 +54,28 @@ export const Route = createFileRoute("/sitemap.xml")({
       GET: async () => {
         const entries: SitemapEntry[] = [...staticEntries];
 
+        // A page that is switched off in the options center (it redirects home) does not belong in the sitemap.
+        try {
+          const { loadSiteOptions } = await import("@/lib/site-options.server");
+          const { isOptionOn } = await import("@/lib/site-options");
+          const options = await loadSiteOptions();
+          if (!isOptionOn(options, "site_photo_retouch")) {
+            const at = entries.findIndex((e) => e.path === "/photo-retouch");
+            if (at >= 0) entries.splice(at, 1);
+          }
+        } catch {
+          // Unreadable settings = defaults = the page stays listed.
+        }
+
+        // The information pages (accessibility statement, website regulations, testimonials) are off by default: listed only while their switch is on.
+        try {
+          const { loadSiteOptions } = await import("@/lib/site-options.server");
+          const { infoPageSitemapEntries } = await import("@/lib/info-pages");
+          entries.push(...infoPageSitemapEntries(await loadSiteOptions()));
+        } catch {
+          // Unreadable settings = defaults = not listed.
+        }
+
         try {
           const url = process.env.SUPABASE_URL;
           const key = process.env.SUPABASE_PUBLISHABLE_KEY;

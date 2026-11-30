@@ -15,6 +15,8 @@ import { Target, Plus, MessageCircle, Mail, Phone, PhoneCall, ShoppingCart, Inbo
 import { AdminPageHeader, AdminCard, StatTile, EmptyState, AdminChips } from "@/components/admin/AdminUI";
 import { LEAD_STAGES, LEAD_STATUS_KEYS, OPEN_LEAD_STAGES } from "@/lib/lead-status";
 import { isOwnerTestContact } from "@/lib/lead-exclusions";
+import { LeadScoreBadge, LeadScoreCard, useLeadScoring } from "@/components/admin/LeadScore";
+import { fromInquiryLead } from "@/lib/lead-score";
 
 // Inquiry leads (table public.inquiry_leads — NOT public.leads, which is the
 // older newsletter sign-up table). Filled automatically every hour by the
@@ -97,6 +99,8 @@ function waLink(phone: string) {
 
 function LeadsAdmin() {
   const qc = useQueryClient();
+  // Hot / warm / cold badge (option "admin_lead_scoring", off by default).
+  const scoring = useLeadScoring();
   const [statusFilter, setStatusFilter] = useState<string>("open");
   const [topicFilter, setTopicFilter] = useState<string>("all");
   const [search, setSearch] = useState("");
@@ -551,6 +555,8 @@ function LeadsAdmin() {
         <StatTile icon={Percent} label="אחוז סגירה" value={`${counts.conversion}%`} />
       </div>
 
+      {scoring.enabled && <LeadScoreCard leads={all.map(fromInquiryLead)} />}
+
       {adding && (
         <AdminCard icon={UserPlus} title="ליד ידני" description="הוספת פנייה שהגיעה בטלפון או בכל דרך אחרת.">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -631,6 +637,11 @@ function LeadsAdmin() {
                 <td className="p-3 whitespace-nowrap text-forest/70">{fmt(l.first_contact_at)}</td>
                 <td className="p-3">
                   <div className="font-medium text-primary">{l.name || "—"}</div>
+                  {scoring.enabled && (
+                    <div className="mt-1">
+                      <LeadScoreBadge lead={fromInquiryLead(l)} weights={scoring.weights} />
+                    </div>
+                  )}
                   <div className="flex gap-2 mt-1 text-forest/70">
                     {l.phone && (
                       <a href={waLink(l.phone)} target="_blank" rel="noreferrer" className="flex items-center gap-1 hover:text-primary" dir="ltr">

@@ -4,6 +4,7 @@ import { Footer } from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { ArrivalDirections } from "@/components/ArrivalDirections";
 import { InspirationStrip } from "@/components/InspirationStrip";
+import { OptionGate } from "@/components/OptionGate";
 import { usePageGallery, PAGE_IMAGE_KEYS } from "@/lib/page-images";
 import { Camera, Aperture, Clock, Sparkles, Phone, Mail, MapPin } from "lucide-react";
 
@@ -130,7 +131,9 @@ function About() {
         </article>
 
         {aboutGallery.images.length > 0 && (
-          <InspirationStrip images={aboutGallery.images} title="רגעים מהסטודיו" />
+          <OptionGate option="site_inspiration" whileLoading>
+            <InspirationStrip images={aboutGallery.images} title="רגעים מהסטודיו" />
+          </OptionGate>
         )}
 
         <div className="mt-16 grid md:grid-cols-4 gap-6">

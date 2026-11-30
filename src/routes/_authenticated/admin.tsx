@@ -47,6 +47,9 @@ import {
   ContactRound,
   Target,
   SlidersHorizontal,
+  MessageSquareHeart,
+  Smartphone,
+  BookOpen,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -87,8 +90,9 @@ const links: NavEntry[] = [
       { to: "/admin/newborn-packages", label: "ניהול לקוחות", icon: ContactRound, alsoActive: ["/admin/outdoor-packages", "/admin/photo-clients"] },
       { to: "/admin/clients", label: "לקוחות", icon: Users },
       { to: "/admin/leads", label: "לידים ופניות", icon: Target },
-      { to: "/admin/funnel-leads", label: "לידים מהמשפכים והפעלה", icon: Sparkles },
-      { to: "/admin/funnel-editor", label: "עורך משפכים", icon: Sparkles },
+      { to: "/admin/funnel-leads", label: "לידים מהמשפכים והפעלה", icon: Sparkles, optionKey: "admin_funnels" },
+      { to: "/admin/funnel-editor", label: "עורך משפכים", icon: Sparkles, optionKey: "admin_funnels" },
+      { to: "/admin/feedback", label: "חוות דעת מלקוחות", icon: MessageSquareHeart, optionKey: "site_feedback" },
     ],
   },
   {
@@ -99,6 +103,7 @@ const links: NavEntry[] = [
       { to: "/admin/mail-chat", label: "מייל עסקי", icon: Mail },
       { to: "/admin/whatsapp", label: "וואטסאפ", icon: MessageSquare },
       { to: "/admin/email-design", label: "עיצוב מיילים", icon: Sparkles },
+      { to: "/admin/status-designer", label: "עיצוב סטטוסים", icon: Smartphone, optionKey: "admin_status_designer" },
       { to: "/admin/coupons", label: "קופונים", icon: Ticket, optionKey: "admin_club" },
       { to: "/admin/subscriptions", label: "מנויים (כרטיסיות)", icon: CreditCard, optionKey: "admin_club" },
       { to: "/admin/newsletter", label: "ניוזלטר", icon: Mail, optionKey: "admin_club" },
@@ -126,12 +131,13 @@ const links: NavEntry[] = [
     icon: Images,
     items: [
       { to: "/admin/gallery", label: "גלריות", icon: Images },
-      { to: "/admin/inspiration", label: "השראה למק״ט", icon: Camera },
+      { to: "/admin/inspiration", label: "השראה למק״ט", icon: Camera, optionKey: "site_inspiration" },
       { to: "/admin/photo-editor", label: "עריכת תמונות (AI)", icon: Wand2, optionKey: "admin_photo_editor" },
       { to: "/admin/photo-batch", label: "כיוונון תמונות (כמות גדולה)", icon: Sliders, optionKey: "admin_photo_tools" },
       { to: "/admin/photo-resize", label: "הקטנת תמונות וסימן מים", icon: Droplets, optionKey: "admin_photo_tools" },
       { to: "/admin/albums", label: "אלבומים מותאמים אישית", icon: BookHeart, optionKey: "site_albums" },
       { to: "/admin/retouch-presets", label: "עיבוד AI ללקוחות (פריסטים)", icon: Sparkles, optionKey: "admin_photo_tools" },
+      { to: "/admin/catalog", label: "קטלוג אביזרים להדפסה", icon: BookOpen, optionKey: "admin_catalog" },
     ],
   },
   {
@@ -140,8 +146,8 @@ const links: NavEntry[] = [
     icon: Wallet,
     items: [
       { to: "/admin/finance", label: "הכנסות והוצאות", icon: Wallet },
-      { to: "/admin/quotes", label: "הצעות מחיר", icon: FileText },
-      { to: "/admin/analytics", label: "אנליטיקס", icon: BarChart3 },
+      { to: "/admin/quotes", label: "הצעות מחיר", icon: FileText, optionKey: "admin_quotes" },
+      { to: "/admin/analytics", label: "אנליטיקס", icon: BarChart3, optionKey: "admin_analytics" },
       { to: "/admin/newborn-contract-text", label: "מלל הכנה+חוזה ניו-בורן", icon: FileText },
       { to: "/admin/contract-text", label: "נוסח חוזים — חוץ וצילום כללי", icon: FileText },
       { to: "/admin/outdoor-contract-text", label: "חוזה צילומי חוץ", icon: FileText },
