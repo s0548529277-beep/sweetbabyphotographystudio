@@ -168,7 +168,7 @@ export async function runWhatsAppBotReply(
     const history: HistoryMsg[] = [...session.messages, { role: "user", content: incomingText }];
 
     const { text } = await generateTextResilient({
-      system: SYSTEM + channelNote + toolRules + extraKnowledge,
+      system: await (await import("./site-options.server")).adaptPromptToOptions(SYSTEM + channelNote + toolRules + extraKnowledge),
       // WhatsApp has no real account/login concept here — treated the same
       // as an unauthenticated site visitor (no create_studio_booking access).
       messages: history,

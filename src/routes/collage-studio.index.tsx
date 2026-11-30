@@ -1,3 +1,4 @@
+import { requireOption } from "@/lib/require-option";
 import { createFileRoute } from "@tanstack/react-router";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -5,6 +6,7 @@ import { CollageWizard } from "@/components/collage/CollageWizard";
 import { STUDIO_FONTS_GOOGLE_HREF } from "@/lib/collage-studio-library";
 
 export const Route = createFileRoute("/collage-studio/")({
+  beforeLoad: () => requireOption("site_collages"),
   component: CollageStudio,
   head: () => ({
     meta: [

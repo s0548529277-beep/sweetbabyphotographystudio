@@ -3,6 +3,7 @@
 // components/collage-studio/StudioCanvas.tsx). Extra Hebrew webfonts for
 // the studio's font system are loaded here, scoped to this route only —
 // not added to the site-wide font stack.
+import { requireOption } from "@/lib/require-option";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { StudioEditor } from "@/components/collage-studio/StudioEditor";
 import { findTemplate } from "@/lib/collage-studio-data";
@@ -11,6 +12,7 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 
 export const Route = createFileRoute("/collage-studio/$templateId")({
+  beforeLoad: () => requireOption("site_collages"),
   component: CollageStudioEditorPage,
   loader: ({ params }) => {
     const template = findTemplate(params.templateId);

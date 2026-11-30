@@ -24,7 +24,7 @@ import { CookieConsent } from "@/components/CookieConsent";
 import { FunnelDialog, FunnelFloat } from "@/components/FunnelDialog";
 import { Analytics } from "@/components/Analytics";
 import { SiteTracking } from "@/lib/site-tracking";
-import { NewsletterPopup } from "@/components/NewsletterPopup";
+import { NewsletterPopupGate, OptionGate } from "@/components/OptionGate";
 import { SiteTexts } from "@/components/SiteTexts";
 import { supabase } from "@/integrations/supabase/client";
 import { useSiteIcon } from "@/lib/page-images";
@@ -201,11 +201,15 @@ function RootComponent() {
           <WishlistProvider>
             <Outlet />
             <Toaster position="top-center" richColors />
-            {!appScreen && <ChatBot />}
+            {!appScreen && (
+              <OptionGate option="site_chatbot">
+                <ChatBot />
+              </OptionGate>
+            )}
             {!appScreen && <AccessibilityWidget />}
             <Analytics />
             <SiteTracking />
-            {!appScreen && <NewsletterPopup />}
+            {!appScreen && <NewsletterPopupGate />}
             <DynamicFavicon />
             {!appScreen && <SiteTexts />}
             {!appScreen && <CookieConsent />}

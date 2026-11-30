@@ -9,6 +9,7 @@
 // the free-canvas engine (everything precisely decorated, corner-
 // resize/rotate handles, layers) stays reachable and promoted, not
 // orphaned. See CollageWizard's own promo banner, which links here.
+import { requireOption } from "@/lib/require-option";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { Header } from "@/components/Header";
@@ -19,6 +20,7 @@ import { COLLAGE_TEMPLATES, TEMPLATE_CATEGORIES, countImageElements, type Collag
 import { Search, Sparkles, ArrowLeft } from "lucide-react";
 
 export const Route = createFileRoute("/collage-canvas")({
+  beforeLoad: () => requireOption("site_collages"),
   component: CollageCanvasGallery,
   head: () => ({
     meta: [

@@ -788,12 +788,13 @@ export const suggestMailReply = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await assertAdmin(context.supabase, context.userId);
     const { generateTextResilient } = await import("@/lib/ai-gateway.server");
-    const { WRITER_RULES } = await import("@/lib/email-drafts.server");
+    const { draftRules } = await import("@/lib/email-drafts.server");
+    const writerRules = await draftRules();
     const fmt = (t: number) => new Date(t).toLocaleString("he-IL", { timeZone: "Asia/Jerusalem", dateStyle: "short", timeStyle: "short" });
     const convo = data.messages.map((m) => `[${fmt(m.at)}] ${m.fromMe ? "מיכל" : m.name}:\n${m.text.trim().slice(0, 1500)}`).join("\n\n");
     const today = new Date().toLocaleDateString("he-IL", { timeZone: "Asia/Jerusalem", dateStyle: "full" });
     const system = [
-      WRITER_RULES,
+      writerRules,
       "",
       "משימה עכשיו: לכתוב רק את גוף התשובה הבאה של מיכל בשיחה הזאת (בלי נושא, בלי חתימה, בלי 'היי' כפול אם כבר יש). טקסט פשוט, בלי HTML ובלי Markdown.",
       data.channel === "studio" ? "ההקשר: סטודיו Sweetbaby (השכרת סטודיו / אביזרים)." : "ההקשר: מיכל סיבוני הצלמת / אישי.",

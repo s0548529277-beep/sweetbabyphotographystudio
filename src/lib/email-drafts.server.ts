@@ -602,10 +602,17 @@ async function freeDatesBlock(): Promise<string> {
   }
 }
 
+/** The draft assistant's rules, adapted to the switches of the options center (today: no collage mentions while that option is off). */
+export async function draftRules(): Promise<string> {
+  const { isSiteOptionOn } = await import("./site-options.server");
+  const { applyCollagesOffToDraftRules } = await import("./site-options");
+  return (await isSiteOptionOn("site_collages")) ? WRITER_RULES : applyCollagesOffToDraftRules(WRITER_RULES);
+}
+
 async function analyze(subject: string, text: string, past: string, isSiteForm: boolean, freeDates = "", siteInquiry = false): Promise<Analysis | null> {
   const { text: out } = await generateTextResilient(
     {
-      system: WRITER_RULES,
+      system: await draftRules(),
       prompt: `${siteInquiry ? "זו התראה אוטומטית שהאתר (של מיכל או של הסטודיו) שלח למיכל על פנייה חדשה של לקוחה (טופס, צ'אט, שאלון התאמה או ליד). פרטי הלקוחה (שם/טלפון/אימייל/מה ביקשה) בגוף ההודעה — המייל עצמו לא נכתב על ידי הלקוחה. זו כן פנייה שמחכה למענה: needsReply=true (אלא אם זה ספאם ברור), isClient=true, clientEmail = האימייל של הלקוחה (לא של מיכל ולא של האתר). התשובה תישלח כמייל חדש לכתובת של הלקוחה: טיוטה חמה, קצרה וממוקדת במה שביקשה, בלי להבטיח מועד או מחיר שאינם בידע; אם יש רק שם ואימייל — 'תודה, איך אפשר לעזור' + מידע עיקרי, במותג המתאים.\n\n" : ""}${isSiteForm ? "זו הודעה מטופס יצירת הקשר באתר של מיכל — פרטי הלקוחה (שם/טלפון/אימייל/שאלה) בגוף ההודעה. התשובה תישלח כמייל חדש לכתובת של הלקוחה. אם יש רק שם ואימייל בלי שאלה — טיוטה קצרה וחמה של 'תודה, איך אפשר לעזור' + מידע עיקרי, במותג photographer.\n\n" : ""}נושא: ${subject}\n\nהשרשור (ההודעה האחרונה בסוף):\n${text}\n\n${past ? `תשובות קודמות של מיכל בנושא דומה (להעדיף את הניסוח והעובדות שלה):\n${past}\n\n` : ""}${freeDates ? `מועדים פנויים אמיתיים בסטודיו כרגע (מהיומן): \n${freeDates}\nכשהפונה שואלת על השכרת הסטודיו / תאריך / זמינות ואין לה תאריך מדויק, או שהתאריך שביקשה לא מתאים — הציעי בגוף המייל 2–3 מהמועדים האלה (בניסוח "נכון לעכשיו פנוי", בלי להבטיח — השריון נקבע בהזמנה) והציבי cta="booking" כדי שיופיע קישור לשריון. אם היא ביקשה תאריך מסוים — ענו על התאריך שלה קודם. אל תציעי מועדים כשהשאלה לא קשורה לסטודיו.\n\n` : ""}החזירי JSON בלבד (בלי טקסט נוסף):
 {"needsReply": true/false — false לניוזלטר/פרסומת/קבוצה/הודעה אוטומטית/קבלה/משהו שלא מחכה לתשובה של מיכל. false גם כשההודעה האחרונה סוגרת את השיחה ולא שואלת כלום (\"תודה\", \"לא רלוונטי לי, תודה בכל אופן\", \"אוקיי\", \"מעולה\", 👍),
 "brand": "photographer" (צילומים של מיכל, סל לידה, חבילות, גלריה, אלבומים) | "studio" (השכרת סטודיו, אביזרים, קולאז׳, חוקי הסטודיו) | "general" (ספקים, שותפים, כל השאר),
@@ -634,7 +641,7 @@ async function analyze(subject: string, text: string, past: string, isSiteForm: 
 async function writeFollowUp(text: string): Promise<{ isClientInquiry: boolean; brand: DraftBrand; clientName?: string; body: string; summary: string } | null> {
   const { text: out } = await generateTextResilient(
     {
-      system: WRITER_RULES,
+      system: await draftRules(),
       prompt: `זה שרשור שבו מיכל ענתה ללקוחה לפני כמה ימים והלקוחה לא חזרה. ההודעה האחרונה היא של מיכל.\n\n${text}\n\nהחזירי JSON בלבד:
 {"isClientInquiry": true/false — true רק אם זו פנייה של לקוחה (צילומים, סל לידה, השכרת סטודיו/אביזרים), false לספקים/קבוצות/שולמית/משהו שנסגר או שהלקוחה אמרה שלא רלוונטי,
 "brand": "photographer"|"studio"|"general" כמו בנושא המקורי,
@@ -1241,7 +1248,8 @@ export async function runEmailDraftAssistant(
           a.flags = ["ניסיון מענה אוטומטי נכשל — הפנייה דחופה, לענות ידנית", ...(a.flags ?? [])];
         }
       }
-      const ctaKey = a.cta && CTA_URLS[a.cta] ? a.cta : null;
+      const collagesOn = await (await import("./site-options.server")).isSiteOptionOn("site_collages");
+      const ctaKey = a.cta && CTA_URLS[a.cta] && (a.cta !== "collage" || collagesOn) ? a.cta : null;
       const cta = ctaKey
         ? {
             label:

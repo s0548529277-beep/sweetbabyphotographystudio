@@ -8,6 +8,7 @@ import { countPendingOrders } from "@/lib/admin-orders.functions";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { InstallAppButton } from "@/components/InstallAppButton";
+import { useSiteOptions } from "@/lib/use-site-options";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import {
   Package,
@@ -25,7 +26,6 @@ import {
   Mail,
   CreditCard,
   MessageCircle,
-  Wand2,
   Sliders,
   Sparkles,
   Bell,
@@ -44,7 +44,7 @@ import {
   Disc3,
   ContactRound,
   Target,
-  BookHeart,
+  SlidersHorizontal,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -61,8 +61,9 @@ export const Route = createFileRoute("/_authenticated/admin")({
   component: AdminLayout,
 });
 
-type NavLink = { to: string; label: string; icon: typeof LayoutDashboard; exact?: boolean; alsoActive?: string[] };
-type NavGroup = { key: string; label: string; icon: typeof LayoutDashboard; items: NavLink[] };
+// optionKey: the entry is shown only while that switch is on in /admin/options (hides the menu link only, never the page).
+type NavLink = { to: string; label: string; icon: typeof LayoutDashboard; exact?: boolean; alsoActive?: string[]; optionKey?: string };
+type NavGroup = { key: string; label: string; icon: typeof LayoutDashboard; items: NavLink[]; optionKey?: string };
 type NavEntry = NavLink | NavGroup;
 
 function isGroup(entry: NavEntry): entry is NavGroup {
@@ -74,6 +75,7 @@ function isGroup(entry: NavEntry): entry is NavGroup {
 // flat — click the group to expand/collapse its own pages.
 const links: NavEntry[] = [
   { to: "/admin", label: "סקירה", icon: LayoutDashboard, exact: true },
+  { to: "/admin/options", label: "מרכז אפשרויות", icon: SlidersHorizontal },
   { to: "/admin/analytics", label: "אנליטיקס", icon: BarChart3 },
   { to: "/admin/mail-chat", label: "מייל עסקי", icon: Mail },
   { to: "/admin/items", label: "אביזרים", icon: Package },
@@ -104,6 +106,7 @@ const links: NavEntry[] = [
     key: "club",
     label: "מועדון",
     icon: Gift,
+    optionKey: "admin_club",
     items: [
       { to: "/admin/coupons", label: "קופונים", icon: Ticket },
       { to: "/admin/subscriptions", label: "מנויים (כרטיסיות)", icon: CreditCard },
@@ -115,6 +118,7 @@ const links: NavEntry[] = [
     key: "bots",
     label: "בוטים",
     icon: Bot,
+    optionKey: "admin_bots",
     items: [
       { to: "/admin/site-bot", label: "בוט עריכה", icon: Bot },
       { to: "/admin/site-bot-ask", label: "בוט מידע כללי", icon: MessageCircleQuestion },
@@ -132,11 +136,9 @@ const links: NavEntry[] = [
     items: [
       { to: "/admin/gallery", label: "גלריות", icon: Images },
       { to: "/admin/inspiration", label: "השראה למק״ט", icon: Camera },
-      { to: "/admin/photo-editor", label: "עריכת תמונות (AI)", icon: Wand2 },
-      { to: "/admin/photo-batch", label: "כיוונון תמונות (כמות גדולה)", icon: Sliders },
-      { to: "/admin/photo-resize", label: "הקטנת תמונות וסימן מים", icon: Droplets },
-      { to: "/admin/albums", label: "אלבומים מותאמים אישית", icon: BookHeart },
-      { to: "/admin/retouch-presets", label: "עיבוד AI ללקוחות (פריסטים)", icon: Sparkles },
+      { to: "/admin/photo-batch", label: "כיוונון תמונות (כמות גדולה)", icon: Sliders, optionKey: "admin_photo_tools" },
+      { to: "/admin/photo-resize", label: "הקטנת תמונות וסימן מים", icon: Droplets, optionKey: "admin_photo_tools" },
+      { to: "/admin/retouch-presets", label: "עיבוד AI ללקוחות (פריסטים)", icon: Sparkles, optionKey: "admin_photo_tools" },
     ],
   },
 ];
@@ -262,6 +264,7 @@ function AdminLayout() {
   // site header/footer are hidden there (always shown on lg: and up).
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const closeMobileNav = () => setMobileNavOpen(false);
+  const { on: optionOn } = useSiteOptions();
 
   // Pages designed as a standalone screen (their own header + back button):
   // rendered full-width, without the site header, sidebar or footer.
@@ -269,9 +272,15 @@ function AdminLayout() {
     return <Outlet />;
   }
 
+  // Entries switched off in /admin/options are left out of the menu (the pages themselves stay reachable).
+  const visibleLinks: NavEntry[] = links
+    .filter((e) => !e.optionKey || optionOn(e.optionKey))
+    .map((e) => (isGroup(e) ? { ...e, items: e.items.filter((l) => !l.optionKey || optionOn(l.optionKey)) } : e))
+    .filter((e) => !isGroup(e) || e.items.length > 0);
+
   const navList = (onNavigate?: () => void) => (
     <nav className="flex flex-col gap-1">
-      {links.map((entry) => {
+      {visibleLinks.map((entry) => {
         if (!isGroup(entry)) {
           return (
             <NavLinkRow

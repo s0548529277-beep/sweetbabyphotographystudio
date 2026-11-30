@@ -12,7 +12,6 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AboutRouteImport } from './routes/about'
-import { Route as AlbumBuilderRouteImport } from './routes/album-builder'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BookingRouteImport } from './routes/booking'
 import { Route as CartRouteImport } from './routes/cart'
@@ -62,7 +61,6 @@ import { Route as MediaSplatRouteImport } from './routes/media.$'
 import { Route as PhotoThanksIdRouteImport } from './routes/photo-thanks.$id'
 import { Route as UnsubscribeTokenRouteImport } from './routes/unsubscribe.$token'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
-import { Route as AuthenticatedAdminAlbumsRouteImport } from './routes/_authenticated/admin.albums'
 import { Route as AuthenticatedAdminAnalyticsRouteImport } from './routes/_authenticated/admin.analytics'
 import { Route as AuthenticatedAdminBackupRouteImport } from './routes/_authenticated/admin.backup'
 import { Route as AuthenticatedAdminBirthBasketTextRouteImport } from './routes/_authenticated/admin.birth-basket-text'
@@ -87,12 +85,12 @@ import { Route as AuthenticatedAdminNewbornContractTextRouteImport } from './rou
 import { Route as AuthenticatedAdminNewbornPackagesRouteImport } from './routes/_authenticated/admin.newborn-packages'
 import { Route as AuthenticatedAdminNewsletterRouteImport } from './routes/_authenticated/admin.newsletter'
 import { Route as AuthenticatedAdminNotificationsRouteImport } from './routes/_authenticated/admin.notifications'
+import { Route as AuthenticatedAdminOptionsRouteImport } from './routes/_authenticated/admin.options'
 import { Route as AuthenticatedAdminOrdersRouteImport } from './routes/_authenticated/admin.orders'
 import { Route as AuthenticatedAdminOutdoorContractTextRouteImport } from './routes/_authenticated/admin.outdoor-contract-text'
 import { Route as AuthenticatedAdminOutdoorPackagesRouteImport } from './routes/_authenticated/admin.outdoor-packages'
 import { Route as AuthenticatedAdminPhotoBatchRouteImport } from './routes/_authenticated/admin.photo-batch'
 import { Route as AuthenticatedAdminPhotoClientsRouteImport } from './routes/_authenticated/admin.photo-clients'
-import { Route as AuthenticatedAdminPhotoEditorRouteImport } from './routes/_authenticated/admin.photo-editor'
 import { Route as AuthenticatedAdminPhotoResizeRouteImport } from './routes/_authenticated/admin.photo-resize'
 import { Route as AuthenticatedAdminPrizeWheelRouteImport } from './routes/_authenticated/admin.prize-wheel'
 import { Route as AuthenticatedAdminQuotesRouteImport } from './routes/_authenticated/admin.quotes'
@@ -132,11 +130,6 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AboutRoute = AboutRouteImport.update({
   id: '/about',
   path: '/about',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AlbumBuilderRoute = AlbumBuilderRouteImport.update({
-  id: '/album-builder',
-  path: '/album-builder',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -388,12 +381,6 @@ const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
-const AuthenticatedAdminAlbumsRoute =
-  AuthenticatedAdminAlbumsRouteImport.update({
-    id: '/albums',
-    path: '/albums',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
 const AuthenticatedAdminAnalyticsRoute =
   AuthenticatedAdminAnalyticsRouteImport.update({
     id: '/analytics',
@@ -536,6 +523,12 @@ const AuthenticatedAdminNotificationsRoute =
     path: '/notifications',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminOptionsRoute =
+  AuthenticatedAdminOptionsRouteImport.update({
+    id: '/options',
+    path: '/options',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminOrdersRoute =
   AuthenticatedAdminOrdersRouteImport.update({
     id: '/orders',
@@ -564,12 +557,6 @@ const AuthenticatedAdminPhotoClientsRoute =
   AuthenticatedAdminPhotoClientsRouteImport.update({
     id: '/photo-clients',
     path: '/photo-clients',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminPhotoEditorRoute =
-  AuthenticatedAdminPhotoEditorRouteImport.update({
-    id: '/photo-editor',
-    path: '/photo-editor',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminPhotoResizeRoute =
@@ -722,7 +709,6 @@ const ApiPublicWhatsappWebhookRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
-  '/album-builder': typeof AlbumBuilderRoute
   '/auth': typeof AuthRoute
   '/booking': typeof BookingRoute
   '/cart': typeof CartRoute
@@ -771,7 +757,6 @@ export interface FileRoutesByFullPath {
   '/unsubscribe/$token': typeof UnsubscribeTokenRoute
   '/blog/': typeof BlogIndexRoute
   '/collage-studio/': typeof CollageStudioIndexRoute
-  '/admin/albums': typeof AuthenticatedAdminAlbumsRoute
   '/admin/analytics': typeof AuthenticatedAdminAnalyticsRoute
   '/admin/backup': typeof AuthenticatedAdminBackupRoute
   '/admin/birth-basket-text': typeof AuthenticatedAdminBirthBasketTextRoute
@@ -796,12 +781,12 @@ export interface FileRoutesByFullPath {
   '/admin/newborn-packages': typeof AuthenticatedAdminNewbornPackagesRouteWithChildren
   '/admin/newsletter': typeof AuthenticatedAdminNewsletterRoute
   '/admin/notifications': typeof AuthenticatedAdminNotificationsRoute
+  '/admin/options': typeof AuthenticatedAdminOptionsRoute
   '/admin/orders': typeof AuthenticatedAdminOrdersRoute
   '/admin/outdoor-contract-text': typeof AuthenticatedAdminOutdoorContractTextRoute
   '/admin/outdoor-packages': typeof AuthenticatedAdminOutdoorPackagesRouteWithChildren
   '/admin/photo-batch': typeof AuthenticatedAdminPhotoBatchRoute
   '/admin/photo-clients': typeof AuthenticatedAdminPhotoClientsRouteWithChildren
-  '/admin/photo-editor': typeof AuthenticatedAdminPhotoEditorRoute
   '/admin/photo-resize': typeof AuthenticatedAdminPhotoResizeRoute
   '/admin/prize-wheel': typeof AuthenticatedAdminPrizeWheelRoute
   '/admin/quotes': typeof AuthenticatedAdminQuotesRoute
@@ -833,7 +818,6 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
-  '/album-builder': typeof AlbumBuilderRoute
   '/auth': typeof AuthRoute
   '/booking': typeof BookingRoute
   '/cart': typeof CartRoute
@@ -881,7 +865,6 @@ export interface FileRoutesByTo {
   '/unsubscribe/$token': typeof UnsubscribeTokenRoute
   '/blog': typeof BlogIndexRoute
   '/collage-studio': typeof CollageStudioIndexRoute
-  '/admin/albums': typeof AuthenticatedAdminAlbumsRoute
   '/admin/analytics': typeof AuthenticatedAdminAnalyticsRoute
   '/admin/backup': typeof AuthenticatedAdminBackupRoute
   '/admin/birth-basket-text': typeof AuthenticatedAdminBirthBasketTextRoute
@@ -906,12 +889,12 @@ export interface FileRoutesByTo {
   '/admin/newborn-packages': typeof AuthenticatedAdminNewbornPackagesRouteWithChildren
   '/admin/newsletter': typeof AuthenticatedAdminNewsletterRoute
   '/admin/notifications': typeof AuthenticatedAdminNotificationsRoute
+  '/admin/options': typeof AuthenticatedAdminOptionsRoute
   '/admin/orders': typeof AuthenticatedAdminOrdersRoute
   '/admin/outdoor-contract-text': typeof AuthenticatedAdminOutdoorContractTextRoute
   '/admin/outdoor-packages': typeof AuthenticatedAdminOutdoorPackagesRouteWithChildren
   '/admin/photo-batch': typeof AuthenticatedAdminPhotoBatchRoute
   '/admin/photo-clients': typeof AuthenticatedAdminPhotoClientsRouteWithChildren
-  '/admin/photo-editor': typeof AuthenticatedAdminPhotoEditorRoute
   '/admin/photo-resize': typeof AuthenticatedAdminPhotoResizeRoute
   '/admin/prize-wheel': typeof AuthenticatedAdminPrizeWheelRoute
   '/admin/quotes': typeof AuthenticatedAdminQuotesRoute
@@ -945,7 +928,6 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/about': typeof AboutRoute
-  '/album-builder': typeof AlbumBuilderRoute
   '/auth': typeof AuthRoute
   '/booking': typeof BookingRoute
   '/cart': typeof CartRoute
@@ -994,7 +976,6 @@ export interface FileRoutesById {
   '/unsubscribe/$token': typeof UnsubscribeTokenRoute
   '/blog/': typeof BlogIndexRoute
   '/collage-studio/': typeof CollageStudioIndexRoute
-  '/_authenticated/admin/albums': typeof AuthenticatedAdminAlbumsRoute
   '/_authenticated/admin/analytics': typeof AuthenticatedAdminAnalyticsRoute
   '/_authenticated/admin/backup': typeof AuthenticatedAdminBackupRoute
   '/_authenticated/admin/birth-basket-text': typeof AuthenticatedAdminBirthBasketTextRoute
@@ -1019,12 +1000,12 @@ export interface FileRoutesById {
   '/_authenticated/admin/newborn-packages': typeof AuthenticatedAdminNewbornPackagesRouteWithChildren
   '/_authenticated/admin/newsletter': typeof AuthenticatedAdminNewsletterRoute
   '/_authenticated/admin/notifications': typeof AuthenticatedAdminNotificationsRoute
+  '/_authenticated/admin/options': typeof AuthenticatedAdminOptionsRoute
   '/_authenticated/admin/orders': typeof AuthenticatedAdminOrdersRoute
   '/_authenticated/admin/outdoor-contract-text': typeof AuthenticatedAdminOutdoorContractTextRoute
   '/_authenticated/admin/outdoor-packages': typeof AuthenticatedAdminOutdoorPackagesRouteWithChildren
   '/_authenticated/admin/photo-batch': typeof AuthenticatedAdminPhotoBatchRoute
   '/_authenticated/admin/photo-clients': typeof AuthenticatedAdminPhotoClientsRouteWithChildren
-  '/_authenticated/admin/photo-editor': typeof AuthenticatedAdminPhotoEditorRoute
   '/_authenticated/admin/photo-resize': typeof AuthenticatedAdminPhotoResizeRoute
   '/_authenticated/admin/prize-wheel': typeof AuthenticatedAdminPrizeWheelRoute
   '/_authenticated/admin/quotes': typeof AuthenticatedAdminQuotesRoute
@@ -1058,7 +1039,6 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/about'
-    | '/album-builder'
     | '/auth'
     | '/booking'
     | '/cart'
@@ -1107,7 +1087,6 @@ export interface FileRouteTypes {
     | '/unsubscribe/$token'
     | '/blog/'
     | '/collage-studio/'
-    | '/admin/albums'
     | '/admin/analytics'
     | '/admin/backup'
     | '/admin/birth-basket-text'
@@ -1132,12 +1111,12 @@ export interface FileRouteTypes {
     | '/admin/newborn-packages'
     | '/admin/newsletter'
     | '/admin/notifications'
+    | '/admin/options'
     | '/admin/orders'
     | '/admin/outdoor-contract-text'
     | '/admin/outdoor-packages'
     | '/admin/photo-batch'
     | '/admin/photo-clients'
-    | '/admin/photo-editor'
     | '/admin/photo-resize'
     | '/admin/prize-wheel'
     | '/admin/quotes'
@@ -1169,7 +1148,6 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/about'
-    | '/album-builder'
     | '/auth'
     | '/booking'
     | '/cart'
@@ -1217,7 +1195,6 @@ export interface FileRouteTypes {
     | '/unsubscribe/$token'
     | '/blog'
     | '/collage-studio'
-    | '/admin/albums'
     | '/admin/analytics'
     | '/admin/backup'
     | '/admin/birth-basket-text'
@@ -1242,12 +1219,12 @@ export interface FileRouteTypes {
     | '/admin/newborn-packages'
     | '/admin/newsletter'
     | '/admin/notifications'
+    | '/admin/options'
     | '/admin/orders'
     | '/admin/outdoor-contract-text'
     | '/admin/outdoor-packages'
     | '/admin/photo-batch'
     | '/admin/photo-clients'
-    | '/admin/photo-editor'
     | '/admin/photo-resize'
     | '/admin/prize-wheel'
     | '/admin/quotes'
@@ -1280,7 +1257,6 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/about'
-    | '/album-builder'
     | '/auth'
     | '/booking'
     | '/cart'
@@ -1329,7 +1305,6 @@ export interface FileRouteTypes {
     | '/unsubscribe/$token'
     | '/blog/'
     | '/collage-studio/'
-    | '/_authenticated/admin/albums'
     | '/_authenticated/admin/analytics'
     | '/_authenticated/admin/backup'
     | '/_authenticated/admin/birth-basket-text'
@@ -1354,12 +1329,12 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/newborn-packages'
     | '/_authenticated/admin/newsletter'
     | '/_authenticated/admin/notifications'
+    | '/_authenticated/admin/options'
     | '/_authenticated/admin/orders'
     | '/_authenticated/admin/outdoor-contract-text'
     | '/_authenticated/admin/outdoor-packages'
     | '/_authenticated/admin/photo-batch'
     | '/_authenticated/admin/photo-clients'
-    | '/_authenticated/admin/photo-editor'
     | '/_authenticated/admin/photo-resize'
     | '/_authenticated/admin/prize-wheel'
     | '/_authenticated/admin/quotes'
@@ -1393,7 +1368,6 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AboutRoute: typeof AboutRoute
-  AlbumBuilderRoute: typeof AlbumBuilderRoute
   AuthRoute: typeof AuthRoute
   BookingRoute: typeof BookingRoute
   CartRoute: typeof CartRoute
@@ -1470,13 +1444,6 @@ declare module '@tanstack/react-router' {
       path: '/about'
       fullPath: '/about'
       preLoaderRoute: typeof AboutRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/album-builder': {
-      id: '/album-builder'
-      path: '/album-builder'
-      fullPath: '/album-builder'
-      preLoaderRoute: typeof AlbumBuilderRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -1822,13 +1789,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
-    '/_authenticated/admin/albums': {
-      id: '/_authenticated/admin/albums'
-      path: '/albums'
-      fullPath: '/admin/albums'
-      preLoaderRoute: typeof AuthenticatedAdminAlbumsRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
     '/_authenticated/admin/analytics': {
       id: '/_authenticated/admin/analytics'
       path: '/analytics'
@@ -1997,6 +1957,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminNotificationsRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/options': {
+      id: '/_authenticated/admin/options'
+      path: '/options'
+      fullPath: '/admin/options'
+      preLoaderRoute: typeof AuthenticatedAdminOptionsRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/orders': {
       id: '/_authenticated/admin/orders'
       path: '/orders'
@@ -2030,13 +1997,6 @@ declare module '@tanstack/react-router' {
       path: '/photo-clients'
       fullPath: '/admin/photo-clients'
       preLoaderRoute: typeof AuthenticatedAdminPhotoClientsRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/photo-editor': {
-      id: '/_authenticated/admin/photo-editor'
-      path: '/photo-editor'
-      fullPath: '/admin/photo-editor'
-      preLoaderRoute: typeof AuthenticatedAdminPhotoEditorRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/photo-resize': {
@@ -2270,7 +2230,6 @@ const AuthenticatedAdminPhotoClientsRouteWithChildren =
   )
 
 interface AuthenticatedAdminRouteChildren {
-  AuthenticatedAdminAlbumsRoute: typeof AuthenticatedAdminAlbumsRoute
   AuthenticatedAdminAnalyticsRoute: typeof AuthenticatedAdminAnalyticsRoute
   AuthenticatedAdminBackupRoute: typeof AuthenticatedAdminBackupRoute
   AuthenticatedAdminBirthBasketTextRoute: typeof AuthenticatedAdminBirthBasketTextRoute
@@ -2295,12 +2254,12 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminNewbornPackagesRoute: typeof AuthenticatedAdminNewbornPackagesRouteWithChildren
   AuthenticatedAdminNewsletterRoute: typeof AuthenticatedAdminNewsletterRoute
   AuthenticatedAdminNotificationsRoute: typeof AuthenticatedAdminNotificationsRoute
+  AuthenticatedAdminOptionsRoute: typeof AuthenticatedAdminOptionsRoute
   AuthenticatedAdminOrdersRoute: typeof AuthenticatedAdminOrdersRoute
   AuthenticatedAdminOutdoorContractTextRoute: typeof AuthenticatedAdminOutdoorContractTextRoute
   AuthenticatedAdminOutdoorPackagesRoute: typeof AuthenticatedAdminOutdoorPackagesRouteWithChildren
   AuthenticatedAdminPhotoBatchRoute: typeof AuthenticatedAdminPhotoBatchRoute
   AuthenticatedAdminPhotoClientsRoute: typeof AuthenticatedAdminPhotoClientsRouteWithChildren
-  AuthenticatedAdminPhotoEditorRoute: typeof AuthenticatedAdminPhotoEditorRoute
   AuthenticatedAdminPhotoResizeRoute: typeof AuthenticatedAdminPhotoResizeRoute
   AuthenticatedAdminPrizeWheelRoute: typeof AuthenticatedAdminPrizeWheelRoute
   AuthenticatedAdminQuotesRoute: typeof AuthenticatedAdminQuotesRoute
@@ -2316,7 +2275,6 @@ interface AuthenticatedAdminRouteChildren {
 }
 
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
-  AuthenticatedAdminAlbumsRoute: AuthenticatedAdminAlbumsRoute,
   AuthenticatedAdminAnalyticsRoute: AuthenticatedAdminAnalyticsRoute,
   AuthenticatedAdminBackupRoute: AuthenticatedAdminBackupRoute,
   AuthenticatedAdminBirthBasketTextRoute:
@@ -2345,6 +2303,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
     AuthenticatedAdminNewbornPackagesRouteWithChildren,
   AuthenticatedAdminNewsletterRoute: AuthenticatedAdminNewsletterRoute,
   AuthenticatedAdminNotificationsRoute: AuthenticatedAdminNotificationsRoute,
+  AuthenticatedAdminOptionsRoute: AuthenticatedAdminOptionsRoute,
   AuthenticatedAdminOrdersRoute: AuthenticatedAdminOrdersRoute,
   AuthenticatedAdminOutdoorContractTextRoute:
     AuthenticatedAdminOutdoorContractTextRoute,
@@ -2353,7 +2312,6 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminPhotoBatchRoute: AuthenticatedAdminPhotoBatchRoute,
   AuthenticatedAdminPhotoClientsRoute:
     AuthenticatedAdminPhotoClientsRouteWithChildren,
-  AuthenticatedAdminPhotoEditorRoute: AuthenticatedAdminPhotoEditorRoute,
   AuthenticatedAdminPhotoResizeRoute: AuthenticatedAdminPhotoResizeRoute,
   AuthenticatedAdminPrizeWheelRoute: AuthenticatedAdminPrizeWheelRoute,
   AuthenticatedAdminQuotesRoute: AuthenticatedAdminQuotesRoute,
@@ -2407,7 +2365,6 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AboutRoute: AboutRoute,
-  AlbumBuilderRoute: AlbumBuilderRoute,
   AuthRoute: AuthRoute,
   BookingRoute: BookingRoute,
   CartRoute: CartRoute,

@@ -4,6 +4,7 @@
 // deal), reusing its size/format picker and page chrome for consistency;
 // the actual mosaic math lives in src/lib/mosaic-text.ts, kept framework-
 // free there so it has no route/React baggage.
+import { requireOption } from "@/lib/require-option";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Header } from "@/components/Header";
@@ -18,6 +19,7 @@ import { Sparkles, Type, Upload, X, Download, Loader2, RectangleVertical, ImageI
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/collage-text")({
+  beforeLoad: () => requireOption("site_collages"),
   component: MosaicTextMaker,
   head: () => ({
     meta: [

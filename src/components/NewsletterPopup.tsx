@@ -44,7 +44,8 @@ const SKIP_PREFIXES = ["/admin", "/auth", "/checkout", "/cart", "/account", "/re
 // one, and only one, explicit place: a real submit/click handler.
 type Phase = "form" | "wheel" | "done";
 
-export function NewsletterPopup() {
+/** autoOpen=false: no automatic popup after a few seconds (options center), but the on-demand openSignupWheel() still works. */
+export function NewsletterPopup({ autoOpen = true }: { autoOpen?: boolean } = {}) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
@@ -67,6 +68,7 @@ export function NewsletterPopup() {
   }, [isRegistered, user]);
 
   useEffect(() => {
+    if (!autoOpen) return;
     if (SKIP_PREFIXES.some((p) => pathname.startsWith(p))) return;
     try {
       if (localStorage.getItem(POPUP_KEY)) return;
@@ -127,7 +129,7 @@ export function NewsletterPopup() {
       stopWaiting?.();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname, isRegistered]);
+  }, [pathname, isRegistered, autoOpen]);
 
   useEffect(() => {
     const onOpen = () => {

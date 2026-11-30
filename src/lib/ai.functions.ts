@@ -197,8 +197,11 @@ export async function buildChatUi(steps: any[]): Promise<ChatUi> {
       if (call.toolName === "show_buttons") {
         for (const b of input.buttons ?? []) {
           const path = String(b.href ?? "").split(/[?#]/)[0];
-          if ((CHAT_BUTTON_PATHS as readonly string[]).includes(path) && ui.buttons.length < 3)
+          if ((CHAT_BUTTON_PATHS as readonly string[]).includes(path) && ui.buttons.length < 3) {
+            // The collage maker can be switched off in the options center: then the bot never links to it.
+            if (path === "/collage-maker" && !(await (await import("./site-options.server")).isSiteOptionOn("site_collages"))) continue;
             ui.buttons.push({ label: String(b.label).slice(0, 30), href: String(b.href) });
+          }
         }
       } else if (call.toolName === "propose_admin_action" && ui.actions.length < 3) {
         ui.actions.push({ kind: input.kind, id: input.id, status: input.status, summary: String(input.summary ?? "") });
@@ -374,7 +377,9 @@ export async function prepareChatTurn(data: ChatTurnData) {
   const adminTools = isAdmin ? (await import("./ai-admin-tools.server")).buildAdminChatTools() : {};
 
   return {
-    system: SYSTEM + personalized + cartPart + progressPart + prefetchNote + toolRules + WEB_CHAT_RULES + adminPart + extraKnowledge,
+    system: await (await import("./site-options.server")).adaptPromptToOptions(
+      SYSTEM + personalized + cartPart + progressPart + prefetchNote + toolRules + WEB_CHAT_RULES + adminPart + extraKnowledge,
+    ),
     tools: {
       // Real accounts AND guest (anonymous) sessions the customer approved inside the chat may order.
       ...buildAssistantTools({ isAuthenticated: !!realUserId, isGuest: !!realUserId && !isRealAccount }),
