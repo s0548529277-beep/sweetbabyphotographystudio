@@ -37,7 +37,9 @@ export function voiceAudioFileName(key: string, voice: VoiceAudioVoice = "female
  * was recorded. Change a text here -> re-record that file.
  */
 export const VOICE_AUDIO_TEXTS: Record<string, string> = {
-  greeting: "שלום, הגעתם לסטודיו סוויט בייבי. אפשר להשאיר הודעה לצלמת מיכל סיבוני.",
+  // 2026-11-30 (owner): the opening also says that a message for Michal is left in extension 1 and that
+  // studio / props orders are on the site only; the keypad menu follows it.
+  greeting: "שלום, הגעתם לסטודיו סוויט בייבי. אפשר להשאיר הודעה לצלמת מיכל סיבוני בשלוחה מספר אחת. הזמנות סטודיו ואביזרים באתר בלבד, לחפש בגוגל סטודיו סוויט בייבי.",
   menu_prompt:
     "אפשר לשאול אותי על הזמנת סטודיו, השכרת אביזרים, דרכי הגעה או הדרכה לשימוש בסטודיו, ואפשר גם להשאיר הודעה לצלמת מיכל סיבוני. או פשוט לשאול כל שאלה אחרת.",
   menu_prompt_dtmf:
@@ -71,9 +73,9 @@ export const VOICE_AUDIO_TEXTS: Record<string, string> = {
   // The two night greetings REPLACE greeting + night notice as ONE continuous recording
   // (the code used to split the greeting around the notice, which left all of it as TTS).
   greeting_night_late:
-    "שלום, הגעתם לסטודיו סוויט בייבי. אחרי עשר בלילה אין מענה. איסוף והחזרת אביזרים אפשר לתאם מחר משמונה בבוקר. אפשר להשאיר הודעה לצלמת מיכל סיבוני.",
+    "שלום, הגעתם לסטודיו סוויט בייבי. אחרי עשר בלילה אין מענה. איסוף והחזרת אביזרים אפשר לתאם מחר משמונה בבוקר. אפשר להשאיר הודעה לצלמת מיכל סיבוני בשלוחה מספר אחת. הזמנות סטודיו ואביזרים באתר בלבד, לחפש בגוגל סטודיו סוויט בייבי.",
   greeting_night_early:
-    "שלום, הגעתם לסטודיו סוויט בייבי. אחרי עשר בלילה אין מענה. איסוף והחזרת אביזרים אפשר לתאם משמונה בבוקר. אפשר להשאיר הודעה לצלמת מיכל סיבוני.",
+    "שלום, הגעתם לסטודיו סוויט בייבי. אחרי עשר בלילה אין מענה. איסוף והחזרת אביזרים אפשר לתאם משמונה בבוקר. אפשר להשאיר הודעה לצלמת מיכל סיבוני בשלוחה מספר אחת. הזמנות סטודיו ואביזרים באתר בלבד, לחפש בגוגל סטודיו סוויט בייבי.",
   no_choice: "לא זוהתה בחירה.",
   silence_goodbye: "לא התקבלה בחירה. אפשר להתקשר שוב בכל עת, ואפשר גם להשאיר הודעה לצלמת מיכל סיבוני. להתראות.",
 };

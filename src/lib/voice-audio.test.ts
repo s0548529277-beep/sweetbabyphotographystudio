@@ -92,3 +92,12 @@ test("the new phrases are not contained in any other recorded text (and contain 
     assert.ok(!VOICE_AUDIO_TEXTS[a].includes(VOICE_AUDIO_TEXTS[b]), `${b} inside ${a}`);
   }
 });
+
+test("every opening says: message for Michal in extension 1, orders on the site only, search Google (owner 2026-11-30)", () => {
+  for (const k of ["greeting", "greeting_night_late", "greeting_night_early"]) {
+    const t = VOICE_AUDIO_TEXTS[k];
+    assert.ok(t.includes("בשלוחה מספר אחת"), `${k}: extension 1`);
+    assert.ok(t.includes("הזמנות סטודיו ואביזרים באתר בלבד"), `${k}: orders on the site only`);
+    assert.ok(t.includes("לחפש בגוגל סטודיו סוויט בייבי"), `${k}: search Google`);
+  }
+});
