@@ -6,6 +6,7 @@ import { Mail } from "lucide-react";
 import { listMailChats } from "@/lib/admin-mailchat.functions";
 import type { MailConversation } from "@/lib/mailchat";
 import { ColorHeart } from "@/components/Heart";
+import { AdminCard, AdminChips, EmptyState } from "@/components/admin/AdminUI";
 
 // Main admin page mail panel (owner, 2026-11-27): replaces "הזמנות אחרונות" and the system-notices box.
 // Owner, 2026-11-29: studio customers and photography customers are two separate rows (sections),
@@ -47,43 +48,40 @@ function MailSection({ box, title, heart }: { box: Box; title: string; heart: "b
   const rows = list.slice(0, shown);
   const more = list.length > shown || !!chats.data?.hasMore;
 
-  const chip = (f: Filter, label: string, n?: number) => (
-    <button
-      type="button"
-      onClick={() => { setFilter(filter === f ? "all" : f); setShown(10); }}
-      className={`px-3 py-1 rounded-full text-xs border ${filter === f ? "bg-peach text-primary border-primary/30" : "border-primary/10 text-muted-foreground"}`}
-    >
-      {label}{n ? ` (${n})` : ""}
-    </button>
-  );
-
   return (
     <section>
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-        <h3 className="font-display text-lg text-primary flex items-center gap-2">
-          <ColorHeart kind={heart} /> {title}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <h3 className="flex items-center gap-2 font-display text-lg text-primary">
+          <span className="grid h-8 w-8 place-items-center rounded-full bg-primary/10">
+            <ColorHeart kind={heart} />
+          </span>
+          {title}
         </h3>
-        <div className="flex flex-wrap gap-2">
-          {chip("unread", "לא נקראו", counts.unread)}
-          {chip("waiting", "ממתינות לי", counts.waiting)}
-        </div>
+        <AdminChips
+          items={[
+            { key: "unread" as Filter, label: "לא נקראו", count: counts.unread || undefined },
+            { key: "waiting" as Filter, label: "ממתינות לי", count: counts.waiting || undefined },
+          ]}
+          value={filter}
+          onChange={(f) => { setFilter(filter === f ? "all" : f); setShown(10); }}
+        />
       </div>
 
       {chats.isLoading ? (
         <div className="text-muted-foreground text-sm py-8 text-center">טוען מיילים…</div>
       ) : chats.error ? (
-        <div className="text-sm py-6 text-center text-amber-700">Gmail לא הגיב כרגע, מנסה שוב בעוד רגע.</div>
+        <div className="rounded-2xl bg-amber-50 px-4 py-5 text-center text-sm text-amber-700">Gmail לא הגיב כרגע, מנסה שוב בעוד רגע.</div>
       ) : chats.data && !chats.data.connected ? (
-        <div className="text-muted-foreground text-sm py-8 text-center">חשבון Gmail לא מחובר.</div>
+        <EmptyState icon={Mail} title="חשבון Gmail לא מחובר." />
       ) : rows.length === 0 ? (
-        <div className="text-muted-foreground text-sm py-8 text-center">אין מיילים להצגה.</div>
+        <EmptyState icon={Mail} title="אין מיילים להצגה." />
       ) : (
-        <div className="divide-y divide-border">
+        <div className="space-y-1.5">
           {rows.map((c) => (
             <Link
               key={c.key}
               to="/admin/mail-chat"
-              className="flex items-center gap-3 py-3 hover:bg-cream/50 rounded-lg px-2 -mx-2"
+              className="flex items-center gap-3 rounded-2xl border border-primary/5 px-3 py-2.5 transition-colors hover:border-primary/15 hover:bg-cream/50"
             >
               <div className="h-9 w-9 rounded-full bg-peach text-primary flex items-center justify-center shrink-0 text-sm font-medium">
                 {(c.title || "?").trim().charAt(0)}
@@ -105,7 +103,7 @@ function MailSection({ box, title, heart }: { box: Box; title: string; heart: "b
       )}
 
       {more && !chats.isLoading && (
-        <div className="text-center mt-3">
+        <div className="mt-4 text-center">
           <button
             type="button"
             onClick={() => setShown((n) => n + 10)}
@@ -122,20 +120,20 @@ function MailSection({ box, title, heart }: { box: Box; title: string; heart: "b
 
 export function AdminMailPanel() {
   return (
-    <div className="bg-card rounded-2xl p-4 sm:p-6 border border-primary/5">
-      <div className="flex items-center justify-between gap-3 mb-4">
-        <h2 className="font-display text-2xl text-primary flex items-center gap-2">
-          <Mail className="h-5 w-5" /> מיילים
-        </h2>
+    <AdminCard
+      title="מיילים"
+      icon={Mail}
+      actions={
         <Link to="/admin/mail-chat" className="text-xs text-forest hover:text-primary underline underline-offset-4">
           למסך המלא
         </Link>
-      </div>
+      }
+    >
       <div className="space-y-6">
         <MailSection box="studio" title="לקוחות סטודיו" heart="bot" />
-        <div className="border-t border-border" />
+        <div className="border-t border-primary/10" />
         <MailSection box="photo" title="לקוחות צילום" heart="michal" />
       </div>
-    </div>
+    </AdminCard>
   );
 }

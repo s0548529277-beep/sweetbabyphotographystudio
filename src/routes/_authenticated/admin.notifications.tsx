@@ -6,6 +6,7 @@ import { listAdminNotifications, markNotificationRead, getAiProviderStatus } fro
 import { adminConfirmPhoneBookingDeposit } from "@/lib/bookings.functions";
 import { Bell, ChevronDown, ChevronUp, Phone, CalendarDays, Circle, CheckCircle2, Cpu, KeyRound, AlertTriangle, Shuffle, BadgeCheck, IdCard, ShoppingBag, ClipboardList, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AdminPageHeader, AdminCard, StatTile, EmptyState, AdminChips } from "@/components/admin/AdminUI";
 
 export const Route = createFileRoute("/_authenticated/admin/notifications")({
   component: NotificationsAdmin,
@@ -94,20 +95,28 @@ function NotificationsAdmin() {
   };
 
   return (
-    <div className="space-y-6 max-w-3xl">
-      <div>
-        <h2 className="font-display text-xl text-primary mb-1 flex items-center gap-2">
-          <Bell className="h-5 w-5" /> הודעות מערכת
-          {unreadCount > 0 && <span className="text-xs bg-destructive text-destructive-foreground rounded-full px-2 py-0.5">{unreadCount} חדשות</span>}
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          כל התראה שהמערכת שולחת פנימה — כולל הודעות שלקוחות השאירו בבוט הטלפוני (גם כשליחת המייל נכשלת, הרשומה כאן לא הולכת לאיבוד). מתעדכן אוטומטית.
-        </p>
+    <div className="space-y-5 max-w-3xl">
+      <AdminPageHeader
+        icon={Bell}
+        title={
+          <span className="flex flex-wrap items-center gap-2">
+            הודעות מערכת
+            {unreadCount > 0 && <span className="text-xs bg-destructive text-destructive-foreground rounded-full px-2 py-0.5 font-sans">{unreadCount} חדשות</span>}
+          </span>
+        }
+        description="כל ההתראות שהמערכת שולחת פנימה, במקום אחד."
+      />
+
+      <div className="grid grid-cols-2 gap-3">
+        <StatTile icon={Circle} label="לא נקראו" value={unreadCount} tone={unreadCount > 0 ? "warn" : "good"} />
+        <StatTile icon={Bell} label="סה״כ הודעות" value={rows.length} />
       </div>
 
       {providerQ.data && (
-        <div className="flex items-center gap-2 text-sm bg-cream/40 border border-primary/10 rounded-xl px-4 py-3">
-          <Cpu className="h-4 w-4 text-muted-foreground shrink-0" />
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-primary/10 bg-card px-4 py-3 text-sm shadow-sm">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
+            <Cpu className="h-4 w-4" />
+          </span>
           <span className="text-muted-foreground">ספק ה-AI ששימש לאחרונה:</span>
           <span className="font-semibold text-primary">
             {PROVIDER_LABELS[providerQ.data.provider ?? ""] ?? providerQ.data.provider} · <span dir="ltr">{providerQ.data.model}</span>
@@ -116,11 +125,21 @@ function NotificationsAdmin() {
         </div>
       )}
 
-      <div className="flex gap-2">
-        <Button size="sm" variant={unreadOnly ? "default" : "outline"} className="rounded-full" onClick={() => setUnreadOnly((v) => !v)}>
-          {unreadOnly ? "מציג רק לא נקראו" : "הצג רק לא נקראו"}
-        </Button>
-      </div>
+      <AdminCard
+        title="רשימת ההודעות"
+        icon={Bell}
+        description="כל התראה שהמערכת שולחת פנימה — כולל הודעות שלקוחות השאירו בבוט הטלפוני (גם כשליחת המייל נכשלת, הרשומה כאן לא הולכת לאיבוד). מתעדכן אוטומטית."
+      >
+        <div className="mb-4">
+          <AdminChips
+            items={[
+              { key: "all", label: "הכל", count: rows.length },
+              { key: "unread", label: "לא נקראו", count: unreadCount },
+            ]}
+            value={unreadOnly ? "unread" : "all"}
+            onChange={(k) => setUnreadOnly(k === "unread")}
+          />
+        </div>
 
       <div className="space-y-2">
         {visible.map((r) => {
@@ -129,26 +148,29 @@ function NotificationsAdmin() {
           const Icon = TYPE_ICONS[r.type] ?? Bell;
           const bodyEntries = Object.entries(r.body ?? {}).filter(([, v]) => v !== null && v !== "" && v !== undefined);
           return (
-            <div key={r.id} className={`bg-card rounded-xl border overflow-hidden ${isRead ? "border-primary/5" : "border-peach-deep/40"}`}>
+            <div key={r.id} className={`bg-card rounded-2xl border overflow-hidden ${isRead ? "border-primary/10" : "border-peach-deep/40 shadow-sm"}`}>
               <button
                 type="button"
                 onClick={() => setOpenId(isOpen ? null : r.id)}
                 className="w-full flex items-center justify-between gap-3 p-4 text-right hover:bg-cream/30 transition"
               >
-                <div className="min-w-0 flex items-center gap-2">
-                  <Icon className="h-4 w-4 text-muted-foreground shrink-0" />
+                <div className="min-w-0 flex items-center gap-3">
+                  <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${isRead ? "bg-cream text-muted-foreground" : "bg-primary/10 text-primary"}`}>
+                    <Icon className="h-4 w-4" />
+                  </span>
                   <div className="min-w-0">
                     <p className={`text-sm truncate ${isRead ? "font-normal text-muted-foreground" : "font-semibold text-primary"}`}>{r.title}</p>
                     <p className="text-xs text-muted-foreground mt-0.5">{TYPE_LABELS[r.type] ?? r.type}</p>
+                    <p className="text-[11px] text-muted-foreground mt-0.5 sm:hidden">{new Date(r.created_at).toLocaleString("he-IL")}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
-                  <span className="text-xs text-muted-foreground">{new Date(r.created_at).toLocaleString("he-IL")}</span>
+                  <span className="hidden text-xs text-muted-foreground sm:inline">{new Date(r.created_at).toLocaleString("he-IL")}</span>
                   {isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                 </div>
               </button>
               {isOpen && (
-                <div className="border-t border-primary/5 p-4 space-y-3 bg-cream/20">
+                <div className="border-t border-primary/10 p-4 space-y-3 bg-cream/30">
                   <div className="text-sm space-y-1">
                     {bodyEntries.map(([k, v]) => (
                       <div key={k} className="flex gap-2">
@@ -195,11 +217,14 @@ function NotificationsAdmin() {
           );
         })}
         {visible.length === 0 && (
-          <p className="text-sm text-muted-foreground text-center py-10">
-            {unreadOnly ? "אין הודעות שלא נקראו." : "אין הודעות עדיין."}
-          </p>
+          <EmptyState
+            icon={unreadOnly ? CheckCircle2 : Bell}
+            title={unreadOnly ? "אין הודעות שלא נקראו." : "אין הודעות עדיין."}
+            text="כשתגיע התראה חדשה מהמערכת היא תופיע כאן."
+          />
         )}
       </div>
+      </AdminCard>
     </div>
   );
 }

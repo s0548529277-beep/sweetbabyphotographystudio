@@ -2,9 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Wand2, Loader2, Upload, Trash2, Eye, EyeOff, UserPlus } from "lucide-react";
+import { Wand2, Loader2, Upload, Trash2, Eye, EyeOff, UserPlus, Plus, Palette, Sparkles } from "lucide-react";
 import { supabase as supabaseTyped } from "@/integrations/supabase/client";
 import { heError } from "@/lib/he-errors";
+import { AdminPageHeader, AdminCard, EmptyState } from "@/components/admin/AdminUI";
 
 export const Route = createFileRoute("/_authenticated/admin/retouch-presets")({
   component: AdminRetouchPresetsPage,
@@ -155,31 +156,32 @@ function AdminRetouchPresetsPage() {
 
   return (
     <div dir="rtl" className="space-y-6">
-      <div>
-        <h2 className="font-display text-2xl text-primary flex items-center gap-2">
-          <Wand2 className="h-5 w-5" /> עיבוד תמונות AI — ניהול סגנונות
-        </h2>
-        <p className="text-sm text-muted-foreground mt-1">
-          כל סגנון מוגדר על ידי זוג תמונות לפני/אחרי לדוגמה + הנחיה טקסטואלית. בעמוד הציבורי{" "}
-          <code>/photo-retouch</code> לקוחות בוחרים סגנון, מעלים תמונה משלהם, ומקבלים תוצאה שנוצרת
-          אוטומטית באמצעות בינה מלאכותית — לא עריכה מדויקת פיקסל-לפיקסל, אלא חיקוי של סוג ועוצמת
-          העריכה שהודגמה.
-        </p>
-      </div>
+      <AdminPageHeader
+        icon={Wand2}
+        title="עיבוד תמונות AI — ניהול סגנונות"
+        description="מגדירים סגנונות עריכה (זוג תמונות לפני/אחרי + הנחיה), ולקוחות מורשות בוחרות סגנון ומקבלות תוצאה אוטומטית."
+      />
+      <p className="-mt-3 max-w-3xl rounded-2xl bg-cream/60 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
+        כל סגנון מוגדר על ידי זוג תמונות לפני/אחרי לדוגמה + הנחיה טקסטואלית. בעמוד הציבורי{" "}
+        <code>/photo-retouch</code> לקוחות בוחרים סגנון, מעלים תמונה משלהם, ומקבלים תוצאה שנוצרת
+        אוטומטית באמצעות בינה מלאכותית — לא עריכה מדויקת פיקסל-לפיקסל, אלא חיקוי של סוג ועוצמת
+        העריכה שהודגמה.
+      </p>
 
       {/* who has access */}
-      <section className="rounded-3xl border border-primary/10 bg-card p-5 space-y-4">
-        <div>
-          <h3 className="font-display text-lg text-primary flex items-center gap-2">
-            <UserPlus className="h-4 w-4" /> לקוחות מורשות
-          </h3>
-          <p className="text-xs text-muted-foreground mt-1">
+      <AdminCard
+        icon={UserPlus}
+        title="לקוחות מורשות"
+        description={
+          <>
             העמוד <code>/photo-retouch</code> סגור ללקוחות נבחרים בלבד. הוסיפו כאן את האימייל של כל
             לקוחה שרוצים לתת לה גישה — גם אם עדיין אין לה חשבון באתר (למשל אם קבעתם לה צילומים
             בטלפון). ברגע שהיא תתחבר עם האימייל הזה, הגישה תיפתח לה אוטומטית. אפשר גם להפעיל/לכבות
             גישה מתוך כרטיס לקוחה בעמוד "ניהול לקוחות".
-          </p>
-        </div>
+          </>
+        }
+        className="space-y-4"
+      >
         <div className="flex flex-wrap items-center gap-2">
           <input
             type="email"
@@ -188,7 +190,7 @@ function AdminRetouchPresetsPage() {
             onKeyDown={(e) => e.key === "Enter" && grantAccess()}
             placeholder="אימייל הלקוחה"
             dir="ltr"
-            className="h-10 flex-1 min-w-[220px] rounded-xl border border-primary/15 bg-background px-3 text-sm"
+            className="h-10 flex-1 min-w-[220px] rounded-xl border border-primary/15 bg-background px-3 text-base sm:text-sm"
           />
           <button
             disabled={grantBusy}
@@ -208,15 +210,15 @@ function AdminRetouchPresetsPage() {
             <Loader2 className="h-4 w-4 animate-spin" /> טוען...
           </div>
         ) : (allowedClients.data ?? []).length === 0 ? (
-          <p className="text-sm text-muted-foreground">אין עדיין לקוחות מורשות.</p>
+          <EmptyState icon={UserPlus} title="אין עדיין לקוחות מורשות." text="הוסיפו אימייל למעלה כדי לפתוח לקוחה גישה לעמוד." />
         ) : (
           <ul className="space-y-1.5">
             {(allowedClients.data ?? []).map((row) => (
               <li
                 key={row.email}
-                className="flex items-center justify-between gap-3 rounded-xl bg-background px-3 py-2 text-sm"
+                className="flex items-center justify-between gap-3 rounded-2xl bg-cream/50 px-4 py-2.5 text-sm"
               >
-                <span dir="ltr">{row.email}</span>
+                <span dir="ltr" className="min-w-0 truncate">{row.email}</span>
                 <button
                   onClick={() => revokeAccess(row.email)}
                   className="h-7 w-7 rounded-full flex items-center justify-center hover:bg-destructive/10 hover:text-destructive shrink-0"
@@ -228,23 +230,22 @@ function AdminRetouchPresetsPage() {
             ))}
           </ul>
         )}
-      </section>
+      </AdminCard>
 
       {/* create form */}
-      <section className="rounded-3xl border border-primary/10 bg-card p-5 space-y-4">
-        <h3 className="font-display text-lg text-primary">סגנון חדש</h3>
-        <div className="grid md:grid-cols-2 gap-4">
+      <AdminCard icon={Plus} title="סגנון חדש" description="שם, הנחיה לעריכה וזוג תמונות לפני/אחרי לדוגמה." className="space-y-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <input
             value={form.name}
             onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
             placeholder="שם הסגנון (למשל: ריטוש פנים עדין)"
-            className="h-10 rounded-xl border border-primary/15 bg-background px-3 text-sm"
+            className="h-10 min-w-0 rounded-xl border border-primary/15 bg-background px-3 text-base sm:text-sm"
           />
           <input
             value={form.description}
             onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
             placeholder="תיאור קצר ללקוחות (אופציונלי)"
-            className="h-10 rounded-xl border border-primary/15 bg-background px-3 text-sm"
+            className="h-10 min-w-0 rounded-xl border border-primary/15 bg-background px-3 text-base sm:text-sm"
           />
         </div>
         <textarea
@@ -252,10 +253,10 @@ function AdminRetouchPresetsPage() {
           onChange={(e) => setForm((f) => ({ ...f, prompt: e.target.value }))}
           placeholder='ההנחיה שתישלח ל-AI, למשל: "רזייה עדינה של קו המותניים, בלי לשנות פרופורציות פנים או תווי פנים"'
           rows={3}
-          className="w-full rounded-xl border border-primary/15 bg-background px-3 py-2 text-sm"
+          className="w-full rounded-xl border border-primary/15 bg-background px-3 py-2 text-base sm:text-sm"
         />
-        <div className="grid sm:grid-cols-2 gap-4">
-          <label className="flex flex-col gap-1 text-sm">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <label className="flex min-w-0 flex-col gap-1 text-sm rounded-2xl border border-dashed border-primary/20 bg-cream/40 p-3">
             <span className="text-muted-foreground">תמונת לפני</span>
             <input
               ref={beforeRef}
@@ -265,7 +266,7 @@ function AdminRetouchPresetsPage() {
               className="text-sm"
             />
           </label>
-          <label className="flex flex-col gap-1 text-sm">
+          <label className="flex min-w-0 flex-col gap-1 text-sm rounded-2xl border border-dashed border-primary/20 bg-cream/40 p-3">
             <span className="text-muted-foreground">תמונת אחרי</span>
             <input
               ref={afterRef}
@@ -284,10 +285,10 @@ function AdminRetouchPresetsPage() {
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
           הוספת סגנון
         </button>
-      </section>
+      </AdminCard>
 
       {/* list */}
-      <section className="space-y-3">
+      <AdminCard icon={Palette} title="הסגנונות הקיימים" description={rows.data ? `${rows.data.length} סגנונות` : undefined} className="space-y-3">
         {rows.isLoading && (
           <div className="flex items-center gap-2 text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" /> טוען...
@@ -296,7 +297,7 @@ function AdminRetouchPresetsPage() {
         {(rows.data ?? []).map((p) => (
           <div
             key={p.id}
-            className="rounded-2xl border border-primary/10 bg-card p-4 flex flex-wrap items-center gap-4"
+            className="rounded-2xl border border-primary/10 bg-cream/30 p-4 flex flex-wrap items-center gap-4"
           >
             <div className="flex gap-2">
               <img
@@ -310,7 +311,7 @@ function AdminRetouchPresetsPage() {
                 className="h-16 w-16 rounded-lg object-cover border border-primary/10"
               />
             </div>
-            <div className="flex-1 min-w-[200px]">
+            <div className="flex-1 min-w-0 basis-48">
               <div className="font-display text-primary flex items-center gap-2">
                 {p.name}
                 {!p.is_active && (
@@ -343,9 +344,9 @@ function AdminRetouchPresetsPage() {
           </div>
         ))}
         {rows.data && rows.data.length === 0 && (
-          <p className="text-sm text-muted-foreground">אין עדיין סגנונות — הוסיפו אחד למעלה.</p>
+          <EmptyState icon={Sparkles} title="אין עדיין סגנונות" text="אין עדיין סגנונות — הוסיפו אחד למעלה." />
         )}
-      </section>
+      </AdminCard>
     </div>
   );
 }

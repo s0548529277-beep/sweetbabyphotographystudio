@@ -13,6 +13,8 @@ import {
   Eye,
   GripVertical,
   RotateCcw,
+  ImageIcon,
+  Ratio,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { compressImage } from "@/lib/image-compress";
@@ -32,6 +34,7 @@ import {
   type PageImage,
 } from "@/lib/page-images";
 import heartIcon from "@/assets/heart-gradient.png";
+import { AdminPageHeader, EmptyState } from "@/components/admin/AdminUI";
 
 export const Route = createFileRoute("/_authenticated/admin/gallery")({
   component: AdminGalleryPage,
@@ -130,13 +133,13 @@ function SingleImageConfigCard({
   square?: boolean;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-6 rounded-2xl border border-primary/10 bg-card p-6">
+    <div className="flex flex-wrap items-center gap-6 rounded-3xl border border-primary/10 bg-card p-6 shadow-sm">
       <img
         src={url ?? defaultUrl}
         alt="התמונה הנוכחית"
-        className={`h-24 w-24 object-cover border border-primary/10 bg-cream ${square ? "rounded-2xl" : "rounded-full"}`}
+        className={`h-24 w-24 shrink-0 object-cover border border-primary/10 bg-cream ${square ? "rounded-2xl" : "rounded-full"}`}
       />
-      <div className="space-y-2">
+      <div className="min-w-0 flex-1 basis-60 space-y-3">
         <p className="text-sm text-muted-foreground">{hint}</p>
         <div className="flex flex-wrap gap-2">
           <input
@@ -330,57 +333,64 @@ function AdminGalleryPage() {
 
   return (
     <div dir="rtl" className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="font-display text-2xl text-primary flex items-center gap-2">
-            <Images className="h-5 w-5" /> גלריות באתר
-          </h2>
-          <p className="text-sm text-muted-foreground mt-1">
-            כל התמונות בעמודים – כולל אלה שהיו מוטמעות באתר – ניתנות למחיקה ולשינוי סדר מכאן: אפשר
-            לגרור תמונה למקום חדש או להקליד מספר מיקום על התמונה. אפשר להעלות כמה תמונות בבת אחת.
-          </p>
-        </div>
-        {page !== SITE_ICON_PAGE && page !== EMAIL_HEART_PAGE && (
-          <div>
-            <input
-              ref={inputRef}
-              type="file"
-              accept="image/*"
-              multiple
-              className="hidden"
-              onChange={(e) => handleFiles(e.target.files)}
-            />
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => inputRef.current?.click()}
-              className="inline-flex items-center gap-2 rounded-full bg-primary text-primary-foreground px-5 h-11 text-sm disabled:opacity-60"
-            >
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-              {busy ? `מעלה ${progress.done}/${progress.total}...` : "העלאת תמונות"}
-            </button>
-          </div>
-        )}
-      </div>
+      <AdminPageHeader
+        icon={Images}
+        title="גלריות באתר"
+        description="מוחקים, מסדרים ומעלים את התמונות של כל עמוד באתר — כולל אלה שהיו מוטמעות."
+        actions={
+          page !== SITE_ICON_PAGE && page !== EMAIL_HEART_PAGE ? (
+            <>
+              <input
+                ref={inputRef}
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                onChange={(e) => handleFiles(e.target.files)}
+              />
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => inputRef.current?.click()}
+                className="inline-flex items-center gap-2 rounded-full bg-primary text-primary-foreground px-5 h-11 text-sm disabled:opacity-60"
+              >
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                {busy ? `מעלה ${progress.done}/${progress.total}...` : "העלאת תמונות"}
+              </button>
+            </>
+          ) : undefined
+        }
+      />
+      <p className="-mt-3 max-w-3xl rounded-2xl bg-cream/60 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
+        כל התמונות בעמודים – כולל אלה שהיו מוטמעות באתר – ניתנות למחיקה ולשינוי סדר מכאן: אפשר
+        לגרור תמונה למקום חדש או להקליד מספר מיקום על התמונה. אפשר להעלות כמה תמונות בבת אחת.
+      </p>
 
-      <div className="flex flex-wrap gap-2">
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            onClick={() => setPage(t.key)}
-            className={`px-4 h-10 rounded-full text-sm transition-colors border ${
-              page === t.key
-                ? "bg-primary text-primary-foreground border-primary"
-                : "bg-card border-primary/10 hover:bg-cream"
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
+      <div className="rounded-3xl border border-primary/10 bg-card p-4 shadow-sm">
+        <p className="mb-2.5 text-[11px] font-medium tracking-wide text-forest/80">בחירת עמוד לעריכה</p>
+        <div className="flex flex-wrap gap-2" role="tablist">
+          {TABS.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={page === t.key}
+              onClick={() => setPage(t.key)}
+              className={`px-4 h-10 rounded-full text-sm transition-colors border ${
+                page === t.key
+                  ? "bg-primary text-primary-foreground border-primary shadow-sm"
+                  : "bg-card border-primary/10 hover:bg-cream"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {(page === PAGE_IMAGE_KEYS.homeHero || page === PAGE_IMAGE_KEYS.rentalInspiration) && (
-        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-primary/10 bg-card p-3">
+        <div className="flex flex-wrap items-center gap-2 rounded-3xl border border-primary/10 bg-card p-4 shadow-sm">
+          <Ratio className="h-4 w-4 text-forest" />
           <span className="text-sm text-muted-foreground">פורמט התמונות באתר:</span>
           {(
             [
@@ -443,11 +453,9 @@ function AdminGalleryPage() {
         (images.isLoading ? (
           <div className="text-sm text-muted-foreground">טוען...</div>
         ) : rows.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-primary/20 p-10 text-center text-sm text-muted-foreground">
-            אין עדיין תמונות בגלריה הזו. לחצי על "העלאת תמונות".
-          </div>
+          <EmptyState icon={ImageIcon} title="אין עדיין תמונות בגלריה הזו." text='אין עדיין תמונות בגלריה הזו. לחצי על "העלאת תמונות".' />
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
             {rows.map((img, i) => (
               <div
                 key={img.id}
@@ -460,7 +468,7 @@ function AdminGalleryPage() {
                   setDragIndex(null);
                 }}
                 onDragEnd={() => setDragIndex(null)}
-                className={`group relative aspect-square overflow-hidden rounded-2xl border bg-cream cursor-grab active:cursor-grabbing ${
+                className={`group relative aspect-square overflow-hidden rounded-3xl border bg-cream shadow-sm cursor-grab active:cursor-grabbing ${
                   dragIndex === i
                     ? "border-peach-deep ring-2 ring-peach-deep/40"
                     : "border-primary/10"
@@ -509,13 +517,13 @@ function AdminGalleryPage() {
                   <button
                     type="button"
                     onClick={() => remove(img)}
-                    className="absolute top-2 left-2 h-9 w-9 rounded-full bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition"
+                    className="absolute top-2 left-2 h-9 w-9 rounded-full bg-black/60 text-white flex items-center justify-center sm:opacity-0 sm:group-hover:opacity-100 transition"
                     aria-label="מחיקת תמונה"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
                 )}
-                <div className="absolute bottom-2 left-2 flex gap-1 opacity-0 group-hover:opacity-100 transition">
+                <div className="absolute bottom-2 left-2 flex gap-1 sm:opacity-0 sm:group-hover:opacity-100 transition">
                   <button
                     type="button"
                     disabled={busy || i === 0}

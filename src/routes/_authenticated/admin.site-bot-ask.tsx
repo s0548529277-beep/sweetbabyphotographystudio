@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { Sparkles, MessageCircleQuestion, Send } from "lucide-react";
+import { AdminPageHeader, EmptyState } from "@/components/admin/AdminUI";
 
 export const Route = createFileRoute("/_authenticated/admin/site-bot-ask")({
   component: SiteBotAskAdmin,
@@ -63,20 +64,26 @@ function SiteBotAskAdmin() {
   };
 
   return (
-    <div className="space-y-4 max-w-3xl">
-      <div>
-        <h2 className="font-display text-xl text-primary mb-1 flex items-center gap-2">
-          <MessageCircleQuestion className="h-5 w-5" /> בוט מידע כללי מהאתר
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          צ'אט חכם — שואלים בעברית, אפשר לשאול שאלות המשך ("ומה לגבי החודש הקודם?") והבוט זוכר את השיחה. מקבלים תשובה ממספרים אמיתיים מה-DB.{" "}
-          <b>קריאה בלבד</b> — לא ניתן לשנות/למחוק כלום דרך כאן, גם לא ברמת מסד הנתונים.
-        </p>
-      </div>
+    <div className="space-y-5 max-w-3xl">
+      <AdminPageHeader
+        icon={MessageCircleQuestion}
+        eyebrow="הבוטים"
+        title="בוט מידע כללי מהאתר"
+        description={
+          <>
+            צ'אט חכם — שואלים בעברית, אפשר לשאול שאלות המשך ("ומה לגבי החודש הקודם?") והבוט זוכר את השיחה. מקבלים תשובה ממספרים אמיתיים מה-DB.{" "}
+            <b>קריאה בלבד</b> — לא ניתן לשנות/למחוק כלום דרך כאן, גם לא ברמת מסד הנתונים.
+          </>
+        }
+      />
 
-      <div className="bg-card rounded-2xl border border-primary/5 flex flex-col h-[65vh]">
-        <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-3">
-          {chat.length === 0 && !asking && <p className="text-sm text-muted-foreground text-center py-10">עדיין לא נשאלו שאלות. תתחילי שיחה!</p>}
+      <div className="overflow-hidden rounded-3xl border border-primary/10 bg-card shadow-sm flex flex-col h-[65vh]">
+        <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+          {chat.length === 0 && !asking && (
+            <div className="py-6">
+              <EmptyState icon={MessageCircleQuestion} title="עדיין לא נשאלו שאלות." text="תתחילי שיחה!" />
+            </div>
+          )}
           {chat.map((q: any) => (
             <div key={q.id} className="space-y-2">
               <div className="flex justify-end">
@@ -102,14 +109,14 @@ function SiteBotAskAdmin() {
           )}
         </div>
 
-        <div className="border-t border-primary/5 p-3 flex gap-2 items-end">
+        <div className="border-t border-primary/10 bg-cream/40 p-3 flex gap-2 items-end">
           <Textarea
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             onKeyDown={onKeyDown}
             placeholder='למשל: "כמה הרווחתי באשראי בחודש שעבר?" (Enter לשליחה, Shift+Enter לשורה חדשה)'
             rows={1}
-            className="flex-1 resize-none min-h-10 max-h-32"
+            className="flex-1 resize-none min-h-10 max-h-32 text-base sm:text-sm bg-background"
           />
           <Button onClick={submitQuestion} disabled={asking} size="icon" className="rounded-full shrink-0">
             <Send className="h-4 w-4" />

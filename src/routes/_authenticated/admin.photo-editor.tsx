@@ -6,7 +6,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { deletePhotoEditHistory, editPhoto, listPhotoEditHistory, PHOTO_EDIT_STYLES } from "@/lib/photo-editor.functions";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { Wand2, Download, ImageIcon, Loader2, Trash2 } from "lucide-react";
+import { Wand2, Download, ImageIcon, Loader2, Trash2, History, Columns2 } from "lucide-react";
+import { AdminPageHeader, AdminCard, EmptyState } from "@/components/admin/AdminUI";
 
 export const Route = createFileRoute("/_authenticated/admin/photo-editor")({
   component: PhotoEditorAdmin,
@@ -92,18 +93,18 @@ function PhotoEditorAdmin() {
   const rows = (history.data ?? []) as unknown as HistoryRow[];
 
   return (
-    <div className="space-y-8 max-w-4xl">
-      <div>
-        <h2 className="font-display text-xl text-primary mb-1 flex items-center gap-2">
-          <Wand2 className="h-5 w-5" /> עריכת תמונות בבינה מלאכותית
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          מעלים תמונה, בוחרים סגנון, ומקבלים גרסה מעובדת — עיבוד צבע/תאורה/גוון בלבד, בלי להמציא תוכן חדש. תמיד כדאי להשוות מקור מול תוצאה לפני שמשתמשים בתמונה בפועל.
-        </p>
-      </div>
+    <div className="space-y-6 max-w-4xl">
+      <AdminPageHeader
+        icon={Wand2}
+        title="עריכת תמונות בבינה מלאכותית"
+        description="מעלים תמונה, בוחרים סגנון, ומקבלים גרסה מעובדת — עיבוד צבע/תאורה/גוון בלבד, בלי להמציא תוכן חדש."
+      />
+      <p className="-mt-3 max-w-2xl rounded-2xl bg-cream/60 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
+        תמיד כדאי להשוות מקור מול תוצאה לפני שמשתמשים בתמונה בפועל.
+      </p>
 
       {/* Upload + controls */}
-      <div className="bg-card rounded-2xl border border-primary/10 p-5 space-y-4">
+      <AdminCard icon={Wand2} title="עיבוד תמונה חדשה" description="בוחרים תמונה, סגנון ועוצמה." className="space-y-4">
         <div>
           <label className="text-sm font-medium">תמונה מקורית</label>
           <input
@@ -114,13 +115,13 @@ function PhotoEditorAdmin() {
           />
         </div>
 
-        <div className="grid sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
             <label className="text-sm font-medium">סגנון</label>
             <select
               value={style}
               onChange={(e) => setStyle(e.target.value)}
-              className="mt-1 w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
+              className="mt-1 w-full h-10 rounded-xl border border-input bg-background px-3 text-base sm:text-sm"
             >
               {Object.entries(PHOTO_EDIT_STYLES).map(([key, s]) => (
                 <option key={key} value={key}>
@@ -134,7 +135,7 @@ function PhotoEditorAdmin() {
             <select
               value={intensity}
               onChange={(e) => setIntensity(e.target.value as "light" | "strong")}
-              className="mt-1 w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
+              className="mt-1 w-full h-10 rounded-xl border border-input bg-background px-3 text-base sm:text-sm"
             >
               <option value="light">קלה</option>
               <option value="strong">חזקה</option>
@@ -154,7 +155,7 @@ function PhotoEditorAdmin() {
             value={customInstructions}
             onChange={(e) => setCustomInstructions(e.target.value)}
             placeholder='למשל: "עוד קצת יותר בהיר", "רקע לבן נקי", "בלי לגעת בבגדים"...'
-            className="mt-1 w-full min-h-[70px] rounded-md border border-input bg-background px-3 py-2 text-sm"
+            className="mt-1 w-full min-h-[70px] rounded-xl border border-input bg-background px-3 py-2 text-base sm:text-sm"
             maxLength={500}
           />
           <p className="text-[11px] text-muted-foreground mt-1">
@@ -163,7 +164,7 @@ function PhotoEditorAdmin() {
         </div>
 
         {previewUrl && (
-          <img src={previewUrl} alt="תצוגה מקדימה" className="max-h-64 rounded-xl border border-primary/10 object-contain" />
+          <img src={previewUrl} alt="תצוגה מקדימה" className="max-h-64 max-w-full rounded-2xl border border-primary/10 object-contain" />
         )}
 
         <Button onClick={submit} disabled={!file || busy} className="rounded-full">
@@ -177,18 +178,19 @@ function PhotoEditorAdmin() {
             </>
           )}
         </Button>
-      </div>
+      </AdminCard>
 
       {/* Before / after tile */}
       {result && (
-        <div className="grid sm:grid-cols-2 gap-4">
+        <AdminCard icon={Columns2} title="התוצאה" description="לפני ואחרי, זה לצד זה.">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-2">
             <p className="text-xs font-medium text-muted-foreground">לפני</p>
-            <img src={result.originalUrl} alt="לפני" className="w-full rounded-xl border border-primary/10 object-cover" />
+            <img src={result.originalUrl} alt="לפני" className="w-full rounded-2xl border border-primary/10 object-cover" />
           </div>
           <div className="space-y-2">
             <p className="text-xs font-medium text-muted-foreground">אחרי</p>
-            <img src={result.editedUrl} alt="אחרי" className="w-full rounded-xl border border-primary/10 object-cover" />
+            <img src={result.editedUrl} alt="אחרי" className="w-full rounded-2xl border border-primary/10 object-cover" />
             <a
               href={result.editedUrl}
               download
@@ -200,19 +202,19 @@ function PhotoEditorAdmin() {
             </a>
           </div>
         </div>
+        </AdminCard>
       )}
 
       {/* History */}
-      <div>
-        <h3 className="font-display text-lg text-primary mb-3">היסטוריית עריכות</h3>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <AdminCard icon={History} title="היסטוריית עריכות" description={rows.length > 0 ? `${rows.length} עריכות אחרונות` : undefined}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {rows.map((r) => (
-            <div key={r.id} className="bg-card rounded-xl border border-primary/10 p-3 space-y-2 relative group">
+            <div key={r.id} className="bg-cream/30 rounded-2xl border border-primary/10 p-3 space-y-2 relative group min-w-0">
               <button
                 type="button"
                 onClick={() => deleteHistoryRow(r.id)}
                 disabled={deletingId === r.id}
-                className="absolute top-2 left-2 z-10 h-8 w-8 rounded-full bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition disabled:opacity-100"
+                className="absolute top-2 left-2 z-10 h-8 w-8 rounded-full bg-black/60 text-white flex items-center justify-center sm:opacity-0 sm:group-hover:opacity-100 transition disabled:opacity-100"
                 aria-label="מחיקת עריכה מההיסטוריה"
               >
                 {deletingId === r.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
@@ -244,9 +246,13 @@ function PhotoEditorAdmin() {
               <p className="text-[10px] text-muted-foreground">{new Date(r.created_at).toLocaleString("he-IL")}</p>
             </div>
           ))}
-          {rows.length === 0 && <p className="text-sm text-muted-foreground col-span-full text-center py-8">עדיין אין עריכות.</p>}
+          {rows.length === 0 && (
+            <div className="col-span-full">
+              <EmptyState icon={ImageIcon} title="עדיין אין עריכות." text="תמונות שיעובדו יופיעו כאן, לפני ואחרי." />
+            </div>
+          )}
         </div>
-      </div>
+      </AdminCard>
     </div>
   );
 }

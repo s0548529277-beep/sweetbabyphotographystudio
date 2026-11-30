@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { Sliders, Download, FolderOpen, Images } from "lucide-react";
+import { Sliders, Download, FolderOpen, Images, SlidersHorizontal, Eye } from "lucide-react";
+import { AdminPageHeader, AdminCard, EmptyState } from "@/components/admin/AdminUI";
 import { applyAdjustments, drawAdjustedToCanvas, DEFAULT_ADJUST, ADJUST_PRESETS, type AdjustSettings } from "@/lib/image-adjust";
 
 export const Route = createFileRoute("/_authenticated/admin/photo-batch")({
@@ -114,18 +115,20 @@ function PhotoBatchAdmin() {
   };
 
   return (
-    <div className="space-y-8 max-w-4xl">
-      <div>
-        <h2 className="font-display text-xl text-primary mb-1 flex items-center gap-2">
-          <Sliders className="h-5 w-5" /> כיוונון תמונות בכמות גדולה
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          לוח כיוונונים כמו ב-Camera Raw (בהירות, ניגודיות, חיזוק צבע, טון צבע, אורות/צללים בנפרד, טונציה מפוצלת, החשכת רקע) — מפעילים על תמונה אחת לתצוגה מקדימה, ואז מריצים על כל התמונות שנבחרו יחד ומורידים ZIP אחד. עיבוד מדויק וקבוע (לא בינה מלאכותית), אין עלות לכל תמונה, אפשר לעבד כמה שרוצים. הכיוונון של אורות וצללים בנפרד, ועם טונציה מפוצלת (צבע שונה לצללים מול אורות), מאפשר "גרייד" קולנוגרפי אמיתי במקום פילטר אחיד על כל התמונה.
-        </p>
-      </div>
+    <div className="space-y-6 max-w-4xl">
+      <AdminPageHeader
+        icon={Sliders}
+        title="כיוונון תמונות בכמות גדולה"
+        description="מכווננים תמונה אחת לתצוגה מקדימה, ואז מריצים על כל התמונות שנבחרו יחד ומורידים ZIP אחד."
+      />
+
+      <p className="-mt-3 max-w-3xl rounded-2xl bg-cream/60 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
+        לוח כיוונונים כמו ב-Camera Raw (בהירות, ניגודיות, חיזוק צבע, טון צבע, אורות/צללים בנפרד, טונציה מפוצלת, החשכת רקע) — מפעילים על תמונה אחת לתצוגה מקדימה, ואז מריצים על כל התמונות שנבחרו יחד ומורידים ZIP אחד. עיבוד מדויק וקבוע (לא בינה מלאכותית), אין עלות לכל תמונה, אפשר לעבד כמה שרוצים. הכיוונון של אורות וצללים בנפרד, ועם טונציה מפוצלת (צבע שונה לצללים מול אורות), מאפשר "גרייד" קולנוגרפי אמיתי במקום פילטר אחיד על כל התמונה.
+      </p>
 
       {/* Upload */}
-      <div className="bg-card rounded-2xl border border-primary/10 p-5 space-y-3">
+      <AdminCard icon={Images} title="התמונות לעיבוד" description="אפשר לבחור כמה תמונות, או תיקייה שלמה.">
+        <div className="space-y-3">
         <div className="flex flex-wrap gap-3">
           <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} className="rounded-full">
             <Images className="h-4 w-4 ml-2" /> בחירת תמונות
@@ -151,12 +154,16 @@ function PhotoBatchAdmin() {
           onChange={(e) => addFiles(e.target.files)}
         />
         {files.length > 0 && <p className="text-sm text-muted-foreground">{files.length} תמונות נבחרו</p>}
-      </div>
+        {files.length === 0 && (
+          <EmptyState icon={Images} title="עדיין לא נבחרו תמונות" text="בחרי תמונות או תיקייה כדי להתחיל לכוונן ולראות תצוגה מקדימה." />
+        )}
+        </div>
+      </AdminCard>
 
       {/* Controls + live preview */}
       {previewFile && (
         <div className="grid md:grid-cols-2 gap-6">
-          <div className="bg-card rounded-2xl border border-primary/10 p-5 space-y-5">
+          <AdminCard icon={SlidersHorizontal} title="כיוונונים" className="space-y-5">
             <div>
               <label className="text-sm font-medium">סגנון קבוע (התחלה מהירה)</label>
               <div className="flex flex-wrap gap-2 mt-1.5">
@@ -194,18 +201,18 @@ function PhotoBatchAdmin() {
             <Button type="button" variant="ghost" size="sm" onClick={() => setSettings(DEFAULT_ADJUST)}>
               איפוס
             </Button>
-          </div>
+          </AdminCard>
 
-          <div className="space-y-3">
+          <AdminCard icon={Eye} title="תצוגה מקדימה" description="התמונה הראשונה שנבחרה משמשת לתצוגה." className="h-fit space-y-3 md:sticky md:top-4">
             <div>
               <p className="text-xs font-medium text-muted-foreground mb-1">לפני</p>
-              <canvas ref={beforeCanvasRef} className="w-full rounded-xl border border-primary/10" />
+              <canvas ref={beforeCanvasRef} className="w-full rounded-2xl border border-primary/10" />
             </div>
             <div>
               <p className="text-xs font-medium text-muted-foreground mb-1">אחרי (תצוגה מקדימה חיה)</p>
-              <canvas ref={afterCanvasRef} className="w-full rounded-xl border border-primary/10" />
+              <canvas ref={afterCanvasRef} className="w-full rounded-2xl border border-primary/10" />
             </div>
-          </div>
+          </AdminCard>
         </div>
       )}
 

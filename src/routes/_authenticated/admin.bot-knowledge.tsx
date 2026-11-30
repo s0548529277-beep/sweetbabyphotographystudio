@@ -5,7 +5,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { addBotKnowledgeNote, deleteBotKnowledgeNote, listBotKnowledgeNotes } from "@/lib/bot-knowledge.functions";
 import { Button } from "@/components/ui/button";
-import { BrainCircuit, Loader2, Plus, Trash2 } from "lucide-react";
+import { BookOpen, BrainCircuit, Loader2, Plus, StickyNote, Trash2 } from "lucide-react";
+import { AdminPageHeader, AdminCard, EmptyState } from "@/components/admin/AdminUI";
 
 export const Route = createFileRoute("/_authenticated/admin/bot-knowledge")({
   component: BotKnowledgeAdmin,
@@ -70,37 +71,37 @@ function BotKnowledgeAdmin() {
   const rows = (notes.data ?? []) as Array<{ id: string; content: string; created_at: string }>;
 
   return (
-    <div className="space-y-8 max-w-3xl">
-      <div>
-        <h2 className="font-display text-xl text-primary mb-1 flex items-center gap-2">
-          <BrainCircuit className="h-5 w-5" /> מידע לבוט
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          כל מה שהבוט (בצ'אט באתר ובטלפון) יודע כרגע — ומקום להוסיף עובדות חדשות שהוא ישתמש בהן מיד, בלי לחכות לעדכון קוד.
-        </p>
-      </div>
+    <div className="space-y-6 max-w-3xl">
+      <AdminPageHeader
+        icon={BrainCircuit}
+        eyebrow="הבוטים"
+        title="מידע לבוט"
+        description="כל מה שהבוט (בצ'אט באתר ובטלפון) יודע כרגע — ומקום להוסיף עובדות חדשות שהוא ישתמש בהן מיד, בלי לחכות לעדכון קוד."
+      />
 
-      <div className="bg-card rounded-2xl border border-primary/10 p-5 space-y-3">
-        <h3 className="font-medium text-sm">מידע קבוע (כבר מובנה בבוט)</h3>
-        <ul className="text-sm text-muted-foreground space-y-1.5 list-disc pr-5">
+      <AdminCard title="מידע קבוע (כבר מובנה בבוט)" icon={BookOpen}>
+        <ul className="text-sm text-muted-foreground space-y-2 list-disc pr-5 marker:text-primary/40">
           {BUILTIN_TOPICS.map((t) => (
             <li key={t}>{t}</li>
           ))}
         </ul>
-        <p className="text-xs text-muted-foreground/80 pt-1">
+        <p className="mt-4 rounded-2xl bg-cream/60 px-4 py-2.5 text-xs text-muted-foreground">
           לשינוי במידע הקבוע (למשל מחיר) יש לפנות לעדכון קוד — הרשימה כאן להתמצאות בלבד.
         </p>
-      </div>
+      </AdminCard>
 
-      <div className="bg-card rounded-2xl border border-primary/10 p-5 space-y-4">
-        <h3 className="font-medium text-sm">מידע נוסף שהוספת</h3>
-
-        <div className="space-y-2">
+      <AdminCard
+        title="מידע נוסף שהוספת"
+        description="עובדות חדשות שהבוט ישתמש בהן כבר מהשיחה הבאה."
+        icon={StickyNote}
+        className="space-y-4"
+      >
+        <div className="space-y-3">
           <textarea
             value={content}
             onChange={(e) => setContent(e.target.value)}
             placeholder='למשל: "צילומי ניו-בורן במימוש סל לידה הם בחינם ללקוחה"'
-            className="w-full min-h-[80px] rounded-md border border-input bg-background px-3 py-2 text-sm"
+            className="w-full min-h-[96px] rounded-2xl border border-input bg-background px-4 py-3 text-base sm:text-sm"
             maxLength={2000}
           />
           <Button onClick={add} disabled={adding || !content.trim()} className="rounded-full">
@@ -111,8 +112,8 @@ function BotKnowledgeAdmin() {
 
         <div className="space-y-2 pt-2">
           {rows.map((r) => (
-            <div key={r.id} className="flex items-start justify-between gap-3 rounded-xl border border-primary/10 p-3">
-              <p className="text-sm whitespace-pre-line flex-1">{r.content}</p>
+            <div key={r.id} className="flex items-start justify-between gap-3 rounded-2xl border border-primary/10 bg-cream/30 p-3.5">
+              <p className="text-sm whitespace-pre-line flex-1 min-w-0 break-words">{r.content}</p>
               <button
                 type="button"
                 onClick={() => remove(r.id)}
@@ -125,10 +126,10 @@ function BotKnowledgeAdmin() {
             </div>
           ))}
           {rows.length === 0 && !notes.isLoading && (
-            <p className="text-sm text-muted-foreground text-center py-6">עדיין לא נוסף מידע ידני.</p>
+            <EmptyState icon={StickyNote} title="עדיין לא נוסף מידע ידני." text="כתבי למעלה עובדה חדשה והבוט ישתמש בה מיד." />
           )}
         </div>
-      </div>
+      </AdminCard>
     </div>
   );
 }

@@ -3,10 +3,11 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { FileText, RotateCcw, Save } from "lucide-react";
+import { FileText, RotateCcw, Save, Info, Lock } from "lucide-react";
 import { getContractTextForAdmin, saveContractText } from "@/lib/contract-text.functions";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { AdminPageHeader, AdminCard, AdminChips, EmptyState } from "@/components/admin/AdminUI";
 
 export const Route = createFileRoute("/_authenticated/admin/contract-text")({
   component: ContractTextAdmin,
@@ -50,67 +51,76 @@ function ContractTextAdmin() {
   };
 
   return (
-    <div dir="rtl" className="space-y-5 max-w-3xl">
-      <div className="flex items-center gap-3">
-        <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-          <FileText className="h-5 w-5" />
-        </div>
-        <div>
-          <h2 className="font-display text-2xl text-primary">נוסח חוזים — צילומי חוץ וצילום כללי</h2>
-          <p className="text-sm text-muted-foreground">עריכה קבועה של הסעיפים. כל פסקה בשורה נפרדת.</p>
-        </div>
-      </div>
+    <div dir="rtl" className="max-w-3xl space-y-5">
+      <AdminPageHeader
+        icon={FileText}
+        eyebrow="מלל ומסמכים"
+        title="נוסח חוזים — צילומי חוץ וצילום כללי"
+        description="עריכה קבועה של הסעיפים. כל פסקה בשורה נפרדת."
+      />
 
-      <div className="flex gap-2">
-        {KINDS.map((k) => (
-          <button
-            key={k.id}
-            type="button"
-            onClick={() => setKind(k.id)}
-            className={`rounded-full px-4 h-8 text-sm border ${kind === k.id ? "bg-primary text-primary-foreground" : "border-primary/15 hover:bg-cream"}`}
-          >
-            {k.label}
-          </button>
-        ))}
-      </div>
+      <AdminChips
+        items={KINDS.map((k) => ({ key: k.id, label: k.label }))}
+        value={kind}
+        onChange={(k) => setKind(k)}
+      />
 
-      <p className="text-xs text-muted-foreground rounded-xl bg-cream/60 p-3">
-        השינוי חל על חוזים שיישלחו מעכשיו ועל לקוחות שעוד לא קיבלו חוזה. חוזה שכבר נשלח נשאר כפי שנשלח. סעיפים שמתמלאים אוטומטית מפרטי הלקוחה (תאריך, חבילה, מקדמה) אינם ניתנים לעריכה כאן. לשינוי ללקוחה אחת בלבד, יש להשתמש בעריכה החד-פעמית בתצוגה המקדימה של החוזה בכרטיס שלה.
-      </p>
+      <div className="flex items-start gap-3 rounded-3xl border border-primary/10 bg-cream/60 p-4 text-xs leading-relaxed text-muted-foreground">
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-forest" />
+        <p className="min-w-0">
+          השינוי חל על חוזים שיישלחו מעכשיו ועל לקוחות שעוד לא קיבלו חוזה. חוזה שכבר נשלח נשאר כפי שנשלח. סעיפים שמתמלאים אוטומטית מפרטי הלקוחה (תאריך, חבילה, מקדמה) אינם ניתנים לעריכה כאן. לשינוי ללקוחה אחת בלבד, יש להשתמש בעריכה החד-פעמית בתצוגה המקדימה של החוזה בכרטיס שלה.
+        </p>
+      </div>
 
       {query.isLoading ? (
         <p className="text-sm text-muted-foreground">טוען…</p>
+      ) : (query.data?.sections ?? []).length === 0 ? (
+        <EmptyState icon={FileText} title="אין סעיפים להצגה" text="לא נמצאו סעיפי חוזה לסוג הצילום שנבחר." />
       ) : (
         <div className="space-y-4">
           {(query.data?.sections ?? []).map((s) => {
             const edited = (drafts[s.title] ?? s.text).trim() !== s.defaultText.trim();
             return (
-              <div key={s.title} className="bg-card rounded-2xl border border-primary/10 p-4 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-semibold text-sm">
+              <AdminCard
+                key={s.title}
+                title={
+                  <>
                     {s.title}
-                    {edited && <span className="ms-2 text-xs text-amber-700">נערך</span>}
-                  </h3>
-                  {!s.locked && edited && (
+                    {edited && (
+                      <span className="ms-2 rounded-full bg-amber-100 px-2 py-0.5 align-middle font-sans text-xs text-amber-700">
+                        נערך
+                      </span>
+                    )}
+                  </>
+                }
+                actions={
+                  !s.locked && edited ? (
                     <button
                       type="button"
                       onClick={() => setDrafts((d) => ({ ...d, [s.title]: s.defaultText }))}
-                      className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary"
+                      className="inline-flex items-center gap-1 rounded-full border border-primary/10 px-3 py-1 text-xs text-muted-foreground transition-colors hover:bg-cream hover:text-primary"
                     >
                       <RotateCcw className="h-3 w-3" /> החזרה לנוסח המקורי
                     </button>
+                  ) : undefined
+                }
+              >
+                <div className="space-y-2">
+                  <Textarea
+                    value={drafts[s.title] ?? s.text}
+                    disabled={s.locked}
+                    onChange={(e) => setDrafts((d) => ({ ...d, [s.title]: e.target.value }))}
+                    rows={Math.min(10, Math.max(2, (drafts[s.title] ?? s.text).split("\n").length + 1))}
+                    className="text-base leading-relaxed sm:text-sm"
+                    dir="rtl"
+                  />
+                  {s.locked && (
+                    <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <Lock className="h-3 w-3 shrink-0" /> מתמלא אוטומטית מפרטי הלקוחה, לא ניתן לעריכה.
+                    </p>
                   )}
                 </div>
-                <Textarea
-                  value={drafts[s.title] ?? s.text}
-                  disabled={s.locked}
-                  onChange={(e) => setDrafts((d) => ({ ...d, [s.title]: e.target.value }))}
-                  rows={Math.min(10, Math.max(2, (drafts[s.title] ?? s.text).split("\n").length + 1))}
-                  className="text-sm leading-relaxed"
-                  dir="rtl"
-                />
-                {s.locked && <p className="text-xs text-muted-foreground">מתמלא אוטומטית מפרטי הלקוחה, לא ניתן לעריכה.</p>}
-              </div>
+              </AdminCard>
             );
           })}
           <div className="sticky bottom-2 flex justify-end">

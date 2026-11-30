@@ -41,6 +41,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { WhatsAppMedia } from "@/components/WhatsAppMedia";
+import { AdminPageHeader } from "@/components/admin/AdminUI";
 
 export const Route = createFileRoute("/_authenticated/admin/whatsapp")({
   component: WhatsAppAdmin,
@@ -288,22 +289,18 @@ function WhatsAppAdmin() {
 
   return (
     <div dir="rtl" className="space-y-5">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-            <MessageSquare className="h-5 w-5" />
-          </div>
-          <div className="min-w-0">
-            <h2 className="font-display text-2xl text-primary">וואטסאפ</h2>
-            <p className="hidden sm:block text-sm text-muted-foreground">
-              קבלה ושליחה של הודעות, תמונות וסרטונים — ישירות מכאן, בלי טלפון חכם
-            </p>
-          </div>
-        </div>
-        <Button variant="outline" className="rounded-full gap-2 shrink-0" onClick={() => setNewConvoOpen(true)}>
-          <MessageSquarePlus className="h-4 w-4" /> שיחה חדשה
-        </Button>
-      </div>
+      <AdminPageHeader
+        icon={MessageSquare}
+        title="וואטסאפ"
+        description={
+          <span className="hidden sm:inline">קבלה ושליחה של הודעות, תמונות וסרטונים — ישירות מכאן, בלי טלפון חכם</span>
+        }
+        actions={
+          <Button variant="outline" className="rounded-full gap-2 shrink-0" onClick={() => setNewConvoOpen(true)}>
+            <MessageSquarePlus className="h-4 w-4" /> שיחה חדשה
+          </Button>
+        }
+      />
 
       <Dialog open={newConvoOpen} onOpenChange={setNewConvoOpen}>
         <DialogContent dir="rtl">

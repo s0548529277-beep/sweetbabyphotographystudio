@@ -8,6 +8,7 @@ import { AdminMorningCard } from "@/components/AdminMorningCard";
 import { DraftsStatusTile } from "@/components/DraftsStatusTile";
 import { SevereIssuesTile } from "@/components/SevereIssuesTile";
 import { SchedulerStatusTile } from "@/components/SchedulerStatusTile";
+import { AdminCard, AdminChips, EmptyState } from "@/components/admin/AdminUI";
 import { Package, ShoppingBag, CalendarDays, TrendingUp, Bell, Sun, PackageOpen, PackageCheck, Wallet, Baby, Home } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin/")({
@@ -94,7 +95,7 @@ function Overview() {
   ];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5 sm:space-y-6">
       {/* "תקלות חמורות" — empty (hidden) unless something is wrong */}
       <div className="space-y-2 empty:hidden">
         <SchedulerStatusTile />
@@ -107,11 +108,13 @@ function Overview() {
       <AdminMorningCard />
 
       {/* Owner, 2026-11-29: the four big stat cards became ONE small tile ("לא כל כך חשוב") */}
-      <div className="bg-card rounded-2xl p-3 sm:p-4 border border-primary/5">
+      <div className="rounded-3xl border border-primary/10 bg-card p-3 shadow-sm sm:p-4">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {cards.map((c) => (
-            <Link key={c.label} to={c.to} className="flex items-center gap-2.5 rounded-xl bg-cream/50 hover:bg-cream px-3 py-2 transition-colors">
-              <c.icon className="h-4 w-4 text-primary shrink-0" />
+            <Link key={c.label} to={c.to} className="flex items-center gap-2.5 rounded-2xl bg-cream/50 hover:bg-cream px-3 py-2.5 transition-colors">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
+                <c.icon className="h-4 w-4" />
+              </span>
               <div className="min-w-0">
                 <div className="font-display text-lg leading-none text-primary">{c.value}</div>
                 <div className="text-[11px] text-muted-foreground truncate mt-1">{c.label}</div>
@@ -121,22 +124,20 @@ function Overview() {
         </div>
       </div>
 
-      <div className="bg-card rounded-2xl p-4 sm:p-6 border border-primary/5">
-        <h2 className="font-display text-2xl text-primary flex items-center gap-2 mb-4">
-          <Sun className="h-5 w-5" /> היום במבט אחד
-        </h2>
+      <AdminCard title="היום במבט אחד" icon={Sun}>
         {today.isLoading ? (
           <div className="text-muted-foreground text-sm py-6 text-center">טוען…</div>
         ) : !today.data?.sessions.length && !today.data?.pickups.length && !today.data?.returns.length ? (
-          <div className="text-muted-foreground text-sm py-6 text-center">אין שום דבר מתוכנן היום.</div>
+          <EmptyState icon={Sun} title="אין שום דבר מתוכנן היום." />
         ) : (
-          <div className="grid sm:grid-cols-3 gap-4">
-            <div>
-              <div className="text-xs uppercase tracking-widest text-muted-foreground mb-2 flex items-center gap-1.5">
-                <CalendarDays className="h-3.5 w-3.5" /> צילומים בסטודיו ({today.data?.sessions.length ?? 0})
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="min-w-0 rounded-2xl bg-cream/40 p-4">
+              <div className="mb-3 flex items-center gap-2 text-xs font-medium text-forest">
+                <span className="grid h-7 w-7 place-items-center rounded-full bg-primary/10 text-primary"><CalendarDays className="h-3.5 w-3.5" /></span>
+                צילומים בסטודיו ({today.data?.sessions.length ?? 0})
               </div>
               {today.data?.sessions.length ? (
-                <ul className="space-y-1.5 text-sm">
+                <ul className="space-y-2 text-sm">
                   {today.data.sessions.map((s: any) => (
                     <li key={s.id} className="flex items-center justify-between gap-2">
                       <span className="truncate">{s.contact_name || "—"}</span>
@@ -148,12 +149,13 @@ function Overview() {
                 <div className="text-xs text-muted-foreground">אין צילומים היום</div>
               )}
             </div>
-            <div>
-              <div className="text-xs uppercase tracking-widest text-muted-foreground mb-2 flex items-center gap-1.5">
-                <PackageOpen className="h-3.5 w-3.5" /> איסוף אביזרים ({today.data?.pickups.length ?? 0})
+            <div className="min-w-0 rounded-2xl bg-cream/40 p-4">
+              <div className="mb-3 flex items-center gap-2 text-xs font-medium text-forest">
+                <span className="grid h-7 w-7 place-items-center rounded-full bg-primary/10 text-primary"><PackageOpen className="h-3.5 w-3.5" /></span>
+                איסוף אביזרים ({today.data?.pickups.length ?? 0})
               </div>
               {today.data?.pickups.length ? (
-                <ul className="space-y-1.5 text-sm">
+                <ul className="space-y-2 text-sm">
                   {today.data.pickups.map((o: any) => (
                     <li key={o.id} className="flex items-center justify-between gap-2">
                       <span className="truncate">{o.contact_name || "—"}</span>
@@ -167,12 +169,13 @@ function Overview() {
                 <div className="text-xs text-muted-foreground">אין איסופים היום</div>
               )}
             </div>
-            <div>
-              <div className="text-xs uppercase tracking-widest text-muted-foreground mb-2 flex items-center gap-1.5">
-                <PackageCheck className="h-3.5 w-3.5" /> החזרת אביזרים ({today.data?.returns.length ?? 0})
+            <div className="min-w-0 rounded-2xl bg-cream/40 p-4">
+              <div className="mb-3 flex items-center gap-2 text-xs font-medium text-forest">
+                <span className="grid h-7 w-7 place-items-center rounded-full bg-primary/10 text-primary"><PackageCheck className="h-3.5 w-3.5" /></span>
+                החזרת אביזרים ({today.data?.returns.length ?? 0})
               </div>
               {today.data?.returns.length ? (
-                <ul className="space-y-1.5 text-sm">
+                <ul className="space-y-2 text-sm">
                   {today.data.returns.map((o: any) => (
                     <li key={o.id} className="flex items-center justify-between gap-2">
                       <span className="truncate">{o.contact_name || "—"}</span>
@@ -188,7 +191,7 @@ function Overview() {
             </div>
           </div>
         )}
-      </div>
+      </AdminCard>
 
       <AdminMailPanel />
     </div>
@@ -278,49 +281,43 @@ function IncomeSummary() {
   const periodLabel = period === "month" ? "החודש" : period === "year" ? "השנה" : "מאז ומעולם";
 
   return (
-    <div className="bg-card rounded-2xl p-4 sm:p-6 border border-primary/5">
+    <div className="rounded-3xl border border-primary/10 bg-card p-5 shadow-sm sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Wallet className="h-4 w-4" /> כמה נכנס {periodLabel}
+        <div className="flex items-center gap-2.5 text-sm text-muted-foreground">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
+            <Wallet className="h-4 w-4" />
+          </span>
+          כמה נכנס {periodLabel}
         </div>
-        <div className="flex gap-1 bg-cream/60 rounded-full p-1 text-xs">
-          {(
-            [
-              ["month", "החודש"],
-              ["year", "השנה"],
-              ["all", "הכל"],
-            ] as [Period, string][]
-          ).map(([k, label]) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() => setPeriod(k)}
-              className={`px-3 py-1 rounded-full transition-colors ${period === k ? "bg-primary text-primary-foreground" : "hover:bg-primary/10"}`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <AdminChips
+          items={[
+            { key: "month" as Period, label: "החודש" },
+            { key: "year" as Period, label: "השנה" },
+            { key: "all" as Period, label: "הכל" },
+          ]}
+          value={period}
+          onChange={setPeriod}
+        />
       </div>
-      <Link to="/admin/finance" className="block font-display text-5xl text-primary mt-3 hover:opacity-80">
+      <Link to="/admin/finance" className="mt-4 block font-display text-5xl leading-none text-primary hover:opacity-80">
         {q.isLoading ? "…" : ils(total)}
       </Link>
-      <div className="grid grid-cols-3 gap-3 mt-5">
+      <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
         {[
           { icon: Baby, label: "חבילות צילום", value: newborn, to: "/admin/newborn-packages" },
           { icon: Package, label: "אביזרים", value: props, to: "/admin/orders" },
           { icon: Home, label: "סטודיו", value: studio, to: "/admin/calendar" },
         ].map((s) => (
-          <Link key={s.label} to={s.to} className="rounded-xl bg-cream/50 p-3 hover:bg-cream transition-colors">
+          <Link key={s.label} to={s.to} className="min-w-0 rounded-2xl border border-primary/5 bg-cream/50 p-3 transition-colors hover:bg-cream">
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <s.icon className="h-3.5 w-3.5" /> {s.label}
+              <s.icon className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">{s.label}</span>
             </div>
-            <div className="font-display text-lg text-forest mt-1">{q.isLoading ? "…" : ils(s.value)}</div>
+            <div className="mt-1.5 truncate font-display text-lg text-forest">{q.isLoading ? "…" : ils(s.value)}</div>
           </Link>
         ))}
       </div>
       {other > 0 && (
-        <div className="text-[11px] text-muted-foreground mt-3">
+        <div className="mt-4 text-[11px] text-muted-foreground">
           הסכום הגדול כולל גם {ils(other)} מצילומים אחרים והכנסות ידניות.
         </div>
       )}

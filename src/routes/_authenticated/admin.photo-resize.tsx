@@ -9,10 +9,11 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Slider } from "@/components/ui/slider";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { Images, FolderOpen, Download, Droplets, Trash2, X, Upload, Link2, UserRound } from "lucide-react";
+import { Images, FolderOpen, Download, Droplets, Trash2, X, Upload, Link2, UserRound, Ruler } from "lucide-react";
 import { resizeImage } from "@/lib/image-resize";
 import { applyCustomWatermark, loadImageFile } from "@/lib/custom-watermark";
 import { listPhotoClients, addPhotoClientImage } from "@/lib/photo-clients.functions";
+import { AdminPageHeader, AdminCard, EmptyState } from "@/components/admin/AdminUI";
 
 export const Route = createFileRoute("/_authenticated/admin/photo-resize")({
   component: PhotoResizeAdmin,
@@ -250,28 +251,27 @@ function PhotoResizeAdmin() {
   });
 
   return (
-    <div className="space-y-8 max-w-4xl">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h2 className="font-display text-xl text-primary mb-1 flex items-center gap-2">
-            <Images className="h-5 w-5" /> הקטנת תמונות וסימן מים
-          </h2>
-          <p className="text-sm text-muted-foreground max-w-xl">
-            מעלים תמונות, קובעים גודל יעד אחד לכולן, ובוחרים על אילו תמונות להוסיף סימן מים (על כולן ביחד, או כל תמונה
-            בנפרד). לפני כל העלאה נשאלת אם זה עבור לקוחת ניו-בורן קיימת (אז זה גם יסתנכרן לגלריה שלה) או חד-פעמי.
-            הורדה אפשרית לכל תמונה בנפרד, או הכל יחד כקובץ ZIP.
-          </p>
-        </div>
-        {items.length > 0 && (
-          <Button onClick={downloadAll} disabled={!!zipping} className="rounded-full shrink-0">
-            <Download className="h-4 w-4 ml-2" />
-            {zipping ? `מעבד... ${zipping.done}/${zipping.total}` : `הורדת כל ${items.length} התמונות (ZIP)`}
-          </Button>
-        )}
-      </div>
+    <div className="space-y-6 max-w-4xl">
+      <AdminPageHeader
+        icon={Images}
+        title="הקטנת תמונות וסימן מים"
+        description="מעלים תמונות, קובעים גודל יעד אחד לכולן, ובוחרים על אילו להוסיף סימן מים — ואז מורידים כל תמונה בנפרד או הכל יחד כקובץ ZIP."
+        actions={
+          items.length > 0 ? (
+            <Button onClick={downloadAll} disabled={!!zipping} className="rounded-full shrink-0">
+              <Download className="h-4 w-4 ml-2" />
+              {zipping ? `מעבד... ${zipping.done}/${zipping.total}` : `הורדת כל ${items.length} התמונות (ZIP)`}
+            </Button>
+          ) : undefined
+        }
+      />
+      <p className="-mt-3 max-w-2xl rounded-2xl bg-cream/60 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
+        סימן מים אפשר להוסיף על כולן ביחד, או על כל תמונה בנפרד. לפני כל העלאה נשאלת אם זה עבור לקוחת ניו-בורן קיימת (אז זה גם יסתנכרן לגלריה שלה) או חד-פעמי.
+      </p>
 
       {/* Upload */}
-      <div className="bg-card rounded-2xl border border-primary/10 p-5 space-y-3">
+      <AdminCard icon={Images} title="התמונות" description="אפשר לבחור כמה תמונות, או תיקייה שלמה.">
+        <div className="space-y-3">
         <div className="flex flex-wrap gap-3">
           <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} className="rounded-full">
             <Images className="h-4 w-4 ml-2" /> בחירת תמונות
@@ -296,13 +296,17 @@ function PhotoResizeAdmin() {
           className="hidden"
           onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }}
         />
-      </div>
+        {items.length === 0 && (
+          <EmptyState icon={Images} title="עדיין לא נבחרו תמונות" text="בחרי תמונות או תיקייה כדי להתחיל להקטין ולהוסיף סימן מים." />
+        )}
+        </div>
+      </AdminCard>
 
       {items.length > 0 && (
         <>
           {/* Settings */}
-          <div className="bg-card rounded-2xl border border-primary/10 p-5 space-y-5">
-            <div className="grid sm:grid-cols-2 gap-4">
+          <AdminCard icon={Ruler} title="גודל ואיכות">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-sm font-medium">גודל מקסימלי (פיקסלים בצד הארוך)</label>
                 <Input
@@ -328,15 +332,13 @@ function PhotoResizeAdmin() {
                 />
               </div>
             </div>
+          </AdminCard>
 
-            <div className="pt-4 border-t border-border space-y-4">
-              <div className="flex items-center gap-2 text-sm font-medium">
-                <Droplets className="h-4 w-4 text-primary" /> סימן מים
-              </div>
-
+          <AdminCard icon={Droplets} title="סימן מים">
+            <div className="space-y-4">
               <div className="flex flex-wrap items-center gap-3">
                 {logoUrl ? (
-                  <div className="flex items-center gap-2 bg-muted rounded-xl p-2">
+                  <div className="flex items-center gap-2 bg-cream/60 rounded-2xl p-2 min-w-0">
                     <img src={logoUrl} alt="הלוגו שהועלה" className="h-10 w-10 object-contain rounded-md bg-background" />
                     <span className="text-xs text-muted-foreground truncate max-w-[140px]">{logoFile?.name}</span>
                     <button type="button" onClick={clearLogo} className="text-muted-foreground hover:text-destructive" aria-label="הסרת לוגו">
@@ -351,7 +353,7 @@ function PhotoResizeAdmin() {
                 <input ref={logoInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => pickLogo(e.target.files)} />
               </div>
 
-              <div className="grid sm:grid-cols-2 gap-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div>
                   <div className="flex items-center justify-between text-sm">
                     <label className="font-medium">גודל</label>
@@ -374,12 +376,12 @@ function PhotoResizeAdmin() {
               </label>
               <p className="text-xs text-muted-foreground">אפשר גם לסמן/לבטל סימן מים לתמונה ספציפית בכרטיסייה שלה למטה.</p>
             </div>
-          </div>
+          </AdminCard>
 
           {/* Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4">
             {items.map((item) => (
-              <div key={item.id} className="bg-card rounded-2xl border border-primary/10 overflow-hidden">
+              <div key={item.id} className="bg-card rounded-3xl border border-primary/10 shadow-sm overflow-hidden min-w-0">
                 <div className="relative aspect-square bg-muted">
                   <img src={item.previewUrl} alt={item.file.name} className="w-full h-full object-cover" />
                   <button

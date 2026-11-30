@@ -31,6 +31,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Mic, RotateCcw, Save, Sparkles, ListChecks, PhoneCall, CalendarCheck2, Keyboard, MicOff, VenusAndMars, User, UserRound, Timer, TimerOff, Volume2 } from "lucide-react";
 import { toast } from "sonner";
+import { AdminPageHeader, EmptyState } from "@/components/admin/AdminUI";
 
 export const Route = createFileRoute("/_authenticated/admin/voice-bot-text")({
   component: VoiceBotTextAdmin,
@@ -107,10 +108,10 @@ function PhraseCard({ row, menuMode }: { row: VoiceBotPhraseRow; menuMode: "ai" 
   };
 
   return (
-    <div className="bg-card rounded-2xl border border-primary/5 p-4 space-y-2">
-      <div className="flex items-center justify-between gap-2">
-        <div className="font-medium text-primary text-sm">{row.label}</div>
-        <div className="flex gap-1.5 shrink-0">
+    <div className="bg-card rounded-3xl border border-primary/10 shadow-sm p-5 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="font-medium text-primary text-sm min-w-0">{row.label}</div>
+        <div className="flex flex-wrap gap-1.5">
           {inactive && (
             <span className="text-[11px] bg-muted text-muted-foreground rounded-full px-2 py-0.5" title="לא נשמע כרגע בהתאם למצב התפריט הנוכחי (למעלה) — עריכה כאן עדיין נשמרת, לשימוש כשתחליפי מצב">
               לא בשימוש כרגע
@@ -124,11 +125,11 @@ function PhraseCard({ row, menuMode }: { row: VoiceBotPhraseRow; menuMode: "ai" 
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         rows={row.value.length > 200 ? 8 : 2}
-        className="text-sm leading-relaxed"
+        className="text-base sm:text-sm leading-relaxed"
       />
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-[11px] text-muted-foreground">{draft.length} תווים</span>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {!row.isDefault && (
             <Button size="sm" variant="ghost" className="rounded-full gap-1.5" disabled={saving} onClick={reset}>
               <RotateCcw className="h-3.5 w-3.5" /> איפוס לברירת מחדל
@@ -201,14 +202,14 @@ function MenuModeCard() {
   };
 
   return (
-    <div className="bg-card rounded-2xl border border-primary/5 p-4 space-y-3">
-      <div className="font-medium text-primary text-sm">איך הבוט עונה אחרי הברכה הפותחת</div>
+    <div className="bg-card rounded-3xl border border-primary/10 shadow-sm p-5 space-y-3">
+      <div className="font-display text-lg leading-tight text-primary">איך הבוט עונה אחרי הברכה הפותחת</div>
       <div className="grid sm:grid-cols-3 gap-3">
         <button
           type="button"
           disabled={saving}
           onClick={() => choose("ai")}
-          className={`text-right rounded-xl border p-3 transition-colors ${
+          className={`text-right rounded-2xl border p-4 transition-colors ${
             mode === "ai" ? "border-primary bg-primary/5" : "border-primary/10 hover:bg-cream"
           }`}
         >
@@ -223,7 +224,7 @@ function MenuModeCard() {
           type="button"
           disabled={saving}
           onClick={() => choose("fixed")}
-          className={`text-right rounded-xl border p-3 transition-colors ${
+          className={`text-right rounded-2xl border p-4 transition-colors ${
             mode === "fixed" ? "border-primary bg-primary/5" : "border-primary/10 hover:bg-cream"
           }`}
         >
@@ -238,7 +239,7 @@ function MenuModeCard() {
           type="button"
           disabled={saving}
           onClick={() => choose("dtmf")}
-          className={`text-right rounded-xl border p-3 transition-colors ${
+          className={`text-right rounded-2xl border p-4 transition-colors ${
             mode === "dtmf" ? "border-primary bg-primary/5" : "border-primary/10 hover:bg-cream"
           }`}
         >
@@ -253,7 +254,7 @@ function MenuModeCard() {
       {q.isLoading && <p className="text-xs text-muted-foreground">טוען מצב נוכחי…</p>}
 
       {mode === "dtmf" && (
-        <div className="mt-2 rounded-xl bg-cream/60 border border-primary/10 p-4 space-y-3">
+        <div className="mt-2 rounded-2xl bg-cream/60 border border-primary/10 p-4 space-y-3">
           <div className="text-sm font-medium text-primary">מבנה תפריט ההקשות — כל השלבים</div>
           {DTMF_MENU_STEPS.map((s) => (
             <div key={s.key} className="text-xs">
@@ -290,8 +291,8 @@ function BotVoiceGenderCard() {
   };
 
   return (
-    <div className="bg-card rounded-2xl border border-primary/5 p-4 space-y-3">
-      <div className="flex items-center gap-2 text-sm font-medium text-primary">
+    <div className="bg-card rounded-3xl border border-primary/10 shadow-sm p-5 space-y-3">
+      <div className="flex items-center gap-2 font-display text-lg leading-tight text-primary">
         <VenusAndMars className="h-4 w-4 text-blush-deep" /> באיזו לשון הבוט מדבר על עצמו
       </div>
       <p className="text-xs text-muted-foreground">
@@ -305,7 +306,7 @@ function BotVoiceGenderCard() {
           type="button"
           disabled={saving}
           onClick={() => choose("female")}
-          className={`text-right rounded-xl border p-3 transition-colors ${
+          className={`text-right rounded-2xl border p-4 transition-colors ${
             gender === "female" ? "border-primary bg-primary/5" : "border-primary/10 hover:bg-cream"
           }`}
         >
@@ -318,7 +319,7 @@ function BotVoiceGenderCard() {
           type="button"
           disabled={saving}
           onClick={() => choose("male")}
-          className={`text-right rounded-xl border p-3 transition-colors ${
+          className={`text-right rounded-2xl border p-4 transition-colors ${
             gender === "male" ? "border-primary bg-primary/5" : "border-primary/10 hover:bg-cream"
           }`}
         >
@@ -399,7 +400,7 @@ function VoiceAudioCard() {
       type="button"
       disabled={saving || q.isLoading}
       onClick={() => save({ mode: value })}
-      className={`text-right rounded-xl border p-3 transition-colors ${mode === value ? "border-primary bg-primary/5" : "border-primary/10 hover:bg-cream"}`}
+      className={`text-right rounded-2xl border p-4 transition-colors ${mode === value ? "border-primary bg-primary/5" : "border-primary/10 hover:bg-cream"}`}
     >
       <div className="text-sm font-medium text-primary mb-1">{title}</div>
       <p className="text-xs text-muted-foreground">{text}</p>
@@ -407,8 +408,8 @@ function VoiceAudioCard() {
   );
 
   return (
-    <div className="bg-card rounded-2xl border border-primary/5 p-4 space-y-3">
-      <div className="flex items-center gap-2 text-sm font-medium text-primary">
+    <div className="bg-card rounded-3xl border border-primary/10 shadow-sm p-5 space-y-3">
+      <div className="flex items-center gap-2 font-display text-lg leading-tight text-primary">
         <Volume2 className="h-4 w-4 text-blush-deep" /> הקלטות במקום הקראה של ימות
       </div>
       <p className="text-xs text-muted-foreground">
@@ -432,7 +433,7 @@ function VoiceAudioCard() {
             type="button"
             disabled={saving || q.isLoading}
             onClick={() => save({ voice: "female" })}
-            className={`text-right rounded-xl border p-3 transition-colors ${voice === "female" ? "border-primary bg-primary/5" : "border-primary/10 hover:bg-cream"}`}
+            className={`text-right rounded-2xl border p-4 transition-colors ${voice === "female" ? "border-primary bg-primary/5" : "border-primary/10 hover:bg-cream"}`}
           >
             <div className="flex items-center gap-2 text-sm font-medium text-primary mb-1">
               <UserRound className="h-4 w-4 text-blush-deep" /> קול אישה (Emma)
@@ -442,7 +443,7 @@ function VoiceAudioCard() {
             type="button"
             disabled={saving || q.isLoading}
             onClick={() => save({ voice: "male" })}
-            className={`text-right rounded-xl border p-3 transition-colors ${voice === "male" ? "border-primary bg-primary/5" : "border-primary/10 hover:bg-cream"}`}
+            className={`text-right rounded-2xl border p-4 transition-colors ${voice === "male" ? "border-primary bg-primary/5" : "border-primary/10 hover:bg-cream"}`}
           >
             <div className="flex items-center gap-2 text-sm font-medium text-primary mb-1">
               <User className="h-4 w-4 text-blush-deep" /> קול גבר (אסף)
@@ -537,8 +538,8 @@ function ThinkingFillerCard() {
   };
 
   return (
-    <div className="bg-card rounded-2xl border border-primary/5 p-4 space-y-3">
-      <div className="flex items-center gap-2 text-sm font-medium text-primary">
+    <div className="bg-card rounded-3xl border border-primary/10 shadow-sm p-5 space-y-3">
+      <div className="flex items-center gap-2 font-display text-lg leading-tight text-primary">
         <Timer className="h-4 w-4 text-blush-deep" /> מענה מיידי בזמן שהבינה "חושבת" (קו ימות המשיח בלבד)
       </div>
       <p className="text-xs text-muted-foreground">
@@ -552,7 +553,7 @@ function ThinkingFillerCard() {
           type="button"
           disabled={saving}
           onClick={() => choose("on")}
-          className={`text-right rounded-xl border p-3 transition-colors ${
+          className={`text-right rounded-2xl border p-4 transition-colors ${
             mode === "on" ? "border-primary bg-primary/5" : "border-primary/10 hover:bg-cream"
           }`}
         >
@@ -565,7 +566,7 @@ function ThinkingFillerCard() {
           type="button"
           disabled={saving}
           onClick={() => choose("off")}
-          className={`text-right rounded-xl border p-3 transition-colors ${
+          className={`text-right rounded-2xl border p-4 transition-colors ${
             mode === "off" ? "border-primary bg-primary/5" : "border-primary/10 hover:bg-cream"
           }`}
         >
@@ -577,7 +578,7 @@ function ThinkingFillerCard() {
       </div>
       {q.isLoading && <p className="text-xs text-muted-foreground">טוען מצב נוכחי…</p>}
 
-      <div className="pt-2 border-t border-primary/5 space-y-2">
+      <div className="pt-3 border-t border-primary/10 space-y-2">
         <div className="flex items-center gap-2 text-xs font-medium text-primary">
           <Volume2 className="h-3.5 w-3.5 text-blush-deep" /> צליל/מוזיקה קצרה לפני "רגע אחד..." (אופציונלי)
         </div>
@@ -586,13 +587,13 @@ function ThinkingFillerCard() {
           הניהול של ימות, תחת קבצי מערכת/מוזיקה — לא באתר הזה). אם יש לך מזהה כזה, אפשר להדביק אותו כאן כדי שיתווסף צליל קצר לפני
           המילים. אם לא בטוחים או שאין — עדיף להשאיר ריק, כדי לא לגרום לרעש לא צפוי בשיחה אמיתית.
         </p>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Input
             dir="ltr"
             placeholder="למשל: 1 (ריק = בלי צליל)"
             value={musicId}
             onChange={(e) => setMusicDraft(e.target.value)}
-            className="text-sm"
+            className="text-base sm:text-sm flex-1 min-w-[10rem]"
           />
           <Button size="sm" className="rounded-full gap-1.5 shrink-0" disabled={savingMusic || musicQ.isLoading} onClick={saveMusic}>
             <Save className="h-3.5 w-3.5" /> שמירה
@@ -632,9 +633,9 @@ function NoAiBookingCard() {
   };
 
   return (
-    <div className="bg-card rounded-2xl border border-primary/5 p-4 space-y-3">
+    <div className="bg-card rounded-3xl border border-primary/10 shadow-sm p-5 space-y-3">
       <div>
-        <div className="flex items-center gap-2 text-sm font-medium text-primary">
+        <div className="flex items-center gap-2 font-display text-lg leading-tight text-primary">
           <PhoneCall className="h-4 w-4 text-blush-deep" /> שריון סטודיו בשאלות קבועות (בלי בינה בכלל)
         </div>
         <p className="text-xs text-muted-foreground mt-1">
@@ -648,7 +649,7 @@ function NoAiBookingCard() {
             type="button"
             disabled={saving}
             onClick={() => choose(opt.value)}
-            className={`text-right rounded-xl border p-3 transition-colors ${
+            className={`text-right rounded-2xl border p-4 transition-colors ${
               mode === opt.value ? "border-primary bg-primary/5" : "border-primary/10 hover:bg-cream"
             }`}
           >
@@ -693,21 +694,21 @@ function NoAiBookingSessionsCard() {
   const finished = rows.filter((r) => !r.stage.startsWith("nb_"));
 
   return (
-    <div className="bg-card rounded-2xl border border-primary/5 p-4 space-y-3">
-      <div className="flex items-center gap-2 text-sm font-medium text-primary">
+    <div className="bg-card rounded-3xl border border-primary/10 shadow-sm p-5 space-y-3">
+      <div className="flex items-center gap-2 font-display text-lg leading-tight text-primary">
         <CalendarCheck2 className="h-4 w-4 text-blush-deep" /> שיחות בתהליך השריון הקבוע — 50 האחרונות
       </div>
       <p className="text-xs text-muted-foreground">
         שריון שהושלם בהצלחה נראה כרגיל ברשימת ההזמנות. הרשימה הזו נועדה לאתר מי התחילה תהליך ולא סיימה (למשל נתקעה על שאלה) — שווה חזרה טלפונית.
       </p>
       {q.isLoading && <p className="text-xs text-muted-foreground">טוען…</p>}
-      {!q.isLoading && rows.length === 0 && <p className="text-xs text-muted-foreground">אין עדיין שיחות דרך התהליך הזה.</p>}
+      {!q.isLoading && rows.length === 0 && <EmptyState icon={CalendarCheck2} title="אין עדיין שיחות דרך התהליך הזה." />}
       {inProgress.length > 0 && (
         <div className="space-y-2">
           <div className="text-[11px] font-medium text-blush-deep">באמצע התהליך / לא הושלם ({inProgress.length})</div>
           {inProgress.map((r) => (
-            <div key={r.callSid} className="rounded-xl border border-blush/40 bg-blush/10 p-3 text-xs space-y-1">
-              <div className="flex items-center justify-between gap-2">
+            <div key={r.callSid} className="rounded-2xl border border-blush/40 bg-blush/10 p-3.5 text-xs space-y-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span dir="ltr" className="font-medium text-primary">{r.phone || "מספר לא ידוע"}</span>
                 <span className="text-muted-foreground">{new Date(r.updatedAt).toLocaleString("he-IL")}</span>
               </div>
@@ -721,8 +722,8 @@ function NoAiBookingSessionsCard() {
         <div className="space-y-2">
           <div className="text-[11px] font-medium text-muted-foreground">יצאו מהתהליך (הושלם/בוטל) ({finished.length})</div>
           {finished.map((r) => (
-            <div key={r.callSid} className="rounded-xl border border-primary/5 p-3 text-xs space-y-1">
-              <div className="flex items-center justify-between gap-2">
+            <div key={r.callSid} className="rounded-2xl border border-primary/10 bg-cream/30 p-3.5 text-xs space-y-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span dir="ltr" className="font-medium text-primary">{r.phone || "מספר לא ידוע"}</span>
                 <span className="text-muted-foreground">{new Date(r.updatedAt).toLocaleString("he-IL")}</span>
               </div>
@@ -747,20 +748,17 @@ function VoiceBotTextAdmin() {
 
   return (
     <div className="space-y-6 max-w-2xl">
-      <div>
-        <h2 className="font-display text-xl text-primary mb-1 flex items-center gap-2">
-          <Mic className="h-5 w-5" /> מלל בוט הטלפון
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          כל מה שהבוט הקולי (שני הקווים) אומר בקול, מילה במילה. עריכה כאן משנה מיד מה שנשמע בשיחה הבאה — בלי צורך בפריסה מחדש.
-          הניקוד (הסימנים מעל ומתחת לאותיות) עוזר להקראה נכונה — עדיף לא למחוק אותו כשעורכים.
-        </p>
-      </div>
+      <AdminPageHeader
+        icon={Mic}
+        eyebrow="הבוטים"
+        title="מלל בוט הטלפון"
+        description="כל מה שהבוט הקולי (שני הקווים) אומר בקול, מילה במילה. עריכה כאן משנה מיד מה שנשמע בשיחה הבאה — בלי צורך בפריסה מחדש. הניקוד (הסימנים מעל ומתחת לאותיות) עוזר להקראה נכונה — עדיף לא למחוק אותו כשעורכים."
+      />
 
-      <div className="space-y-3">
+      <div className="space-y-4">
         <div className="pt-1">
-          <h3 className="text-sm font-semibold text-primary">אפשרויות התנהגות הבוט</h3>
-          <p className="text-xs text-muted-foreground">ארבע הגדרות נפרדות — כל אחת עומדת בפני עצמה, בכרטיס משלה, עם הסבר מלא מתחת לאפשרויות.</p>
+          <h3 className="font-display text-xl text-primary">אפשרויות התנהגות הבוט</h3>
+          <p className="mt-0.5 text-xs text-muted-foreground">ארבע הגדרות נפרדות — כל אחת עומדת בפני עצמה, בכרטיס משלה, עם הסבר מלא מתחת לאפשרויות.</p>
         </div>
         <MenuModeCard />
         <NoAiBookingCard />
@@ -771,8 +769,10 @@ function VoiceBotTextAdmin() {
 
       <NoAiBookingSessionsCard />
 
-      <div className="space-y-3">
-        <h3 className="text-sm font-semibold text-primary pt-1">כל משפט שהבוט אומר (לעריכה חופשית)</h3>
+      <div className="space-y-4">
+        <div className="pt-1">
+          <h3 className="font-display text-xl text-primary">כל משפט שהבוט אומר (לעריכה חופשית)</h3>
+        </div>
         {rows.map((row) => (
           // Remount whenever the resolved value changes (after a save or
           // reset elsewhere/refetch) so local draft state can't go stale.

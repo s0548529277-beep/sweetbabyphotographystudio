@@ -21,7 +21,8 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { useState } from "react";
-import { ChevronDown, ChevronUp, Camera, Package, RefreshCw, Trash2, Clock3, CalendarCog, PackagePlus } from "lucide-react";
+import { ChevronDown, ChevronUp, Camera, Package, RefreshCw, Trash2, Clock3, CalendarCog, PackagePlus, ClipboardList, Hourglass, AlertTriangle, Inbox } from "lucide-react";
+import { AdminPageHeader, StatTile, EmptyState, AdminChips } from "@/components/admin/AdminUI";
 
 export const Route = createFileRoute("/_authenticated/admin/orders")({
   component: OrdersAdmin,
@@ -290,44 +291,66 @@ function OrdersAdmin() {
     { v: "order" as const, l: "הזמנות אביזרים", icon: Package },
   ];
 
+  const liveRows = (q.data ?? []).filter((r) => r.status !== "cancelled");
+  const pendingCount = liveRows.filter((r) => r.status === "pending").length;
+  const bookingCount = liveRows.filter((r) => r.kind === "booking").length;
+  const orderCount = liveRows.filter((r) => r.kind === "order").length;
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
+      <AdminPageHeader
+        title="הזמנות"
+        icon={ClipboardList}
+        description="כל השכרות הסטודיו והזמנות האביזרים: סטטוס, תשלום ופרטים במקום אחד."
+        actions={
+          <Button variant="outline" size="sm" className="rounded-full gap-2" onClick={() => q.refetch()}>
+            <RefreshCw className={`h-3.5 w-3.5 ${q.isFetching ? "animate-spin" : ""}`} /> רענון
+          </Button>
+        }
+      />
+
       <EditRequestsPanel />
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-2">
-          {tabs.map((t) => {
-            const count = (q.data ?? []).filter((r) => t.v === "all" || r.kind === t.v).length;
-            return (
-              <Button
-                key={t.v}
-                size="sm"
-                variant={tab === t.v ? "default" : "outline"}
-                className="rounded-full gap-2"
-                onClick={() => setTab(t.v)}
-              >
-                {t.icon && <t.icon className="h-3.5 w-3.5" />} {t.l}
-                <span className="opacity-70">({count})</span>
-              </Button>
-            );
-          })}
-        </div>
-        <Button variant="ghost" size="sm" className="rounded-full gap-2" onClick={() => q.refetch()}>
-          <RefreshCw className={`h-3.5 w-3.5 ${q.isFetching ? "animate-spin" : ""}`} /> רענון
-        </Button>
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatTile label="ממתינות לאישור" value={pendingCount} icon={Hourglass} tone={pendingCount > 0 ? "warn" : "default"} />
+        <StatTile label="השכרות סטודיו" value={bookingCount} icon={Camera} tone="good" />
+        <StatTile label="הזמנות אביזרים" value={orderCount} icon={Package} />
+        <StatTile label="חפיפות בשעות" value={overlapIds.size} icon={AlertTriangle} tone={overlapIds.size > 0 ? "bad" : "default"} />
       </div>
+
+      <AdminChips
+        items={tabs.map((t) => ({
+          key: t.v,
+          label: (
+            <span className="inline-flex items-center gap-1.5">
+              {t.icon && <t.icon className="h-3.5 w-3.5" />} {t.l}
+            </span>
+          ),
+          count: (q.data ?? []).filter((r) => t.v === "all" || r.kind === t.v).length,
+        }))}
+        value={tab}
+        onChange={setTab}
+      />
 
       {/* Compact 6-column layout so every field fits the screen without a horizontal scrollbar
           (type + created date share a cell, phone sits under the name, status + action share a cell). */}
-      <div className="bg-card rounded-2xl border border-primary/5">
-        <table className="w-full text-sm">
-          <thead className="bg-cream/60 text-right">
+      {rows.length === 0 ? (
+        <EmptyState
+          icon={Inbox}
+          title="אין הזמנות עדיין."
+          text="הזמנות חדשות של אביזרים ושריונים של הסטודיו יופיעו כאן אוטומטית."
+        />
+      ) : (
+      <div className="overflow-x-auto rounded-3xl border border-primary/10 bg-card shadow-sm">
+        <table className="w-full min-w-[760px] text-sm">
+          <thead className="bg-cream/60 text-right text-xs text-muted-foreground">
             <tr>
-              <th className="p-2 w-10" />
-              <th className="p-2 font-medium">סוג / נוצר</th>
-              <th className="p-2 font-medium">לקוח / טלפון</th>
-              <th className="p-2 font-medium">תאריך צילום</th>
-              <th className="p-2 font-medium">סה״כ</th>
-              <th className="p-2 font-medium">סטטוס</th>
+              <th className="p-3 w-10" />
+              <th className="p-3 font-medium">סוג / נוצר</th>
+              <th className="p-3 font-medium">לקוח / טלפון</th>
+              <th className="p-3 font-medium">תאריך צילום</th>
+              <th className="p-3 font-medium">סה״כ</th>
+              <th className="p-3 font-medium">סטטוס</th>
             </tr>
           </thead>
           <tbody>
@@ -338,19 +361,19 @@ function OrdersAdmin() {
               return (
                 <>
                   <tr key={key} className={`border-t border-border ${r.date && r.date < todayKey ? "bg-rose-50/70" : ""}`}>
-                    <td className="p-1">
+                    <td className="p-2">
                       <Button size="icon" variant="ghost" onClick={() => setExpanded(expanded === key ? null : key)}>
                         {expanded === key ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                       </Button>
                     </td>
-                    <td className="p-2 align-top">
+                    <td className="p-3 align-top">
                       <Badge variant="secondary" className="gap-1 text-[11px]">
                         {r.kind === "booking" ? <Camera className="h-3 w-3" /> : <Package className="h-3 w-3" />}
                         {r.kind === "booking" ? "סטודיו" : "אביזרים"}
                       </Badge>
                       <span className="block text-[11px] text-muted-foreground mt-1">נוצר {new Date(r.created_at).toLocaleDateString("he-IL")}</span>
                     </td>
-                    <td className="p-2 align-top font-medium">
+                    <td className="p-3 align-top font-medium">
                       {r.name}
                       <span className="block text-xs font-normal text-muted-foreground" dir="ltr" style={{ textAlign: "right" }}>{r.phone}</span>
                       {r.status !== "cancelled" && r.date && r.date < todayKey && (r.raw?.deposit_status === "pending" || r.raw?.deposit_status === "cash_pending" || r.status === "pending") && (
@@ -360,7 +383,7 @@ function OrdersAdmin() {
                         <span className="block text-[11px] font-normal text-red-600">⚠ חופפת בשעות להזמנה נוספת באותו יום</span>
                       )}
                     </td>
-                    <td className="p-2 align-top">
+                    <td className="p-3 align-top">
                       {r.date ? new Date(r.date).toLocaleDateString("he-IL") : "—"}
                       {r.time && <span className="text-muted-foreground text-xs block" dir="ltr" style={{ textAlign: "right" }}>{r.time}</span>}
                       {r.kind === "booking" && (() => {
@@ -370,8 +393,8 @@ function OrdersAdmin() {
                         ) : null;
                       })()}
                     </td>
-                    <td className="p-2 align-top font-display text-peach-deep whitespace-nowrap">₪{r.total.toFixed(0)}</td>
-                    <td className="p-2 align-top">
+                    <td className="p-3 align-top font-display text-peach-deep whitespace-nowrap">₪{r.total.toFixed(0)}</td>
+                    <td className="p-3 align-top">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <Select value={r.status} onValueChange={(v) => setStatus(r, v)}>
                           <SelectTrigger className="h-8 w-32"><SelectValue /></SelectTrigger>
@@ -405,10 +428,10 @@ function OrdersAdmin() {
                   </tr>
                   {expanded === key && (
                     <tr className="bg-cream/40">
-                      <td colSpan={6} className="p-4">
-                        <div className="grid md:grid-cols-2 gap-4">
-                          <div>
-                            <div className="text-xs uppercase tracking-widest text-muted-foreground mb-2">פריטים</div>
+                      <td colSpan={6} className="p-3 sm:p-4">
+                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                          <div className="min-w-0 rounded-2xl border border-primary/10 bg-card p-4">
+                            <div className="mb-3 text-[11px] font-medium tracking-wide text-forest/80">פריטים</div>
                             <ul className="text-sm space-y-1.5">
                               {r.kind === "order"
                                 ? (o.order_items ?? []).map((oi: any) => (
@@ -502,9 +525,9 @@ function OrdersAdmin() {
                               )
                             )}
                           </div>
-                          <div>
-                            <div className="text-xs uppercase tracking-widest text-muted-foreground mb-2">פרטים</div>
-                            <div className="text-sm space-y-1">
+                          <div className="min-w-0 rounded-2xl border border-primary/10 bg-card p-4">
+                            <div className="mb-3 text-[11px] font-medium tracking-wide text-forest/80">פרטים</div>
+                            <div className="text-sm space-y-2">
                               {r.kind === "order" ? (
                                 editingDatesId === r.id ? (
                                   <div className="flex items-center gap-2 flex-wrap">
@@ -613,12 +636,10 @@ function OrdersAdmin() {
                 </>
               );
             })}
-            {rows.length === 0 && (
-              <tr><td colSpan={6} className="p-16 text-center text-muted-foreground">אין הזמנות עדיין.</td></tr>
-            )}
           </tbody>
         </table>
       </div>
+      )}
     </div>
   );
 }

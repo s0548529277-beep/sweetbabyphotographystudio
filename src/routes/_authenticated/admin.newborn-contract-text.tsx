@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { RotateCcw, Save, FileText } from "lucide-react";
+import { RotateCcw, Save, FileText, Info, Braces } from "lucide-react";
 import {
   getNewbornContractTemplateForAdmin,
   updateNewbornContractTemplate,
@@ -11,6 +11,7 @@ import {
 } from "@/lib/newborn-orders.functions";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { AdminPageHeader, AdminCard } from "@/components/admin/AdminUI";
 
 export const Route = createFileRoute("/_authenticated/admin/newborn-contract-text")({
   component: NewbornContractTextAdmin,
@@ -73,80 +74,84 @@ function NewbornContractTextAdmin() {
   };
 
   return (
-    <div dir="rtl" className="space-y-5 max-w-3xl">
-      <div className="flex items-center gap-3">
-        <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-          <FileText className="h-5 w-5" />
-        </div>
-        <div>
-          <h2 className="font-display text-2xl text-primary">מלל "הכנה ליום הצילומים"</h2>
-          <p className="text-sm text-muted-foreground">
-            המדריך + ההסכם שנשלחים אוטומטית ללקוחות ניו-בורן כשנפתחת הזמנה
-          </p>
-        </div>
-      </div>
+    <div dir="rtl" className="max-w-3xl space-y-5">
+      <AdminPageHeader
+        icon={FileText}
+        eyebrow="מלל ומסמכים"
+        title={'מלל "הכנה ליום הצילומים"'}
+        description="המדריך + ההסכם שנשלחים אוטומטית ללקוחות ניו-בורן כשנפתחת הזמנה"
+      />
 
-      <div className="bg-card rounded-2xl border border-primary/10 p-5 space-y-3 text-sm text-muted-foreground">
-        <p>
-          שורה שמתחילה ב-
-          <code dir="ltr" className="bg-muted px-1 rounded">
-            ##{" "}
-          </code>{" "}
-          פותחת כותרת/סעיף חדש. שורה ריקה מפרידה בין פסקאות. שורות שכולן מתחילות ב-
-          <code dir="ltr" className="bg-muted px-1 rounded">
-            -{" "}
-          </code>{" "}
-          הופכות לרשימת תבליטים.
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {TOKENS.map((t) => (
-            <span
-              key={t.token}
-              className="inline-flex items-center gap-1 bg-cream rounded-full px-3 py-1 text-xs"
-              title={t.desc}
-            >
-              <code dir="ltr" className="font-mono">
-                {t.token}
-              </code>
-              <span className="text-muted-foreground">— {t.desc}</span>
-            </span>
-          ))}
+      <AdminCard title="איך כותבים כאן" icon={Info} description="כמה כללים קטנים שעוזרים לעצב את הטקסט">
+        <div className="space-y-4 text-sm text-muted-foreground">
+          <p>
+            שורה שמתחילה ב-
+            <code dir="ltr" className="bg-muted px-1 rounded">
+              ##{" "}
+            </code>{" "}
+            פותחת כותרת/סעיף חדש. שורה ריקה מפרידה בין פסקאות. שורות שכולן מתחילות ב-
+            <code dir="ltr" className="bg-muted px-1 rounded">
+              -{" "}
+            </code>{" "}
+            הופכות לרשימת תבליטים.
+          </p>
+          <div>
+            <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-forest">
+              <Braces className="h-3.5 w-3.5" /> שדות שמתמלאים אוטומטית
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {TOKENS.map((t) => (
+                <span
+                  key={t.token}
+                  className="inline-flex items-center gap-1 rounded-full border border-primary/10 bg-cream px-3 py-1 text-xs"
+                  title={t.desc}
+                >
+                  <code dir="ltr" className="font-mono">
+                    {t.token}
+                  </code>
+                  <span className="text-muted-foreground">— {t.desc}</span>
+                </span>
+              ))}
+            </div>
+          </div>
         </div>
-      </div>
+      </AdminCard>
 
       {query.isLoading ? (
         <p className="text-sm text-muted-foreground">טוען…</p>
       ) : (
-        <div className="bg-card rounded-2xl border border-primary/10 p-5 space-y-3">
-          <Textarea
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            rows={28}
-            className="font-mono text-sm leading-relaxed"
-            dir="rtl"
-          />
-          <div className="flex items-center justify-between gap-2">
-            <div className="text-xs text-muted-foreground">
-              {query.data?.isDefault
-                ? "מוצג הנוסח המקורי (לא נערך עדיין)"
-                : "נערך — שונה מהנוסח המקורי"}
-            </div>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={reset}
-                disabled={saving}
-                className="gap-1.5"
-              >
-                <RotateCcw className="h-3.5 w-3.5" /> איפוס לברירת מחדל
-              </Button>
-              <Button size="sm" onClick={save} disabled={saving || !changed} className="gap-1.5">
-                <Save className="h-3.5 w-3.5" /> שמירה
-              </Button>
+        <AdminCard title="נוסח ההודעה" icon={FileText}>
+          <div className="space-y-4">
+            <Textarea
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              rows={28}
+              className="font-mono text-base leading-relaxed sm:text-sm"
+              dir="rtl"
+            />
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-primary/10 pt-4">
+              <div className="text-xs text-muted-foreground">
+                {query.data?.isDefault
+                  ? "מוצג הנוסח המקורי (לא נערך עדיין)"
+                  : "נערך — שונה מהנוסח המקורי"}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={reset}
+                  disabled={saving}
+                  className="gap-1.5"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" /> איפוס לברירת מחדל
+                </Button>
+                <Button size="sm" onClick={save} disabled={saving || !changed} className="gap-1.5">
+                  <Save className="h-3.5 w-3.5" /> שמירה
+                </Button>
+              </div>
             </div>
           </div>
-        </div>
+        </AdminCard>
       )}
     </div>
   );

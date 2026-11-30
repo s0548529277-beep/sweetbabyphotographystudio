@@ -2,9 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Disc3, Loader2 } from "lucide-react";
+import { Disc3, Loader2, Info, Play, Snowflake, Power } from "lucide-react";
 import { supabase as supabaseTyped } from "@/integrations/supabase/client";
 import { heError } from "@/lib/he-errors";
+import { AdminPageHeader, AdminCard, StatTile } from "@/components/admin/AdminUI";
 
 export const Route = createFileRoute("/_authenticated/admin/prize-wheel")({
   component: AdminPrizeWheelPage,
@@ -54,53 +55,60 @@ function AdminPrizeWheelPage() {
   const enabled = current.data ?? false;
 
   return (
-    <div dir="rtl" className="space-y-6">
-      <div>
-        <h2 className="font-display text-2xl text-primary flex items-center gap-2">
-          <Disc3 className="h-5 w-5" /> גלגל המתנות
-        </h2>
-        <p className="text-sm text-muted-foreground mt-1">
-          הגלגל מוצג לכל הזמנת סטודיו של 3 שעות ומעלה (או כל שירות צילום עם מיכל, בכל אורך), בעמוד
-          אישור התשלום של הלקוחה. מתג זה מפעיל/מקפיא את הגלגל לכולן בבת אחת — אין צורך לשנות את כלל
-          הזכאות עצמו. לקוחה שכבר זכתה בפרס לפני ההקפאה עדיין תראה את הפרס שלה.
-        </p>
-      </div>
+    <div dir="rtl" className="mx-auto max-w-3xl space-y-5">
+      <AdminPageHeader
+        icon={Disc3}
+        eyebrow="הגדרות"
+        title="גלגל המתנות"
+        description="הפעלה או הקפאה של גלגל המתנות לכל הלקוחות בבת אחת."
+      />
 
-      <section className="rounded-3xl border border-primary/10 bg-card p-5 space-y-4">
+      <AdminCard title="מצב הגלגל" icon={Power} description="לחיצה אחת משנה את המצב מיד">
         {current.isLoading ? (
           <div className="flex items-center gap-2 text-muted-foreground text-sm">
             <Loader2 className="h-4 w-4 animate-spin" /> טוען...
           </div>
         ) : (
-          <>
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">
-                סטטוס: <span className={enabled ? "text-forest" : "text-destructive"}>{enabled ? "מופעל" : "מוקפא"}</span>
-              </span>
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3">
+              <StatTile
+                label="סטטוס"
+                value={enabled ? "מופעל" : "מוקפא"}
+                tone={enabled ? "good" : "bad"}
+                icon={Disc3}
+              />
             </div>
-            <div className="flex gap-3">
+            <div className="flex flex-col gap-3 sm:flex-row">
               <button
                 onClick={() => setEnabled(true)}
                 disabled={busy || enabled}
-                className={`flex-1 h-12 rounded-2xl border text-sm font-medium transition-colors disabled:opacity-60 ${
+                className={`flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl border text-base font-medium transition-colors disabled:opacity-60 sm:text-sm ${
                   enabled ? "border-primary bg-primary/5 text-primary" : "border-primary/10 hover:bg-muted"
                 }`}
               >
-                הפעלה
+                <Play className="h-4 w-4" /> הפעלה
               </button>
               <button
                 onClick={() => setEnabled(false)}
                 disabled={busy || !enabled}
-                className={`flex-1 h-12 rounded-2xl border text-sm font-medium transition-colors disabled:opacity-60 ${
+                className={`flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl border text-base font-medium transition-colors disabled:opacity-60 sm:text-sm ${
                   !enabled ? "border-destructive bg-destructive/5 text-destructive" : "border-primary/10 hover:bg-muted"
                 }`}
               >
-                הקפאה
+                <Snowflake className="h-4 w-4" /> הקפאה
               </button>
             </div>
-          </>
+          </div>
         )}
-      </section>
+      </AdminCard>
+
+      <AdminCard title="מי רואה את הגלגל" icon={Info}>
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          הגלגל מוצג לכל הזמנת סטודיו של 3 שעות ומעלה (או כל שירות צילום עם מיכל, בכל אורך), בעמוד
+          אישור התשלום של הלקוחה. מתג זה מפעיל/מקפיא את הגלגל לכולן בבת אחת — אין צורך לשנות את כלל
+          הזכאות עצמו. לקוחה שכבר זכתה בפרס לפני ההקפאה עדיין תראה את הפרס שלה.
+        </p>
+      </AdminCard>
     </div>
   );
 }

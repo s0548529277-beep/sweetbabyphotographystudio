@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { FileText, Download, RotateCcw } from "lucide-react";
+import { FileText, Download, RotateCcw, UserRound, Wallet, Eye, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AdminPageHeader, AdminCard, StatTile } from "@/components/admin/AdminUI";
 import {
   TRAVEL_OPTIONS,
   RETURNING_DISCOUNT_PERCENT,
@@ -28,7 +29,7 @@ function todayIso() {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block space-y-1">
-      <span className="text-xs text-muted-foreground">{label}</span>
+      <span className="text-xs font-medium text-forest">{label}</span>
       {children}
     </label>
   );
@@ -101,22 +102,21 @@ function OutdoorContractTextAdmin() {
   };
 
   return (
-    <div dir="rtl" className="space-y-5 max-w-3xl">
-      <div className="flex items-center gap-3">
-        <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-          <FileText className="h-5 w-5" />
-        </div>
-        <div>
-          <h2 className="font-display text-2xl text-primary">חוזה צילומי חוץ</h2>
-          <p className="text-sm text-muted-foreground">
-            ממלאים את הפרטים והחוזה נכתב אוטומטית. אפשר לערוך ולהוריד PDF.
-          </p>
-        </div>
-      </div>
+    <div dir="rtl" className="max-w-3xl space-y-5">
+      <AdminPageHeader
+        icon={FileText}
+        eyebrow="מלל ומסמכים"
+        title="חוזה צילומי חוץ"
+        description="ממלאים את הפרטים והחוזה נכתב אוטומטית. אפשר לערוך ולהוריד PDF."
+        actions={
+          <Button size="sm" onClick={downloadPdf} className="gap-1.5">
+            <Download className="h-3.5 w-3.5" /> הורדת PDF
+          </Button>
+        }
+      />
 
-      <div className="bg-card rounded-2xl border border-primary/10 p-4 sm:p-5 space-y-4">
-        <h3 className="font-semibold text-sm">מילוי מהיר לפני שליחה ללקוחה</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <AdminCard title="פרטי הלקוחה והצילום" description="מילוי מהיר לפני שליחה ללקוחה" icon={UserRound}>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="שם הלקוחה">
             <Input value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="למשל: רחלי" />
           </Field>
@@ -129,34 +129,41 @@ function OutdoorContractTextAdmin() {
           <Field label="שעה">
             <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
           </Field>
-          <Field label="שם החבילה">
-            <Input value={packageName} onChange={(e) => setPackageName(e.target.value)} placeholder="למשל: פופולרית" />
-          </Field>
-          <Field label="מחיר החבילה (ש״ח)">
-            <Input
-              type="number"
-              inputMode="numeric"
-              value={packagePrice}
-              onChange={(e) => setPackagePrice(e.target.value)}
-            />
-          </Field>
-          <Field label="מקדמה (ש״ח)">
-            <Input type="number" inputMode="numeric" value={deposit} onChange={(e) => setDeposit(e.target.value)} />
-          </Field>
-          <Field label="תוספת נסיעות">
-            <select
-              value={travel}
-              onChange={(e) => setTravel(e.target.value as TravelOption)}
-              className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-            >
-              {TRAVEL_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <label className="flex items-center gap-2 text-sm sm:mt-5">
+        </div>
+      </AdminCard>
+
+      <AdminCard title="חבילה ותשלום" icon={Wallet}>
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Field label="שם החבילה">
+              <Input value={packageName} onChange={(e) => setPackageName(e.target.value)} placeholder="למשל: פופולרית" />
+            </Field>
+            <Field label="מחיר החבילה (ש״ח)">
+              <Input
+                type="number"
+                inputMode="numeric"
+                value={packagePrice}
+                onChange={(e) => setPackagePrice(e.target.value)}
+              />
+            </Field>
+            <Field label="מקדמה (ש״ח)">
+              <Input type="number" inputMode="numeric" value={deposit} onChange={(e) => setDeposit(e.target.value)} />
+            </Field>
+            <Field label="תוספת נסיעות">
+              <select
+                value={travel}
+                onChange={(e) => setTravel(e.target.value as TravelOption)}
+                className="h-10 w-full rounded-md border border-input bg-background px-3 text-base sm:text-sm"
+              >
+                {TRAVEL_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </div>
+          <label className="flex items-center gap-2 rounded-2xl border border-primary/10 bg-cream/50 px-4 py-3 text-sm">
             <input
               type="checkbox"
               checked={returningClient}
@@ -164,44 +171,45 @@ function OutdoorContractTextAdmin() {
             />
             לקוחה חוזרת (הנחה {RETURNING_DISCOUNT_PERCENT}%)
           </label>
+          {totals.base > 0 && (totals.discount > 0 || totals.travel > 0) && (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <StatTile label="סה״כ לתשלום" value={`${totals.total} ש״ח`} tone="good" icon={Wallet} />
+              {totals.discount > 0 && <StatTile label="הנחה" value={`${totals.discount} ש״ח`} />}
+              {totals.travel > 0 && <StatTile label="נסיעות" value={`${totals.travel} ש״ח`} />}
+            </div>
+          )}
         </div>
-        {totals.base > 0 && (totals.discount > 0 || totals.travel > 0) && (
-          <p className="text-sm text-muted-foreground">
-            סה״כ לתשלום: <strong className="text-foreground">{totals.total} ש״ח</strong>
-            {totals.discount > 0 && <> · הנחה {totals.discount} ש״ח</>}
-            {totals.travel > 0 && <> · נסיעות {totals.travel} ש״ח</>}
-          </p>
-        )}
-      </div>
+      </AdminCard>
 
-      <div className="bg-card rounded-2xl border border-primary/10 p-4 sm:p-5 space-y-3">
-        <div className="flex flex-wrap items-center gap-2 justify-between">
-          <label className="flex items-center gap-2 text-sm">
+      <AdminCard
+        title="תצוגה מקדימה של החוזה"
+        icon={Eye}
+        actions={
+          <Button variant="outline" size="sm" onClick={restoreOriginal} className="gap-1.5">
+            <RotateCcw className="h-3.5 w-3.5" /> נוסח מקורי
+          </Button>
+        }
+      >
+        <div className="space-y-3">
+          <label className="flex flex-wrap items-center gap-2 rounded-2xl border border-primary/10 bg-cream/50 px-4 py-3 text-sm">
             <input type="checkbox" checked={editMode} onChange={(e) => setEditMode(e.target.checked)} />
+            <Pencil className="h-3.5 w-3.5 text-forest" />
             מצב עריכה
             <span className="text-xs text-muted-foreground">אפשר ללחוץ על כל טקסט בחוזה ולשנות אותו</span>
           </label>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={restoreOriginal} className="gap-1.5">
-              <RotateCcw className="h-3.5 w-3.5" /> נוסח מקורי
-            </Button>
-            <Button size="sm" onClick={downloadPdf} className="gap-1.5">
-              <Download className="h-3.5 w-3.5" /> הורדת PDF
-            </Button>
-          </div>
+          <div
+            key={version}
+            ref={previewRef}
+            contentEditable={editMode}
+            suppressContentEditableWarning
+            className={`rounded-2xl border p-4 sm:p-5 bg-[#f6f0e4] ${editMode ? "ring-2 ring-primary/30" : ""}`}
+            dangerouslySetInnerHTML={{ __html: generatedHtml }}
+          />
+          <p className="text-xs text-muted-foreground">
+            שינוי בפרטי הטופס כותב את החוזה מחדש וימחק עריכות ידניות. בחלון ההדפסה יש לבחור ״שמירה כ-PDF״.
+          </p>
         </div>
-        <div
-          key={version}
-          ref={previewRef}
-          contentEditable={editMode}
-          suppressContentEditableWarning
-          className={`rounded-xl border p-4 sm:p-5 bg-[#f6f0e4] ${editMode ? "ring-2 ring-primary/30" : ""}`}
-          dangerouslySetInnerHTML={{ __html: generatedHtml }}
-        />
-        <p className="text-xs text-muted-foreground">
-          שינוי בפרטי הטופס כותב את החוזה מחדש וימחק עריכות ידניות. בחלון ההדפסה יש לבחור ״שמירה כ-PDF״.
-        </p>
-      </div>
+      </AdminCard>
     </div>
   );
 }

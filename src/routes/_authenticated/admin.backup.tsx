@@ -3,7 +3,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Cloud, Loader2, CheckCircle2 } from "lucide-react";
+import { Cloud, Loader2, CheckCircle2, AlertTriangle } from "lucide-react";
+import { AdminPageHeader, AdminCard } from "@/components/admin/AdminUI";
 import { getBackupConfigStatus, runManualBackup } from "@/lib/admin-backup.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/backup")({
@@ -36,46 +37,53 @@ function BackupAdmin() {
 
   return (
     <div dir="rtl" className="space-y-5">
-      <div className="flex items-center gap-3">
-        <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-          <Cloud className="h-5 w-5" />
-        </div>
-        <div>
-          <h2 className="font-display text-2xl text-primary">גיבוי נתונים</h2>
-          <p className="text-sm text-muted-foreground">
-            גיבוי יומי אוטומטי (וגם ידני בלחיצה) של נתוני לקוחות, יתרות, הזמנות, הוצאות והכנסות —
-            ל-Google Drive, כקבצי אקסל נפרדים לפי יום בתיקייה "Sweetbaby - גיבוי נתונים".
-          </p>
-        </div>
-      </div>
+      <AdminPageHeader
+        icon={Cloud}
+        eyebrow="בטיחות הנתונים"
+        title="גיבוי נתונים"
+        description='גיבוי יומי אוטומטי (וגם ידני בלחיצה) של נתוני לקוחות, יתרות, הזמנות, הוצאות והכנסות — ל-Google Drive, כקבצי אקסל נפרדים לפי יום בתיקייה "Sweetbaby - גיבוי נתונים".'
+      />
 
       {status.data && !status.data.configured && (
-        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5 text-sm text-amber-900 space-y-2">
-          <p className="font-semibold">Google Drive עדיין לא מחובר</p>
-          <p>
-            כדי להפעיל, חברי את Google Drive דרך הגדרות הפרויקט ← Connectors ← Google Drive. זה חיבור
-            נפרד מג'ימייל — חיבור ג'ימייל לבדו לא מספיק. לאחר החיבור, הגיבוי יתחיל לעבוד בלי הגדרות
-            נוספות.
-          </p>
+        <div className="flex items-start gap-3 rounded-3xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-amber-100 text-amber-700">
+            <AlertTriangle className="h-5 w-5" />
+          </span>
+          <div className="min-w-0 space-y-1.5">
+            <p className="font-semibold">Google Drive עדיין לא מחובר</p>
+            <p>
+              כדי להפעיל, חברי את Google Drive דרך הגדרות הפרויקט ← Connectors ← Google Drive. זה חיבור
+              נפרד מג'ימייל — חיבור ג'ימייל לבדו לא מספיק. לאחר החיבור, הגיבוי יתחיל לעבוד בלי הגדרות
+              נוספות.
+            </p>
+          </div>
         </div>
       )}
 
-      <div className="bg-card rounded-2xl border border-primary/5 p-6 space-y-4">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <CheckCircle2 className="h-4 w-4" />
-          גיבוי אחרון:{" "}
-          {status.data?.lastBackupAt ? new Date(status.data.lastBackupAt).toLocaleString("he-IL") : "עדיין לא בוצע גיבוי"}
+      <AdminCard title="גיבוי ידני" description="אפשר להריץ גיבוי עכשיו, בלי לחכות לגיבוי היומי" icon={Cloud}>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
+              <CheckCircle2 className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium tracking-wide text-forest/80">גיבוי אחרון</p>
+              <p className="text-sm text-foreground">
+                {status.data?.lastBackupAt ? new Date(status.data.lastBackupAt).toLocaleString("he-IL") : "עדיין לא בוצע גיבוי"}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={runNow}
+            disabled={running || !status.data?.configured}
+            className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground shadow-sm disabled:opacity-50"
+          >
+            {running ? <Loader2 className="h-4 w-4 animate-spin" /> : <Cloud className="h-4 w-4" />}
+            {running ? "מגבה…" : "גיבוי עכשיו"}
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={runNow}
-          disabled={running || !status.data?.configured}
-          className="inline-flex items-center gap-2 h-11 px-6 rounded-full bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50"
-        >
-          {running ? <Loader2 className="h-4 w-4 animate-spin" /> : <Cloud className="h-4 w-4" />}
-          {running ? "מגבה…" : "גיבוי עכשיו"}
-        </button>
-      </div>
+      </AdminCard>
     </div>
   );
 }

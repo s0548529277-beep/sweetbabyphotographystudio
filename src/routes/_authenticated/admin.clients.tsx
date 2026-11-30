@@ -12,7 +12,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { listClientEmails, setClientPassword, updateClientProfile, setCustomerLoyalty, grantManualCredit, setCustomerBlocked } from "@/lib/admin-clients.functions";
 import { startManualPhotoWorkflow } from "@/lib/photo-clients.functions";
-import { Camera, Package, Pencil, Gift, Tag, Wand2, ImagePlus, Ticket, FileSpreadsheet } from "lucide-react";
+import { Camera, Package, Pencil, Gift, Tag, Wand2, ImagePlus, Ticket, FileSpreadsheet, Users, Phone, Mail, MapPin, Search, Wallet, UserRound, Ban, UserPlus } from "lucide-react";
+import { AdminPageHeader, AdminCard, StatTile, EmptyState } from "@/components/admin/AdminUI";
 import { toCSV, downloadCSV } from "@/lib/csv";
 
 export const Route = createFileRoute("/_authenticated/admin/clients")({
@@ -119,29 +120,56 @@ function ClientsAdmin() {
     downloadCSV(`לקוחות-${new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" })}.csv`, csv);
   };
 
+  // Display-only summary numbers for the tiles (all clients, not the filtered list).
+  const allClients: any[] = clients.data ?? [];
+  const spendOf = (c: any) =>
+    (c.orders ?? []).reduce((s: number, o: any) => s + Number(o.total ?? 0), 0) +
+    (c.bookings ?? []).reduce((s: number, b: any) => s + Number(b.price ?? 0), 0);
+  const totalSpend = allClients.reduce((s, c) => s + spendOf(c), 0);
+  const totalCredit = allClients.reduce((s, c) => s + Number(c.creditBalance ?? 0), 0);
+  const recentCount = allClients.filter((c) => Date.now() - Date.parse(c.created_at) < 30 * 86_400_000).length;
+
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <Input placeholder="חיפוש שם, טלפון או אימייל…" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-sm rounded-full" />
-        <Button variant="outline" size="sm" className="rounded-full gap-1.5" onClick={exportClientsCSV} disabled={filtered.length === 0}>
-          <FileSpreadsheet className="h-3.5 w-3.5" /> ייצוא לאקסל
-        </Button>
+    <div className="space-y-6">
+      <AdminPageHeader
+        icon={Users}
+        title="לקוחות"
+        description="כל הלקוחות הרשומות באתר: הזמנות, שריוני סטודיו, תמונות וקרדיט, והגדרות אישיות לכל אחת."
+        actions={
+          <Button variant="outline" size="sm" className="rounded-full gap-1.5" onClick={exportClientsCSV} disabled={filtered.length === 0}>
+            <FileSpreadsheet className="h-3.5 w-3.5" /> ייצוא לאקסל
+          </Button>
+        }
+      />
+
+      <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
+        <StatTile icon={Users} label="לקוחות רשומות" value={allClients.length} />
+        <StatTile icon={UserPlus} label="הצטרפו ב-30 הימים האחרונים" value={recentCount} tone="good" />
+        <StatTile icon={Wallet} label="סה״כ צריכה" value={`₪${totalSpend.toFixed(0)}`} />
+        <StatTile icon={Gift} label="קרדיט פתוח ללקוחות" value={`₪${totalCredit.toFixed(0)}`} tone="good" />
       </div>
-      <div className="bg-card rounded-2xl border border-primary/5 overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="bg-cream/60 text-right">
-            <tr>
-              <th className="p-3 font-medium">שם</th>
-              <th className="p-3 font-medium">טלפון</th>
-              <th className="p-3 font-medium">אימייל</th>
-              <th className="p-3 font-medium">כתובת</th>
-              <th className="p-3 font-medium">צפייה</th>
-              <th className="p-3 font-medium">סה״כ צריכה</th>
-              <th className="p-3 font-medium">יתרת קרדיט</th>
-              <th className="p-3 font-medium">הצטרפות</th>
-            </tr>
-          </thead>
-          <tbody>
+
+      <AdminCard
+        icon={Users}
+        title="רשימת הלקוחות"
+        description={q ? `${filtered.length} תוצאות לחיפוש` : `${filtered.length} לקוחות`}
+        actions={
+          <div className="relative w-full sm:w-72">
+            <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input placeholder="חיפוש שם, טלפון או אימייל…" value={q} onChange={(e) => setQ(e.target.value)} className="h-10 rounded-full pr-9" />
+          </div>
+        }
+      >
+        {clients.isLoading ? (
+          <div className="py-10 text-center text-sm text-muted-foreground">טוענת…</div>
+        ) : filtered.length === 0 ? (
+          <EmptyState
+            icon={Users}
+            title={q ? "לא נמצאו לקוחות לחיפוש הזה" : "אין לקוחות עדיין."}
+            text={q ? "אפשר לנסות שם, טלפון או אימייל אחר." : "לקוחות שנרשמות באתר יופיעו כאן."}
+          />
+        ) : (
+          <ul className="space-y-3">
             {filtered.map((c: any) => {
               const orders = c.orders ?? [];
               const bookings = c.bookings ?? [];
@@ -151,105 +179,122 @@ function ClientsAdmin() {
               const isOpen = open?.id === c.id;
               const list = isOpen ? (open!.view === "order" ? orders : bookings) : [];
               return (
-                <>
-                  <tr key={c.id} className="border-t border-border">
-                    <td className="p-3 font-medium">{c.full_name || "—"}</td>
-                    <td className="p-3" dir="ltr">{c.phone || "—"}</td>
-                    <td className="p-3 text-muted-foreground" dir="ltr">{emails[c.id] || "—"}</td>
-                    <td className="p-3 text-muted-foreground">{c.address || "—"}</td>
-                    <td className="p-3">
-                      <div className="flex gap-2">
-                        <Button
-                          size="sm"
-                          variant={isOpen && open!.view === "order" ? "default" : "outline"}
-                          className="rounded-full gap-1.5 h-8"
-                          onClick={() => setOpen(isOpen && open!.view === "order" ? null : { id: c.id, view: "order" })}
-                        >
-                          <Package className="h-3.5 w-3.5" /> הזמנות ({orders.length})
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant={isOpen && open!.view === "booking" ? "default" : "outline"}
-                          className="rounded-full gap-1.5 h-8"
-                          onClick={() => setOpen(isOpen && open!.view === "booking" ? null : { id: c.id, view: "booking" })}
-                        >
-                          <Camera className="h-3.5 w-3.5" /> סטודיו ({bookings.length})
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant={isOpen && open!.view === "edit" ? "default" : "outline"}
-                          className="rounded-full gap-1.5 h-8"
-                          onClick={() => setOpen(isOpen && open!.view === "edit" ? null : { id: c.id, view: "edit" })}
-                        >
-                          <Pencil className="h-3.5 w-3.5" /> עריכה
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="rounded-full gap-1.5 h-8"
-                          disabled={startingWorkflowFor === c.id}
-                          onClick={() => openPhotoWorkflow(c)}
-                          title={
-                            c.photoWorkflows?.length
-                              ? "פתיחת תהליך התמונות הקיים"
-                              : "התחלת תהליך מסירת תמונות ללקוחה הזו, גם בלי הזמנת צילום"
-                          }
-                        >
-                          <ImagePlus className="h-3.5 w-3.5" />
-                          {c.photoWorkflows?.length ? `תמונות (${c.photoWorkflows.length})` : "התחלת תהליך תמונות"}
-                        </Button>
+                <li key={c.id} className="rounded-2xl border border-primary/10 bg-card p-4 shadow-sm">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-start gap-3">
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
+                        <UserRound className="h-5 w-5" />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="font-display text-lg leading-tight text-primary">{c.full_name || "—"}</div>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                          <span className="inline-flex items-center gap-1.5" dir="ltr"><Phone className="h-3.5 w-3.5 shrink-0" /> {c.phone || "—"}</span>
+                          <span className="inline-flex min-w-0 items-center gap-1.5 break-all" dir="ltr"><Mail className="h-3.5 w-3.5 shrink-0" /> {emails[c.id] || "—"}</span>
+                          <span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 shrink-0" /> {c.address || "—"}</span>
+                        </div>
                       </div>
-                    </td>
-                    <td className="p-3 font-display text-peach-deep">₪{total.toFixed(0)}</td>
-                    <td className="p-3 font-display text-forest">₪{Number(c.creditBalance ?? 0).toFixed(0)}</td>
-                    <td className="p-3 text-muted-foreground">{new Date(c.created_at).toLocaleDateString("he-IL")}</td>
-                  </tr>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <div className="rounded-xl bg-cream/60 px-3 py-1.5">
+                        <div className="text-[11px] text-muted-foreground">סה״כ צריכה</div>
+                        <div className="font-display text-peach-deep">₪{total.toFixed(0)}</div>
+                      </div>
+                      <div className="rounded-xl bg-cream/60 px-3 py-1.5">
+                        <div className="text-[11px] text-muted-foreground">יתרת קרדיט</div>
+                        <div className="font-display text-forest">₪{Number(c.creditBalance ?? 0).toFixed(0)}</div>
+                      </div>
+                      <div className="rounded-xl bg-cream/60 px-3 py-1.5">
+                        <div className="text-[11px] text-muted-foreground">הצטרפות</div>
+                        <div className="text-sm text-foreground">{new Date(c.created_at).toLocaleDateString("he-IL")}</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap gap-2 border-t border-primary/10 pt-3">
+                    <Button
+                      size="sm"
+                      variant={isOpen && open!.view === "order" ? "default" : "outline"}
+                      className="rounded-full gap-1.5 h-8"
+                      onClick={() => setOpen(isOpen && open!.view === "order" ? null : { id: c.id, view: "order" })}
+                    >
+                      <Package className="h-3.5 w-3.5" /> הזמנות ({orders.length})
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant={isOpen && open!.view === "booking" ? "default" : "outline"}
+                      className="rounded-full gap-1.5 h-8"
+                      onClick={() => setOpen(isOpen && open!.view === "booking" ? null : { id: c.id, view: "booking" })}
+                    >
+                      <Camera className="h-3.5 w-3.5" /> סטודיו ({bookings.length})
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant={isOpen && open!.view === "edit" ? "default" : "outline"}
+                      className="rounded-full gap-1.5 h-8"
+                      onClick={() => setOpen(isOpen && open!.view === "edit" ? null : { id: c.id, view: "edit" })}
+                    >
+                      <Pencil className="h-3.5 w-3.5" /> עריכה
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="rounded-full gap-1.5 h-8"
+                      disabled={startingWorkflowFor === c.id}
+                      onClick={() => openPhotoWorkflow(c)}
+                      title={
+                        c.photoWorkflows?.length
+                          ? "פתיחת תהליך התמונות הקיים"
+                          : "התחלת תהליך מסירת תמונות ללקוחה הזו, גם בלי הזמנת צילום"
+                      }
+                    >
+                      <ImagePlus className="h-3.5 w-3.5" />
+                      {c.photoWorkflows?.length ? `תמונות (${c.photoWorkflows.length})` : "התחלת תהליך תמונות"}
+                    </Button>
+                  </div>
+
                   {isOpen && (
-                    <tr className="bg-cream/40">
-                      <td colSpan={8} className="p-4">
-                        {open!.view === "edit" ? (
-                          <ClientEditor client={c} email={emails[c.id] ?? ""} onSaved={() => clients.refetch()} />
-                        ) : list.length === 0 ? (
-                          <div className="text-muted-foreground text-sm">
-                            {open!.view === "order" ? "אין הזמנות אביזרים" : "אין השכרות סטודיו"}
-                          </div>
-                        ) : (
-                          <ul className="space-y-2">
-                            {list.map((r: any) => (
-                              <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-card px-3 py-2">
-                                <div className="flex items-center gap-2">
-                                  {open!.view === "order" ? <Package className="h-4 w-4 text-blush-deep" /> : <Camera className="h-4 w-4 text-forest" />}
-                                  <span>
-                                    {(r.session_date ?? r.scheduled_date)
-                                      ? new Date(r.session_date ?? r.scheduled_date).toLocaleDateString("he-IL")
-                                      : new Date(r.created_at).toLocaleDateString("he-IL")}
+                    <div className="mt-3 rounded-2xl bg-cream/40 p-3 sm:p-4">
+                      {open!.view === "edit" ? (
+                        <ClientEditor client={c} email={emails[c.id] ?? ""} onSaved={() => clients.refetch()} />
+                      ) : list.length === 0 ? (
+                        <div className="text-muted-foreground text-sm">
+                          {open!.view === "order" ? "אין הזמנות אביזרים" : "אין השכרות סטודיו"}
+                        </div>
+                      ) : (
+                        <ul className="space-y-2">
+                          {list.map((r: any) => (
+                            <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-card px-3 py-2">
+                              <div className="flex flex-wrap items-center gap-2">
+                                {open!.view === "order" ? <Package className="h-4 w-4 text-blush-deep" /> : <Camera className="h-4 w-4 text-forest" />}
+                                <span>
+                                  {(r.session_date ?? r.scheduled_date)
+                                    ? new Date(r.session_date ?? r.scheduled_date).toLocaleDateString("he-IL")
+                                    : new Date(r.created_at).toLocaleDateString("he-IL")}
+                                </span>
+                                {r.start_time && <span className="text-xs text-muted-foreground" dir="ltr">{r.start_time}–{r.end_time}</span>}
+                                {r.package && <span className="text-xs text-muted-foreground">{r.package}</span>}
+                              </div>
+                              <div className="flex items-center gap-3">
+                                <Badge variant="secondary" className="text-[10px]">{r.status}</Badge>
+                                {Number(r.cashback_awarded ?? 0) > 0 && (
+                                  <span className="text-[10px] text-forest flex items-center gap-1" title="קרדיט קאשבק שנצבר מההזמנה הזו">
+                                    <Gift className="h-3 w-3" /> +₪{Number(r.cashback_awarded).toFixed(0)}
                                   </span>
-                                  {r.start_time && <span className="text-xs text-muted-foreground" dir="ltr">{r.start_time}–{r.end_time}</span>}
-                                  {r.package && <span className="text-xs text-muted-foreground">{r.package}</span>}
-                                </div>
-                                <div className="flex items-center gap-3">
-                                  <Badge variant="secondary" className="text-[10px]">{r.status}</Badge>
-                                  {Number(r.cashback_awarded ?? 0) > 0 && (
-                                    <span className="text-[10px] text-forest flex items-center gap-1" title="קרדיט קאשבק שנצבר מההזמנה הזו">
-                                      <Gift className="h-3 w-3" /> +₪{Number(r.cashback_awarded).toFixed(0)}
-                                    </span>
-                                  )}
-                                  <span className="font-display text-peach-deep">₪{Number(r.total ?? r.price ?? 0).toFixed(0)}</span>
-                                </div>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </td>
-                    </tr>
+                                )}
+                                <span className="font-display text-peach-deep">₪{Number(r.total ?? r.price ?? 0).toFixed(0)}</span>
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
                   )}
-                </>
+                </li>
               );
             })}
-            {filtered.length === 0 && <tr><td colSpan={8} className="p-16 text-center text-muted-foreground">אין לקוחות עדיין.</td></tr>}
-          </tbody>
-        </table>
-      </div>
+          </ul>
+        )}
+      </AdminCard>
     </div>
   );
 }
@@ -390,18 +435,23 @@ function ClientEditor({ client, email, onSaved }: { client: any; email: string; 
 
   return (
     <div className="space-y-3">
-      <div className="text-xs text-muted-foreground">אימייל (לא ניתן לשינוי): <span dir="ltr">{email || "—"}</span></div>
-      <div className="grid sm:grid-cols-3 gap-3">
-        <Input placeholder="שם מלא" value={f.full_name} onChange={(e) => setF({ ...f, full_name: e.target.value })} />
-        <Input placeholder="טלפון" dir="ltr" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
-        <Input placeholder="כתובת" value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} />
-        <Input placeholder="עיר" value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} />
-        <Input placeholder="קוד הנחה" dir="ltr" value={f.discount_code} onChange={(e) => setF({ ...f, discount_code: e.target.value })} />
-        <Input placeholder="הערות" value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} />
-        <Input placeholder="סיסמה חדשה / קוד סודי" dir="ltr" value={pw} onChange={(e) => setPw(e.target.value)} />
+      <div className="rounded-2xl border border-primary/10 bg-card p-4 space-y-3">
+        <div className="flex items-center gap-1.5 text-sm font-medium text-forest">
+          <UserRound className="h-4 w-4" /> פרטים אישיים
+        </div>
+        <div className="text-xs text-muted-foreground break-all">אימייל (לא ניתן לשינוי): <span dir="ltr">{email || "—"}</span></div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="space-y-1"><Label className="text-xs text-muted-foreground">שם מלא</Label><Input placeholder="שם מלא" value={f.full_name} onChange={(e) => setF({ ...f, full_name: e.target.value })} /></div>
+          <div className="space-y-1"><Label className="text-xs text-muted-foreground">טלפון</Label><Input placeholder="טלפון" dir="ltr" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></div>
+          <div className="space-y-1"><Label className="text-xs text-muted-foreground">כתובת</Label><Input placeholder="כתובת" value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} /></div>
+          <div className="space-y-1"><Label className="text-xs text-muted-foreground">עיר</Label><Input placeholder="עיר" value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} /></div>
+          <div className="space-y-1"><Label className="text-xs text-muted-foreground">קוד הנחה</Label><Input placeholder="קוד הנחה" dir="ltr" value={f.discount_code} onChange={(e) => setF({ ...f, discount_code: e.target.value })} /></div>
+          <div className="space-y-1"><Label className="text-xs text-muted-foreground">הערות</Label><Input placeholder="הערות" value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></div>
+          <div className="space-y-1"><Label className="text-xs text-muted-foreground">סיסמה חדשה / קוד סודי</Label><Input placeholder="סיסמה חדשה / קוד סודי" dir="ltr" value={pw} onChange={(e) => setPw(e.target.value)} /></div>
+        </div>
       </div>
 
-      <div className="rounded-xl bg-card p-3 space-y-2">
+      <div className="rounded-2xl border border-primary/10 bg-card p-4 space-y-2">
         <div className="flex items-center gap-1.5 text-sm font-medium text-forest">
           <Tag className="h-4 w-4" /> תעריף אישי לשעת סטודיו
         </div>
@@ -428,7 +478,7 @@ function ClientEditor({ client, email, onSaved }: { client: any; email: string; 
         </div>
       </div>
 
-      <div className="rounded-xl bg-card p-3 space-y-2">
+      <div className="rounded-2xl border border-primary/10 bg-card p-4 space-y-2">
         <div className="flex items-center gap-1.5 text-sm font-medium text-forest">
           <Ticket className="h-4 w-4" /> הנחה קבועה (קופון קבוע)
         </div>
@@ -449,7 +499,7 @@ function ClientEditor({ client, email, onSaved }: { client: any; email: string; 
         </div>
       </div>
 
-      <div className="rounded-xl bg-card p-3 flex items-center justify-between gap-3">
+      <div className="rounded-2xl border border-primary/10 bg-card p-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-1.5">
           <Wand2 className="h-4 w-4 text-forest shrink-0" />
           <div>
@@ -464,10 +514,10 @@ function ClientEditor({ client, email, onSaved }: { client: any; email: string; 
         />
       </div>
 
-      <div className={`rounded-xl p-3 space-y-2 ${(loyalty.data as any)?.blocked ? "bg-red-50 border border-red-300" : "bg-card"}`}>
+      <div className={`rounded-2xl p-4 space-y-2 ${(loyalty.data as any)?.blocked ? "bg-red-50 border border-red-300" : "border border-primary/10 bg-card"}`}>
         <div className="flex items-center justify-between gap-3">
           <div>
-            <div className="text-sm font-medium">חסימת לקוחה (אביזרים + סטודיו)</div>
+            <div className="flex items-center gap-1.5 text-sm font-medium"><Ban className="h-4 w-4 shrink-0" /> חסימת לקוחה (אביזרים + סטודיו)</div>
             <div className="text-[11px] text-muted-foreground">לקוחה חסומה לא יכולה להזמין אביזרים או סטודיו (גם דרך הבוט והטלפון, וגם מחשבון נוסף עם אותו טלפון) ורואה רק "יש תקלה כרגע".</div>
           </div>
           <Switch checked={!!(loyalty.data as any)?.blocked} disabled={blockBusy || loyalty.isLoading} onCheckedChange={toggleBlocked} />
@@ -479,11 +529,11 @@ function ClientEditor({ client, email, onSaved }: { client: any; email: string; 
         )}
       </div>
 
-      <div className="rounded-xl bg-card p-3 space-y-2">
+      <div className="rounded-2xl border border-primary/10 bg-card p-4 space-y-2">
         <div className="flex items-center gap-1.5 text-sm font-medium text-forest">
           <Gift className="h-4 w-4" /> צבירת קרדיט (Cashback)
         </div>
-        <div className="grid sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <Label className="text-xs text-muted-foreground">אחוז צבירה (%)</Label>
             <Input
@@ -508,7 +558,7 @@ function ClientEditor({ client, email, onSaved }: { client: any; email: string; 
             <div className="h-10 flex items-center font-display text-lg text-peach-deep">
               ₪{Number(loyalty.data?.credit_balance ?? 0).toFixed(0)}
             </div>
-            <div className="text-[11px] text-muted-foreground flex gap-3 -mt-1">
+            <div className="text-[11px] text-muted-foreground flex flex-wrap gap-x-3 -mt-1">
               <span>מ-Cashback: ₪{Number(loyalty.data?.cashback_credit_balance ?? 0).toFixed(0)}</span>
               <span>ידני: ₪{Number(loyalty.data?.manual_credit_balance ?? 0).toFixed(0)}</span>
             </div>
@@ -517,7 +567,7 @@ function ClientEditor({ client, email, onSaved }: { client: any; email: string; 
 
         <div className="pt-2 border-t border-border">
           <Label className="text-xs text-muted-foreground">הענקת קרדיט ידנית (מיידי, לא תלוי תשלום)</Label>
-          <div className="flex items-center gap-2 mt-1">
+          <div className="flex flex-wrap items-center gap-2 mt-1">
             <Input
               type="number"
               min={0}
@@ -540,7 +590,7 @@ function ClientEditor({ client, email, onSaved }: { client: any; email: string; 
         </div>
       </div>
 
-      <Button onClick={submit} disabled={busy} className="rounded-full">{busy ? "שומר…" : "שמירת שינויים"}</Button>
+      <Button onClick={submit} disabled={busy} className="rounded-full px-6">{busy ? "שומר…" : "שמירת שינויים"}</Button>
     </div>
   );
 }

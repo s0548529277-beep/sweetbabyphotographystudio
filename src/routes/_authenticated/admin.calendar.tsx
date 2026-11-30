@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { he } from "date-fns/locale";
 import { Camera, CalendarDays, Clock, Package, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AdminPageHeader, AdminCard, StatTile, EmptyState } from "@/components/admin/AdminUI";
 
 export const Route = createFileRoute("/_authenticated/admin/calendar")({
   component: CalendarAdmin,
@@ -97,87 +98,100 @@ function CalendarAdmin() {
   const ordersCount = dayEntries.filter((e) => e.kind === "order").length;
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-display text-3xl text-primary">יומן מסודר</h1>
-          <p className="text-xs text-muted-foreground mt-1">
-            עדכון אוטומטי כל 30 שניות · {q.data?.length ?? 0} רישומים סה״כ
-          </p>
-        </div>
-        <Button variant="outline" size="sm" onClick={() => q.refetch()} className="rounded-full gap-2">
-          <RefreshCw className={`h-3.5 w-3.5 ${q.isFetching ? "animate-spin" : ""}`} /> רענון
-        </Button>
-      </div>
+    <div className="space-y-5">
+      <AdminPageHeader
+        title="יומן מסודר"
+        icon={CalendarDays}
+        description={
+          <>
+            כל שיבוצי הסטודיו והזמנות האביזרים על לוח שנה אחד.
+            <span className="mt-0.5 block text-xs">
+              עדכון אוטומטי כל 30 שניות · {q.data?.length ?? 0} רישומים סה״כ
+            </span>
+          </>
+        }
+        actions={
+          <Button variant="outline" size="sm" onClick={() => q.refetch()} className="rounded-full gap-2">
+            <RefreshCw className={`h-3.5 w-3.5 ${q.isFetching ? "animate-spin" : ""}`} /> רענון
+          </Button>
+        }
+      />
 
-      <div className="grid lg:grid-cols-[auto_1fr] gap-6">
-        <div className="bg-card rounded-2xl p-4 border border-primary/5 w-fit h-fit">
-          <Calendar
-            mode="single"
-            selected={selected}
-            onSelect={setSelected}
-            locale={he}
-            modifiers={{ scheduled: scheduledDates }}
-            modifiersClassNames={{ scheduled: "bg-blush text-primary font-medium rounded-full" }}
-          />
-          <div className="text-xs text-muted-foreground mt-3 space-y-1">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[auto_1fr]">
+        <AdminCard title="בחירת יום" icon={CalendarDays} className="h-fit w-full max-w-full overflow-x-auto lg:w-fit">
+          <div className="mx-auto w-fit">
+            <Calendar
+              mode="single"
+              selected={selected}
+              onSelect={setSelected}
+              locale={he}
+              modifiers={{ scheduled: scheduledDates }}
+              modifiersClassNames={{ scheduled: "bg-blush text-primary font-medium rounded-full" }}
+            />
+          </div>
+          <div className="mt-3 space-y-1.5 border-t border-primary/10 pt-3 text-xs text-muted-foreground">
             <div className="flex items-center gap-2">
               <span className="inline-block h-3 w-3 rounded-full bg-blush" /> יום עם שיבוץ
             </div>
-            <div className="flex items-center gap-2 text-[11px]">
-              <CalendarDays className="h-3 w-3 text-forest" /> סטודיו
-              <Package className="h-3 w-3 text-blush-deep mr-2" /> אביזרים
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px]">
+              <span className="inline-flex items-center gap-1.5">
+                <CalendarDays className="h-3 w-3 text-forest" /> סטודיו
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Package className="h-3 w-3 text-blush-deep" /> אביזרים
+              </span>
             </div>
           </div>
-        </div>
+        </AdminCard>
 
-        <div className="bg-card rounded-2xl p-4 sm:p-6 border border-primary/5">
-          <div className="flex items-center justify-between mb-5">
-            <div>
-              <h2 className="font-display text-2xl text-primary">
-                {selected?.toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long" })}
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                {bookingsCount} שיבוצי סטודיו · {ordersCount} הזמנות אביזרים
-              </p>
-            </div>
+        <div className="min-w-0 space-y-5">
+          <div className="grid grid-cols-2 gap-3">
+            <StatTile label="שיבוצי סטודיו" value={bookingsCount} icon={Camera} tone="good" />
+            <StatTile label="הזמנות אביזרים" value={ordersCount} icon={Package} />
           </div>
 
-          {dayEntries.length === 0 ? (
-            <div className="text-muted-foreground py-14 text-center border border-dashed border-primary/20 rounded-xl">
-              אין שיבוצים ליום זה
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {dayEntries.map((e) => (
-                <Link
-                  key={`${e.kind}-${e.id}`}
-                  to="/summary/$type/$id"
-                  params={{ type: e.kind, id: e.id }}
-                  className={`flex items-center justify-between p-4 rounded-xl transition-colors ${
-                    e.date < todayKey ? "bg-rose-50/70 hover:bg-rose-50" : "bg-blush/25 hover:bg-blush/40"
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <div className={`h-9 w-9 rounded-full flex items-center justify-center ${e.kind === "booking" ? "bg-forest/15 text-forest" : "bg-blush-deep/15 text-blush-deep"}`}>
-                      {e.kind === "booking" ? <Camera className="h-4 w-4" /> : <Package className="h-4 w-4" />}
-                    </div>
-                    <div>
-                      <div className="font-medium text-primary">{e.contact_name || "—"}</div>
-                      <div className="text-xs text-muted-foreground flex items-center gap-2" dir="ltr">
-                        {e.start_time && <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" />{e.start_time}–{e.end_time}</span>}
-                        {e.contact_phone && <span>{e.contact_phone}</span>}
+          <AdminCard
+            title={selected?.toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long" }) ?? "בחירת יום"}
+            icon={CalendarDays}
+          >
+            {dayEntries.length === 0 ? (
+              <EmptyState
+                icon={CalendarDays}
+                title="אין שיבוצים ליום זה"
+                text="בחרי יום מסומן בלוח כדי לראות את השיבוצים וההזמנות שלו."
+              />
+            ) : (
+              <div className="space-y-3">
+                {dayEntries.map((e) => (
+                  <Link
+                    key={`${e.kind}-${e.id}`}
+                    to="/summary/$type/$id"
+                    params={{ type: e.kind, id: e.id }}
+                    className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 transition-colors ${
+                      e.date < todayKey ? "bg-rose-50/70 hover:bg-rose-50" : "bg-blush/25 hover:bg-blush/40"
+                    }`}
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${e.kind === "booking" ? "bg-forest/15 text-forest" : "bg-blush-deep/15 text-blush-deep"}`}>
+                        {e.kind === "booking" ? <Camera className="h-4 w-4" /> : <Package className="h-4 w-4" />}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="truncate font-medium text-primary">{e.contact_name || "—"}</div>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground" dir="ltr">
+                          {e.start_time && <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" />{e.start_time}–{e.end_time}</span>}
+                          {e.contact_phone && <span>{e.contact_phone}</span>}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <Badge variant="secondary" className="text-[10px]">{e.status ?? "—"}</Badge>
-                    <div className="font-display text-lg text-blush-deep" dir="ltr">₪{e.amount.toFixed(0)}</div>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          )}
+                    <div className="flex shrink-0 items-center gap-3">
+                      <Badge variant="secondary" className="text-[10px]">{e.status ?? "—"}</Badge>
+                      <div className="font-display text-lg text-blush-deep" dir="ltr">₪{e.amount.toFixed(0)}</div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </AdminCard>
         </div>
       </div>
     </div>

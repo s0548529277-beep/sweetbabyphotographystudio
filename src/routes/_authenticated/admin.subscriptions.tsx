@@ -39,6 +39,7 @@ import {
   BadgeCheck,
 } from "lucide-react";
 import { heError } from "@/lib/he-errors";
+import { AdminPageHeader, AdminCard, StatTile, EmptyState, AdminChips } from "@/components/admin/AdminUI";
 
 export const Route = createFileRoute("/_authenticated/admin/subscriptions")({
   component: SubscriptionsAdmin,
@@ -354,196 +355,218 @@ function SubscriptionsAdmin() {
 
   const detailPass = (passes.data ?? []).find((p) => p.id === detailPassId) ?? null;
 
+  const allPasses = passes.data ?? [];
+  const countByStatus = (st: DerivedStatus) => allPasses.filter((p) => derivedStatus(p) === st).length;
+  const pendingCount = countByStatus("pending_approval");
+
   return (
-    <div className="space-y-10">
+    <div className="space-y-5">
+      <AdminPageHeader
+        icon={IdCard}
+        title="כרטיסיות"
+        description="תבניות חבילה וכרטיסיות כניסה של לקוחות להשכרת הסטודיו."
+        actions={
+          <>
+            <Button onClick={openNewPlan} variant="outline" className="rounded-full gap-2">
+              <Plus className="h-4 w-4" /> תבנית חדשה
+            </Button>
+            <Button onClick={openNewPass} className="rounded-full gap-2">
+              <Plus className="h-4 w-4" /> כרטיסייה חדשה
+            </Button>
+          </>
+        }
+      />
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatTile icon={BadgeCheck} label="כרטיסיות פעילות" value={countByStatus("active")} tone="good" />
+        <StatTile
+          icon={CalendarClock}
+          label="ממתינות לאישור"
+          value={pendingCount}
+          tone={pendingCount > 0 ? "warn" : "default"}
+        />
+        <StatTile icon={History} label="נוצלו" value={countByStatus("used_up")} />
+        <StatTile icon={Layers} label="תבניות פעילות" value={(plans.data ?? []).filter((x) => x.active).length} />
+      </div>
+
       {/* Plan templates */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between flex-wrap gap-3">
-          <h2 className="font-display text-2xl text-primary flex items-center gap-2">
-            <Layers className="h-5 w-5" /> תבניות חבילה
-          </h2>
-          <Button onClick={openNewPlan} className="rounded-full gap-2">
-            <Plus className="h-4 w-4" /> תבנית חדשה
-          </Button>
-        </div>
-        <p className="text-sm text-forest/70">
+      <AdminCard title="תבניות חבילה" icon={Layers}>
+        <p className="mb-4 rounded-2xl bg-cream/50 px-4 py-3 text-sm text-forest/80">
           תבניות ניתנות לעריכה בכל עת. כל כניסה בכרטיסייה מכסה שעה ראשונה בהשכרת סטודיו לפי שעה
           בלבד; שעות נוספות בתשלום נפרד כרגיל, בלי קאשבק ובלי הנחת צלמות קבועות כל עוד הכרטיסייה
           פעילה.
         </p>
-        <div className="bg-card rounded-2xl border border-primary/5 overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-cream/60 text-right">
-              <tr>
-                <th className="p-3 font-medium">שם</th>
-                <th className="p-3 font-medium">כניסות</th>
-                <th className="p-3 font-medium">מחיר</th>
-                <th className="p-3 font-medium">תוקף</th>
-                <th className="p-3 font-medium">פעיל</th>
-                <th className="p-3 font-medium">פעולות</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(plans.data ?? []).map((p) => (
-                <tr key={p.id} className="border-t border-primary/5">
-                  <td className="p-3 font-medium">{p.name}</td>
-                  <td className="p-3">{p.total_entries}</td>
-                  <td className="p-3">₪{Number(p.price).toFixed(0)}</td>
-                  <td className="p-3">{p.validity_months} חודשים</td>
-                  <td className="p-3">
-                    <button onClick={() => togglePlanActive(p)}>
-                      <Badge variant={p.active ? "default" : "outline"} className="cursor-pointer">
-                        {p.active ? "פעיל" : "כבוי"}
-                      </Badge>
-                    </button>
-                  </td>
-                  <td className="p-3">
-                    <div className="flex items-center gap-1">
-                      <Button size="icon" variant="ghost" onClick={() => openEditPlan(p)} aria-label="עריכת מסלול" title="עריכת מסלול">
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button size="icon" variant="ghost" onClick={() => removePlan(p)} aria-label="מחיקת מסלול" title="מחיקת מסלול">
-                        <Trash2 className="h-4 w-4 text-destructive" />
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-              {plans.data?.length === 0 && (
+        {plans.data?.length === 0 ? (
+          <EmptyState
+            icon={Layers}
+            title="אין תבניות עדיין"
+            text="תבנית היא חבילת כניסות מוכנה (מספר כניסות, מחיר ותוקף) שאפשר ליצור ממנה כרטיסיות."
+            action={
+              <Button onClick={openNewPlan} className="rounded-full gap-2">
+                <Plus className="h-4 w-4" /> תבנית חדשה
+              </Button>
+            }
+          />
+        ) : (
+          <div className="overflow-x-auto rounded-2xl border border-primary/10">
+            <table className="w-full text-sm">
+              <thead className="bg-cream/60 text-right">
                 <tr>
-                  <td colSpan={6} className="p-6 text-center text-forest/60">
-                    אין תבניות עדיין
-                  </td>
+                  <th className="p-3 font-medium">שם</th>
+                  <th className="p-3 font-medium">כניסות</th>
+                  <th className="p-3 font-medium">מחיר</th>
+                  <th className="p-3 font-medium">תוקף</th>
+                  <th className="p-3 font-medium">פעיל</th>
+                  <th className="p-3 font-medium">פעולות</th>
                 </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Customer passes */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <h2 className="font-display text-2xl text-primary flex items-center gap-2">
-            <IdCard className="h-5 w-5" /> כרטיסיות לקוחות
-          </h2>
-          <Button onClick={openNewPass} className="rounded-full gap-2">
-            <Plus className="h-4 w-4" /> כרטיסייה חדשה
-          </Button>
-        </div>
-        <p className="text-sm text-forest/70">
-          יוצרים כרטיסייה ידנית אחרי אישור תשלום, או שלקוחה רוכשת בעצמה באשראי דרך האזור האישי שלה —
-          שתי הדרכים מופיעות כאן יחד.
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {STATUS_FILTERS.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              onClick={() => setStatusFilter(s.id)}
-              className={`px-3 py-1.5 rounded-full text-xs font-medium transition ${
-                statusFilter === s.id
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-cream/60 text-forest/70 hover:bg-cream"
-              }`}
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
-        <div className="bg-card rounded-2xl border border-primary/5 overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-cream/60 text-right">
-              <tr>
-                <th className="p-3 font-medium">לקוחה</th>
-                <th className="p-3 font-medium">חבילה</th>
-                <th className="p-3 font-medium">כניסות</th>
-                <th className="p-3 font-medium">שולם</th>
-                <th className="p-3 font-medium">מקור</th>
-                <th className="p-3 font-medium">תוקף עד</th>
-                <th className="p-3 font-medium">מצב</th>
-                <th className="p-3 font-medium">פעולות</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visiblePasses.map((p) => {
-                const status = derivedStatus(p);
-                return (
+              </thead>
+              <tbody>
+                {(plans.data ?? []).map((p) => (
                   <tr key={p.id} className="border-t border-primary/5">
-                    <td className="p-3 font-medium">{clientLabel(p.user_id)}</td>
-                    <td className="p-3">{p.plan_name}</td>
+                    <td className="p-3 font-medium">{p.name}</td>
+                    <td className="p-3">{p.total_entries}</td>
+                    <td className="p-3 whitespace-nowrap">₪{Number(p.price).toFixed(0)}</td>
+                    <td className="p-3 whitespace-nowrap">{p.validity_months} חודשים</td>
                     <td className="p-3">
-                      {p.entries_used} / {p.total_entries}
-                    </td>
-                    <td className="p-3">₪{Number(p.price_paid).toFixed(0)}</td>
-                    <td className="p-3">
-                      {p.purchase_source === "online_card" ? (
-                        <span className="inline-flex items-center gap-1 text-xs text-forest/70">
-                          <CreditCard className="h-3 w-3" /> אשראי
-                        </span>
-                      ) : (
-                        <span className="text-xs text-forest/50">ידני</span>
-                      )}
-                    </td>
-                    <td className="p-3 text-forest/70">
-                      {new Date(p.expires_at).toLocaleDateString("he-IL")}
-                    </td>
-                    <td className="p-3">
-                      <Badge
-                        variant={
-                          status === "active"
-                            ? "default"
-                            : status === "cancelled"
-                              ? "destructive"
-                              : status === "pending_approval"
-                                ? "secondary"
-                                : "outline"
-                        }
-                      >
-                        {STATUS_LABELS[status]}
-                      </Badge>
+                      <button onClick={() => togglePlanActive(p)}>
+                        <Badge variant={p.active ? "default" : "outline"} className="cursor-pointer">
+                          {p.active ? "פעיל" : "כבוי"}
+                        </Badge>
+                      </button>
                     </td>
                     <td className="p-3">
                       <div className="flex items-center gap-1">
-                        {p.status === "pending_approval" && (
-                          <Button
-                            size="sm"
-                            className="rounded-full gap-1"
-                            disabled={approvingId === p.id}
-                            onClick={() => doApprove(p)}
-                          >
-                            <BadgeCheck className="h-3.5 w-3.5" /> {approvingId === p.id ? "מאשרת…" : "אישור"}
-                          </Button>
-                        )}
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="rounded-full gap-1"
-                          onClick={() => setDetailPassId(p.id)}
-                        >
-                          <History className="h-3.5 w-3.5" /> פרטים
+                        <Button size="icon" variant="ghost" onClick={() => openEditPlan(p)} aria-label="עריכת מסלול" title="עריכת מסלול">
+                          <Pencil className="h-4 w-4" />
                         </Button>
-                        {p.status === "active" && (
-                          <Button size="icon" variant="ghost" onClick={() => cancelPass(p)} aria-label="ביטול כרטיסיה" title="ביטול כרטיסיה">
-                            <Trash2 className="h-4 w-4 text-destructive" />
-                          </Button>
-                        )}
+                        <Button size="icon" variant="ghost" onClick={() => removePlan(p)} aria-label="מחיקת מסלול" title="מחיקת מסלול">
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
                       </div>
                     </td>
                   </tr>
-                );
-              })}
-              {visiblePasses.length === 0 && (
-                <tr>
-                  <td colSpan={8} className="p-6 text-center text-forest/60">
-                    אין כרטיסיות בסינון הנוכחי
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </AdminCard>
+
+      {/* Customer passes */}
+      <AdminCard title="כרטיסיות לקוחות" icon={IdCard}>
+        <p className="mb-4 rounded-2xl bg-cream/50 px-4 py-3 text-sm text-forest/80">
+          יוצרים כרטיסייה ידנית אחרי אישור תשלום, או שלקוחה רוכשת בעצמה באשראי דרך האזור האישי שלה —
+          שתי הדרכים מופיעות כאן יחד.
+        </p>
+        <div className="mb-4">
+          <AdminChips
+            items={STATUS_FILTERS.map((s) => ({
+              key: s.id,
+              label: s.label,
+              count: s.id === "all" ? allPasses.length : countByStatus(s.id),
+            }))}
+            value={statusFilter}
+            onChange={setStatusFilter}
+          />
         </div>
-      </div>
+        {visiblePasses.length === 0 ? (
+          <EmptyState
+            icon={IdCard}
+            title={statusFilter === "all" ? "אין כרטיסיות עדיין" : "אין כרטיסיות בסינון הנוכחי"}
+            text={
+              statusFilter === "all"
+                ? "כרטיסייה חדשה נוצרת ידנית אחרי אישור תשלום, או כשלקוחה רוכשת באשראי."
+                : "נסו לבחור סינון אחר כדי לראות כרטיסיות נוספות."
+            }
+          />
+        ) : (
+          <div className="overflow-x-auto rounded-2xl border border-primary/10">
+            <table className="w-full text-sm">
+              <thead className="bg-cream/60 text-right">
+                <tr>
+                  <th className="p-3 font-medium">לקוחה</th>
+                  <th className="p-3 font-medium">חבילה</th>
+                  <th className="p-3 font-medium">כניסות</th>
+                  <th className="p-3 font-medium">שולם</th>
+                  <th className="p-3 font-medium">מקור</th>
+                  <th className="p-3 font-medium">תוקף עד</th>
+                  <th className="p-3 font-medium">מצב</th>
+                  <th className="p-3 font-medium">פעולות</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visiblePasses.map((p) => {
+                  const status = derivedStatus(p);
+                  return (
+                    <tr key={p.id} className="border-t border-primary/5">
+                      <td className="p-3 font-medium">{clientLabel(p.user_id)}</td>
+                      <td className="p-3">{p.plan_name}</td>
+                      <td className="p-3 whitespace-nowrap">
+                        {p.entries_used} / {p.total_entries}
+                      </td>
+                      <td className="p-3 whitespace-nowrap">₪{Number(p.price_paid).toFixed(0)}</td>
+                      <td className="p-3 whitespace-nowrap">
+                        {p.purchase_source === "online_card" ? (
+                          <span className="inline-flex items-center gap-1 text-xs text-forest/70">
+                            <CreditCard className="h-3 w-3" /> אשראי
+                          </span>
+                        ) : (
+                          <span className="text-xs text-forest/50">ידני</span>
+                        )}
+                      </td>
+                      <td className="p-3 text-forest/70 whitespace-nowrap">
+                        {new Date(p.expires_at).toLocaleDateString("he-IL")}
+                      </td>
+                      <td className="p-3 whitespace-nowrap">
+                        <Badge
+                          variant={
+                            status === "active"
+                              ? "default"
+                              : status === "cancelled"
+                                ? "destructive"
+                                : status === "pending_approval"
+                                  ? "secondary"
+                                  : "outline"
+                          }
+                        >
+                          {STATUS_LABELS[status]}
+                        </Badge>
+                      </td>
+                      <td className="p-3">
+                        <div className="flex items-center gap-1">
+                          {p.status === "pending_approval" && (
+                            <Button
+                              size="sm"
+                              className="rounded-full gap-1"
+                              disabled={approvingId === p.id}
+                              onClick={() => doApprove(p)}
+                            >
+                              <BadgeCheck className="h-3.5 w-3.5" /> {approvingId === p.id ? "מאשרת…" : "אישור"}
+                            </Button>
+                          )}
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="rounded-full gap-1"
+                            onClick={() => setDetailPassId(p.id)}
+                          >
+                            <History className="h-3.5 w-3.5" /> פרטים
+                          </Button>
+                          {p.status === "active" && (
+                            <Button size="icon" variant="ghost" onClick={() => cancelPass(p)} aria-label="ביטול כרטיסיה" title="ביטול כרטיסיה">
+                              <Trash2 className="h-4 w-4 text-destructive" />
+                            </Button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </AdminCard>
 
       {/* Plan dialog */}
       <Dialog open={planOpen} onOpenChange={setPlanOpen}>
@@ -593,12 +616,12 @@ function SubscriptionsAdmin() {
                 />
               </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-3 rounded-2xl bg-cream/40 p-3">
               <Switch
                 checked={planForm.active}
                 onCheckedChange={(v) => setPlanForm((f) => ({ ...f, active: v }))}
               />
-              <Label>פעילה</Label>
+              <Label className="flex-1">פעילה</Label>
             </div>
           </div>
           <DialogFooter>
@@ -709,12 +732,12 @@ function SubscriptionsAdmin() {
                 />
               </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-3 rounded-2xl bg-cream/40 p-3">
               <Switch
                 checked={passForm.payment_received}
                 onCheckedChange={(v) => setPassForm((f) => ({ ...f, payment_received: v }))}
               />
-              <Label>התשלום התקבל</Label>
+              <Label className="flex-1">התשלום התקבל</Label>
             </div>
             <div>
               <Label>הערות (אופציונלי)</Label>

@@ -2,7 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Phone, Loader2, Check } from "lucide-react";
+import { Phone, Loader2, Check, Mic } from "lucide-react";
+import { AdminPageHeader, AdminCard } from "@/components/admin/AdminUI";
 import { supabase as supabaseTyped } from "@/integrations/supabase/client";
 import { heError } from "@/lib/he-errors";
 import {
@@ -56,19 +57,14 @@ function AdminVoiceBotPage() {
 
   return (
     <div dir="rtl" className="space-y-6">
-      <div>
-        <h2 className="font-display text-2xl text-primary flex items-center gap-2">
-          <Phone className="h-5 w-5" /> הבוט הקולי בטלפון — קול
-        </h2>
-        <p className="text-sm text-muted-foreground mt-1">
-          קובע את הקול שבו הבוט הקולי (נועה) מדברת בשיחות דרך <b>Twilio</b> — נכנס לתוקף באופן
-          מיידי, בלי דיפלוי. <b>זה לא משפיע על השיחות דרך ימות המשיח</b> — שם ההקראה היא הקול המובנה
-          של ימות עצמה, ומשנים אותו רק בממשק הניהול של ימות המשיח (לא באתר בכלל). את הנוסח/מגדר
-          הדקדוקי של מה שהבוט אומר על עצמו (בשני הערוצים) אפשר לשנות בעמוד "מלל בוט הטלפון".
-        </p>
-      </div>
+      <AdminPageHeader
+        icon={Phone}
+        eyebrow="הבוטים"
+        title="הבוט הקולי בטלפון — קול"
+        description="בוחרים באיזה קול הבוט הקולי (נועה) מדברת בשיחות הטלפון."
+      />
 
-      <section className="rounded-3xl border border-primary/10 bg-card p-5 space-y-3">
+      <AdminCard title="בחירת קול" icon={Mic} className="space-y-3">
         {current.isLoading ? (
           <div className="flex items-center gap-2 text-muted-foreground text-sm">
             <Loader2 className="h-4 w-4 animate-spin" /> טוען...
@@ -98,7 +94,14 @@ function AdminVoiceBotPage() {
             );
           })
         )}
-      </section>
+      </AdminCard>
+
+      <div className="rounded-2xl bg-cream/60 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
+        קובע את הקול שבו הבוט הקולי (נועה) מדברת בשיחות דרך <b>Twilio</b> — נכנס לתוקף באופן
+        מיידי, בלי דיפלוי. <b>זה לא משפיע על השיחות דרך ימות המשיח</b> — שם ההקראה היא הקול המובנה
+        של ימות עצמה, ומשנים אותו רק בממשק הניהול של ימות המשיח (לא באתר בכלל). את הנוסח/מגדר
+        הדקדוקי של מה שהבוט אומר על עצמו (בשני הערוצים) אפשר לשנות בעמוד "מלל בוט הטלפון".
+      </div>
     </div>
   );
 }

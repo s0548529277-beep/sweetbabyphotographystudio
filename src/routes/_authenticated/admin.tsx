@@ -174,11 +174,11 @@ function NavLinkRow({
     <Link
       to={l.to}
       onClick={onNavigate}
-      className={`flex items-center gap-3 h-11 rounded-xl text-sm transition-colors ${indent ? "px-4 mr-3" : "px-4"} ${
-        active ? "bg-primary text-primary-foreground" : "hover:bg-cream text-foreground"
+      className={`flex items-center gap-3 h-10 rounded-xl text-sm transition-colors ${indent ? "px-3 mr-2" : "px-4"} ${
+        active ? "bg-primary text-primary-foreground font-medium shadow-sm" : "hover:bg-cream text-foreground/85"
       }`}
     >
-      <l.icon className="h-4 w-4" /> {l.label}
+      <l.icon className={`h-4 w-4 shrink-0 ${active ? "" : "text-forest"}`} /> <span className="truncate">{l.label}</span>
     </Link>
   );
 }
@@ -308,15 +308,15 @@ function AdminLayout() {
               type="button"
               onClick={() => setOpenGroups((prev) => ({ ...prev, [entry.key]: !prev[entry.key] }))}
               className={`w-full flex items-center gap-3 px-4 h-11 rounded-xl text-sm transition-colors ${
-                hasActiveChild && !isOpen ? "bg-primary/10 text-primary" : "hover:bg-cream text-foreground"
+                hasActiveChild ? "bg-primary/10 text-primary font-medium" : "hover:bg-cream text-foreground"
               }`}
             >
-              <entry.icon className="h-4 w-4" />
+              <entry.icon className="h-4 w-4 shrink-0 text-forest" />
               <span className="flex-1 text-right">{entry.label}</span>
-              <ChevronDown className={`h-4 w-4 transition-transform ${isOpen ? "rotate-180" : ""}`} />
+              <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${isOpen ? "rotate-180" : ""}`} />
             </button>
             {isOpen && (
-              <div className="flex flex-col gap-1 mt-1">
+              <div className="flex flex-col gap-1 mt-1 mb-1 border-r-2 border-primary/10 mr-5 pr-0">
                 {entry.items.map((l) => (
                   <NavLinkRow
                     key={l.to}
@@ -380,10 +380,10 @@ function AdminLayout() {
             <NotificationBell />
           </div>
         </div>
-        <h1 className="hidden lg:block font-display text-4xl text-primary mb-8">ניהול סטודיו</h1>
+        <h1 className="hidden lg:block font-display text-3xl text-primary mb-6">ניהול סטודיו</h1>
 
         <div className="grid lg:grid-cols-[220px_1fr] gap-4 lg:gap-8">
-          <aside className="hidden lg:block bg-card rounded-2xl p-3 border border-primary/5 h-fit sticky top-24">
+          <aside className="hidden lg:block bg-card rounded-3xl p-3 border border-primary/10 shadow-sm h-fit sticky top-24">
             {navList()}
             <div className="mt-3 border-t border-primary/10 pt-3 flex justify-center text-primary">
               <InstallAppButton />

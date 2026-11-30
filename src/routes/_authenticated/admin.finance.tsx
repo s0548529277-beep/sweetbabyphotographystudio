@@ -44,6 +44,7 @@ import {
 import { toCSV, downloadCSV } from "@/lib/csv";
 import { MaaserCard } from "@/components/finance/MaaserCard";
 import { AmountBreakdown } from "@/components/finance/AmountBreakdown";
+import { AdminPageHeader, EmptyState, AdminChips } from "@/components/admin/AdminUI";
 import type { MaaserTxn } from "@/lib/maaser";
 
 export const Route = createFileRoute("/_authenticated/admin/finance")({
@@ -1214,18 +1215,17 @@ function FinanceAdmin() {
   };
 
   return (
-    <div className="space-y-8" dir="rtl">
-      <div>
-        <h2 className="font-display text-2xl text-primary mb-1">הכנסות והוצאות</h2>
-        <p className="text-sm text-muted-foreground">
-          כל התנועות במקום אחד — השכרת אביזרים, השכרת סטודיו, צילומים בסטודיו, הכנסות ידניות
-          והוצאות.
-        </p>
-      </div>
+    <div className="space-y-6" dir="rtl">
+      <AdminPageHeader
+        icon={Wallet}
+        eyebrow="כסף ועסק"
+        title="הכנסות והוצאות"
+        description="כל התנועות במקום אחד — השכרת אביזרים, השכרת סטודיו, צילומים בסטודיו, הכנסות ידניות והוצאות."
+      />
 
       {/* Filters */}
-      <div className="bg-card rounded-2xl border border-primary/5 p-5">
-        <div className="flex items-center gap-2 text-sm font-medium mb-3">
+      <div className="rounded-3xl border border-primary/10 bg-card p-5 shadow-sm">
+        <div className="mb-3 flex items-center gap-2 font-display text-lg text-primary [&>svg]:text-forest">
           <Search className="h-4 w-4" /> סינון וחיפוש
         </div>
         <div className="grid sm:grid-cols-3 lg:grid-cols-7 gap-3">
@@ -1305,7 +1305,7 @@ function FinanceAdmin() {
         )}
       </div>
 
-      <div className="grid sm:grid-cols-2 lg:grid-cols-6 gap-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {[
           {
             label: "סה״כ הכנסות",
@@ -1362,15 +1362,15 @@ function FinanceAdmin() {
           <div
             key={c.label}
             onClick={c.kind ? () => focusKind(c.kind) : undefined}
-            className={`bg-card rounded-2xl border p-5 transition-colors ${
-              c.kind ? "cursor-pointer hover:border-primary/30" : ""
-            } ${c.kind && kindFilter === c.kind ? "border-primary/40 ring-1 ring-primary/20" : "border-primary/5"}`}
+            className={`min-w-0 rounded-2xl border bg-card p-4 shadow-sm transition-colors ${
+              c.kind ? "cursor-pointer hover:border-primary/30 hover:bg-cream/40" : ""
+            } ${c.kind && kindFilter === c.kind ? "border-primary/40 ring-1 ring-primary/20" : "border-primary/10"}`}
           >
-            <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
-              <c.icon className="h-4 w-4" /> {c.label}
+            <div className="mb-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+              <c.icon className="h-3.5 w-3.5 shrink-0" /> {c.label}
             </div>
-            <div className={`font-display text-3xl ${c.cls}`}>{ils(c.value)}</div>
-            {c.sub && <div className="text-xs text-muted-foreground mt-1">{c.sub}</div>}
+            <div className={`break-words font-display text-2xl leading-none ${c.cls}`}>{ils(c.value)}</div>
+            {c.sub && <div className="mt-1.5 text-xs text-muted-foreground">{c.sub}</div>}
           </div>
         ))}
       </div>
@@ -1380,32 +1380,23 @@ function FinanceAdmin() {
       <MaaserCard txns={maaserTxns} from={from} to={to} />
 
       {/* Tabs — the long page is split into focused sections (owner request 2026-11-04) */}
-      <div className="flex flex-wrap gap-2 border-b border-primary/10 pb-3" role="tablist">
-        {([
-          ["overview", "סקירה"],
-          ["transactions", "תנועות והוספה"],
-          ["debts", "חובות לקוחות"],
-          ["recurring", "קבועות וייבוא"],
-        ] as const).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            aria-selected={tab === key}
-            onClick={() => setTab(key)}
-            className={`rounded-full px-4 py-1.5 text-sm transition-colors ${tab === key ? "bg-primary text-primary-foreground" : "bg-card border border-primary/10 hover:bg-cream"}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <AdminChips<"overview" | "transactions" | "debts" | "recurring">
+        items={[
+          { key: "overview", label: "סקירה" },
+          { key: "transactions", label: "תנועות והוספה" },
+          { key: "debts", label: "חובות לקוחות" },
+          { key: "recurring", label: "קבועות וייבוא" },
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
 
       {tab === "overview" && (<>
       {/* Income by business line — clicking a card filters the whole page
           to that line (same "סוג" filter as above); clicking again clears. */}
-      <div className="bg-card rounded-2xl border border-primary/5 p-5">
-        <h3 className="font-display text-lg mb-4">הכנסות לפי תחום</h3>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="rounded-3xl border border-primary/10 bg-card p-5 shadow-sm">
+        <h3 className="mb-4 font-display text-lg text-primary">הכנסות לפי תחום</h3>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {[
             { label: TYPE_PHOTO, value: incomeBySegment.photo, filter: TYPE_PHOTO },
             { label: TYPE_STUDIO, value: incomeBySegment.studio, filter: TYPE_STUDIO },
@@ -1420,7 +1411,7 @@ function FinanceAdmin() {
                 <div
                   key={s.label}
                   onClick={s.filter ? () => setType(active ? "all" : s.filter!) : undefined}
-                  className={`rounded-xl p-4 bg-cream/50 border transition-colors ${
+                  className={`rounded-2xl p-4 bg-cream/50 border transition-colors ${
                     s.filter ? "cursor-pointer hover:border-primary/30" : ""
                   } ${active ? "border-primary/40 ring-1 ring-primary/20" : "border-transparent"}`}
                 >
@@ -1437,16 +1428,16 @@ function FinanceAdmin() {
       </div>
 
       {byPaymentMethod.length > 0 && (
-        <div className="bg-card rounded-2xl border border-primary/5 p-5">
-          <h3 className="font-display text-lg mb-1 flex items-center gap-2">
-            <CreditCard className="h-4 w-4 text-muted-foreground" /> הכנסות לפי אמצעי תשלום
+        <div className="rounded-3xl border border-primary/10 bg-card p-5 shadow-sm">
+          <h3 className="mb-1 flex items-center gap-2 font-display text-lg text-primary">
+            <CreditCard className="h-4 w-4 text-forest" /> הכנסות לפי אמצעי תשלום
           </h3>
           <p className="text-xs text-muted-foreground mb-4">מתעדכן לפי אותו סינון תאריכים / לקוח / סוג שבחרת למעלה.</p>
           <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
             {byPaymentMethod.map((r) => {
               const pct = totals.income > 0 ? Math.round((r.value / totals.income) * 100) : 0;
               return (
-                <div key={r.key} className="rounded-xl p-4 bg-cream/50">
+                <div key={r.key} className="rounded-2xl p-4 bg-cream/50">
                   <div className="text-xs text-muted-foreground mb-1">{r.label}</div>
                   <div className="font-display text-xl text-forest">{ils(r.value)}</div>
                   <div className="text-xs text-muted-foreground mt-1">{pct}%</div>
@@ -1457,22 +1448,22 @@ function FinanceAdmin() {
         </div>
       )}
 
-      <div className="bg-card rounded-2xl border border-primary/5 p-5">
-        <h3 className="font-display text-lg mb-4">פירוט לפי חודשים</h3>
+      <div className="rounded-3xl border border-primary/10 bg-card p-5 shadow-sm">
+        <h3 className="mb-4 font-display text-lg text-primary">פירוט לפי חודשים</h3>
         {data.isLoading ? (
           <p className="text-sm text-muted-foreground">טוען…</p>
         ) : months.length === 0 ? (
-          <p className="text-sm text-muted-foreground">אין נתונים לסינון הנוכחי.</p>
+          <EmptyState icon={Search} title="אין נתונים לסינון הנוכחי" text="נסי לשנות או לנקות את הסינון למעלה." />
         ) : (
           <div className="space-y-4">
             {months.map((m) => {
               const inc = m.props + m.studio + m.photo + m.manual;
               const net = inc - m.expenses;
               return (
-                <div key={m.key} className="rounded-xl bg-cream/50 p-4">
+                <div key={m.key} className="rounded-2xl bg-cream/50 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                     <div className="font-medium">{monthLabel(m.key)}</div>
-                    <div className="text-sm flex gap-4">
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
                       <span className="text-forest">הכנסות {ils(inc)}</span>
                       <span className="text-destructive">הוצאות {ils(m.expenses)}</span>
                       <span className={net >= 0 ? "text-primary" : "text-destructive"}>
@@ -1506,12 +1497,12 @@ function FinanceAdmin() {
       </div>
 
       {/* Expense breakdown by category — where the money is actually going, not just the flat monthly total */}
-      <div className="bg-card rounded-2xl border border-primary/5 p-5">
-        <div className="flex items-center gap-2 text-sm font-medium mb-4">
+      <div className="rounded-3xl border border-primary/10 bg-card p-5 shadow-sm">
+        <div className="mb-4 flex items-center gap-2 font-display text-lg text-primary [&>svg]:text-forest">
           <PieChart className="h-4 w-4" /> הוצאות לפי קטגוריה
         </div>
         {expenseByCategory.length === 0 ? (
-          <p className="text-sm text-muted-foreground">אין הוצאות לסינון הנוכחי.</p>
+          <EmptyState icon={PieChart} title="אין הוצאות לסינון הנוכחי" text="נסי לשנות או לנקות את הסינון למעלה." />
         ) : (
           <div className="space-y-3">
             {expenseByCategory.map((e) => (
@@ -1538,12 +1529,12 @@ function FinanceAdmin() {
           the studio, across the 3 completely separate systems that track
           it (props orders, studio bookings, newborn packages) — see the
           customerDebts memo above for exactly how each source is read. */}
-      <div className="bg-card rounded-2xl border border-primary/5 p-5">
-        <div className="flex items-center gap-2 text-sm font-medium mb-4">
+      <div className="rounded-3xl border border-primary/10 bg-card p-5 shadow-sm">
+        <div className="mb-4 flex items-center gap-2 font-display text-lg text-primary [&>svg]:text-forest">
           <HandCoins className="h-4 w-4" /> חובות לקוחות ({customerDebts.length})
         </div>
         {customerDebts.length === 0 ? (
-          <p className="text-sm text-muted-foreground">אין יתרות פתוחות מלקוחות 🎉</p>
+          <EmptyState icon={HandCoins} title="אין יתרות פתוחות מלקוחות 🎉" />
         ) : (
           <div className="divide-y divide-primary/5 max-h-[400px] overflow-auto">
             {customerDebts.map((d) => (
@@ -1599,10 +1590,10 @@ function FinanceAdmin() {
       {/* Transactions */}
       <div
         ref={txnsListRef}
-        className="bg-card rounded-2xl border border-primary/5 p-5 scroll-mt-4"
+        className="rounded-3xl border border-primary/10 bg-card p-5 shadow-sm scroll-mt-4"
       >
         <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
-          <h3 className="font-display text-lg">
+          <h3 className="font-display text-lg text-primary">
             {kindFilter === "income"
               ? "פירוט הכנסות"
               : kindFilter === "expense"
@@ -1686,8 +1677,8 @@ function FinanceAdmin() {
         </div>
       </div>
 
-      <div className="bg-card rounded-2xl border border-primary/5 p-5">
-        <h3 className="font-display text-lg mb-4">רישום הכנסה ידנית</h3>
+      <div className="rounded-3xl border border-primary/10 bg-card p-5 shadow-sm">
+        <h3 className="mb-4 font-display text-lg text-primary">רישום הכנסה ידנית</h3>
         <div className="grid sm:grid-cols-5 gap-3">
           <Input
             placeholder="תיאור (למשל: סשן צילומים)"
@@ -1747,9 +1738,9 @@ function FinanceAdmin() {
         </Button>
       </div>
 
-      <div className="bg-card rounded-2xl border border-primary/5 p-5">
+      <div className="rounded-3xl border border-primary/10 bg-card p-5 shadow-sm">
         <div className="flex items-center justify-between flex-wrap gap-2 mb-4">
-          <h3 className="font-display text-lg">רישום הוצאה</h3>
+          <h3 className="font-display text-lg text-primary">רישום הוצאה</h3>
           <div className="flex items-center gap-2 flex-wrap">
             <input
               ref={importFileRef}
@@ -1844,8 +1835,8 @@ function FinanceAdmin() {
       {/* Recurring monthly expenses — define once (e.g. rent ₪1200), and
           runDueRecurringExpenses inserts the real expense row automatically
           every month once its day arrives, so she never re-types it. */}
-      <div className="bg-card rounded-2xl border border-primary/5 p-5">
-        <div className="flex items-center gap-2 text-sm font-medium mb-4">
+      <div className="rounded-3xl border border-primary/10 bg-card p-5 shadow-sm">
+        <div className="mb-4 flex items-center gap-2 font-display text-lg text-primary [&>svg]:text-forest">
           <Repeat className="h-4 w-4" /> הוצאות קבועות (כל חודש)
         </div>
         {recurringQuery.isLoading ? (

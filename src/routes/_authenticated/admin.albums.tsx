@@ -28,11 +28,15 @@ import {
   MessageCircle,
   ExternalLink,
   Copy,
+  Palette,
+  Ruler,
+  FolderOpen,
 } from "lucide-react";
 import { supabase as supabaseTyped } from "@/integrations/supabase/client";
 import { heError } from "@/lib/he-errors";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AdminPageHeader, AdminCard, EmptyState, AdminChips } from "@/components/admin/AdminUI";
 import { getLayoutVariants, type LayoutVariant } from "@/lib/collage-data";
 import {
   ALBUM_TEMPLATE_CATEGORIES,
@@ -108,9 +112,9 @@ function SizesEditor({ shapes }: { shapes: AlbumShapeRow[] }) {
         return (
           <div
             key={shape.id}
-            className="rounded-2xl border border-primary/10 bg-card p-4 space-y-2"
+            className="rounded-3xl border border-primary/10 bg-card p-5 shadow-sm space-y-2"
           >
-            <div className="font-medium text-primary text-sm">{shape.name_he}</div>
+            <div className="font-display text-base text-primary">{shape.name_he}</div>
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
@@ -252,9 +256,9 @@ function TemplateForm({ shapes, onCreated }: { shapes: AlbumShapeRow[]; onCreate
   };
 
   return (
-    <div className="rounded-2xl border border-primary/10 bg-card p-4 space-y-4">
-      <div className="font-medium text-primary text-sm flex items-center gap-1.5">
-        <Plus className="h-4 w-4" /> עיצוב חדש
+    <div className="rounded-3xl border border-primary/10 bg-card p-5 shadow-sm space-y-4">
+      <div className="font-display text-lg text-primary flex items-center gap-2">
+        <Plus className="h-4 w-4 text-forest" /> עיצוב חדש
       </div>
       <div className="grid sm:grid-cols-2 gap-3">
         <select
@@ -435,9 +439,9 @@ function AlbumOrderCard({
   const photoCount = (order.design_json?.pages ?? []).reduce((n, p) => n + p.slots.filter((s) => s.path).length, 0);
 
   return (
-    <div className="rounded-2xl border border-primary/10 bg-card p-4 space-y-3">
+    <div className="rounded-3xl border border-primary/10 bg-card p-5 shadow-sm space-y-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
+        <div className="min-w-0">
           <div className="font-medium text-primary">{order.contact_name || "ללא שם"}</div>
           <div className="text-xs text-muted-foreground mt-0.5">
             {new Date(order.created_at).toLocaleDateString("he-IL")} · {order.summary} · {photoCount} תמונות ·{" "}
@@ -577,13 +581,15 @@ function OrdersTab() {
   const refresh = () => qc.invalidateQueries({ queryKey: ["admin-album-orders"] });
   const orders = ordersQ.data ?? [];
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {ordersQ.isLoading && <Loader2 className="h-4 w-4 animate-spin text-primary" />}
       {ordersQ.error && <p className="text-sm text-destructive">{heError(ordersQ.error)}</p>}
       {!ordersQ.isLoading && orders.length === 0 && (
-        <p className="text-sm text-muted-foreground py-6 text-center">
-          עדיין אין הזמנות אלבום. כשלקוחה תשלח אלבום מהעמוד, הוא יופיע כאן.
-        </p>
+        <EmptyState
+          icon={BookHeart}
+          title="עדיין אין הזמנות אלבום"
+          text="עדיין אין הזמנות אלבום. כשלקוחה תשלח אלבום מהעמוד, הוא יופיע כאן."
+        />
       )}
       {orders.map((o) => (
         <AlbumOrderCard key={o.id} order={o} newbornOptions={newbornQ.data ?? []} onChanged={refresh} />
@@ -628,14 +634,19 @@ function ExamplesTab() {
   };
 
   return (
-    <div className="space-y-3">
-      <p className="text-xs text-muted-foreground">
-        אלבומים לדוגמה לעיון בזמן בניית עיצובים. הקישורים נפתחים רק בחשבון הדרייב שלך — שום הגדרת שיתוף לא שונתה.
-      </p>
+    <div className="space-y-4">
+      <AdminCard
+        icon={FolderOpen}
+        title="אלבומים לדוגמה"
+        description="אלבומים לדוגמה לעיון בזמן בניית עיצובים. הקישורים נפתחים רק בחשבון הדרייב שלך — שום הגדרת שיתוף לא שונתה."
+      >
       {q.isLoading && <Loader2 className="h-4 w-4 animate-spin text-primary" />}
-      <div className="grid sm:grid-cols-2 gap-2">
+      {!q.isLoading && (q.data ?? []).length === 0 && (
+        <EmptyState icon={FolderOpen} title="עדיין אין דוגמאות" text="הוסיפי למטה שם וקישור לאלבום לדוגמה." />
+      )}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         {(q.data ?? []).map((ex) => (
-          <div key={ex.id} className="rounded-xl border border-primary/10 bg-card p-3 flex items-start justify-between gap-2">
+          <div key={ex.id} className="rounded-2xl border border-primary/10 bg-cream/30 p-3 flex items-start justify-between gap-2">
             <div className="min-w-0">
               <a
                 href={ex.url}
@@ -655,7 +666,9 @@ function ExamplesTab() {
           </div>
         ))}
       </div>
-      <div className="rounded-2xl border border-primary/10 bg-card p-3 grid sm:grid-cols-[1fr_1.4fr_auto_auto] gap-2">
+      </AdminCard>
+      <AdminCard icon={Plus} title="הוספת דוגמה">
+      <div className="grid grid-cols-1 sm:grid-cols-[1fr_1.4fr_auto_auto] gap-2">
         <Input placeholder="שם הדוגמה" value={title} onChange={(e) => setTitle(e.target.value)} />
         <Input placeholder="קישור (דרייב / אחר)" dir="ltr" value={url} onChange={(e) => setUrl(e.target.value)} />
         <select
@@ -671,6 +684,7 @@ function ExamplesTab() {
           <Plus className="h-4 w-4" /> הוספה
         </Button>
       </div>
+      </AdminCard>
     </div>
   );
 }
@@ -703,11 +717,14 @@ function TemplatesTab({ shapes }: { shapes: AlbumShapeRow[] }) {
   return (
     <div className="space-y-4">
       {templatesQ.isLoading && <Loader2 className="h-4 w-4 animate-spin text-primary" />}
-      <div className="grid sm:grid-cols-2 gap-3">
+      {!templatesQ.isLoading && (templatesQ.data ?? []).length === 0 && (
+        <EmptyState icon={Palette} title="עדיין אין עיצובים" text="הוסיפי עיצוב ראשון בטופס למטה." />
+      )}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {(templatesQ.data ?? []).map((t) => {
           const shapeName = shapes.find((s) => s.id === t.shape_id)?.name_he ?? "";
           return (
-            <div key={t.id} className="rounded-2xl border border-primary/10 bg-card overflow-hidden">
+            <div key={t.id} className="rounded-3xl border border-primary/10 bg-card shadow-sm overflow-hidden">
               {t.thumbnail_url && <img src={t.thumbnail_url} alt={t.name} className="w-full h-28 object-cover" />}
               <div className="p-3 space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
@@ -764,51 +781,48 @@ function AdminAlbumsPage() {
 
   return (
     <div dir="rtl" className="space-y-6">
-      <div>
-        <h2 className="font-display text-2xl text-primary flex items-center gap-2">
-          <BookHeart className="h-5 w-5" /> אלבומים מותאמים אישית
-        </h2>
-        <p className="text-sm text-muted-foreground mt-1">
-          לקוחה בוחרת צורה, מידה, מספר עמודים ועיצוב מוכן, מעלה תמונות ושולחת — ההזמנה מגיעה לכאן.
-        </p>
-        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-          <span className="rounded-full bg-amber-100 text-amber-800 px-2.5 py-1">
-            העמוד ללקוחות עדיין מוסתר (אין קישור באתר, לא בגוגל)
-          </span>
-          <a href="/album-builder" target="_blank" rel="noreferrer" className="text-primary hover:underline inline-flex items-center gap-1">
-            פתיחת העמוד ללקוחות <ExternalLink className="h-3 w-3" />
-          </a>
-          <button
-            className="text-muted-foreground hover:text-primary inline-flex items-center gap-1"
-            onClick={() => {
-              void navigator.clipboard?.writeText(CUSTOMER_URL);
-              toast.success("הקישור הועתק");
-            }}
-          >
-            <Copy className="h-3 w-3" /> העתקת קישור
-          </button>
-        </div>
+      <AdminPageHeader
+        icon={BookHeart}
+        title="אלבומים מותאמים אישית"
+        description="לקוחה בוחרת צורה, מידה, מספר עמודים ועיצוב מוכן, מעלה תמונות ושולחת — ההזמנה מגיעה לכאן."
+        actions={
+          <>
+            <a
+              href="/album-builder"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-primary/15 bg-card px-4 py-2 text-sm text-primary hover:bg-cream"
+            >
+              פתיחת העמוד ללקוחות <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+            <button
+              className="inline-flex items-center gap-1.5 rounded-full border border-primary/15 bg-card px-4 py-2 text-sm text-muted-foreground hover:bg-cream hover:text-primary"
+              onClick={() => {
+                void navigator.clipboard?.writeText(CUSTOMER_URL);
+                toast.success("הקישור הועתק");
+              }}
+            >
+              <Copy className="h-3.5 w-3.5" /> העתקת קישור
+            </button>
+          </>
+        }
+      />
+      <div className="-mt-3">
+        <span className="inline-block rounded-full bg-amber-100 px-3 py-1 text-xs text-amber-800">
+          העמוד ללקוחות עדיין מוסתר (אין קישור באתר, לא בגוגל)
+        </span>
       </div>
 
-      <div className="flex flex-wrap gap-2 border-b border-primary/10 pb-2">
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            onClick={() => setTab(t.key)}
-            className={`text-sm rounded-full px-3.5 py-1.5 ${tab === t.key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <AdminChips items={TABS.map((t) => ({ key: t.key, label: t.label }))} value={tab} onChange={setTab} />
 
       {shapesQ.error && <p className="text-sm text-destructive">{heError(shapesQ.error)}</p>}
       {tab === "orders" && <OrdersTab />}
       {tab === "templates" && <TemplatesTab shapes={shapes} />}
       {tab === "sizes" && (
-        <div className="space-y-2">
-          <p className="text-xs text-muted-foreground">
-            המחירים כאן הם מחירי התחלה מהגרסה הישנה — יש לעבור ולאשר. מחיר = מחיר בסיס (כולל מספר העמודים המינימלי) + מחיר לכל עמוד נוסף.
+        <div className="space-y-3">
+          <p className="flex items-start gap-2 rounded-2xl bg-cream/60 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
+            <Ruler className="mt-0.5 h-4 w-4 shrink-0 text-forest" />
+            <span>המחירים כאן הם מחירי התחלה מהגרסה הישנה — יש לעבור ולאשר. מחיר = מחיר בסיס (כולל מספר העמודים המינימלי) + מחיר לכל עמוד נוסף.</span>
           </p>
           <SizesEditor shapes={shapes} />
         </div>

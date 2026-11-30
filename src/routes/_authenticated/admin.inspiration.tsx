@@ -2,13 +2,14 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Camera, Loader2, Search, Trash2, Upload } from "lucide-react";
+import { Camera, ImageIcon, Images, Loader2, Search, Trash2, Upload } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { compressImage } from "@/lib/image-compress";
 import { fetchItemInspiration } from "@/lib/item-inspiration";
 import { inspirationFor } from "@/lib/inspiration";
 import catalog from "@/data/studio-catalog.json";
 import michalPhotos from "@/data/michal-photos.json";
+import { AdminPageHeader, AdminCard, EmptyState } from "@/components/admin/AdminUI";
 
 export const Route = createFileRoute("/_authenticated/admin/inspiration")({
   component: AdminInspirationPage,
@@ -116,35 +117,32 @@ function AdminInspirationPage() {
 
   return (
     <div dir="rtl" className="space-y-6">
-      <div>
-        <h2 className="font-display text-2xl text-primary flex items-center gap-2">
-          <Camera className="h-5 w-5" /> תמונות השראה לפי מק״ט
-        </h2>
-        <p className="text-sm text-muted-foreground mt-1">
-          כל תמונה שתשייכי למק״ט תופיע בדף השכרת האביזרים מתחת לאביזר — ובמעבר עכבר או לחיצה על התמונה
-          הראשית רואים את התמונה שצולמה עם האביזר.
-        </p>
-      </div>
+      <AdminPageHeader
+        icon={Camera}
+        title="תמונות השראה לפי מק״ט"
+        description="כל תמונה שתשייכי למק״ט תופיע בדף השכרת האביזרים מתחת לאביזר — ובמעבר עכבר או לחיצה על התמונה הראשית רואים את התמונה שצולמה עם האביזר."
+      />
 
       <div className="grid lg:grid-cols-[280px_1fr] gap-6">
         {/* item picker */}
-        <aside className="rounded-3xl border border-primary/10 bg-card p-4">
+        <aside className="h-fit rounded-3xl border border-primary/10 bg-card p-4 shadow-sm lg:sticky lg:top-4">
+          <p className="mb-2 px-1 text-[11px] font-medium tracking-wide text-forest/80">בחירת מק״ט</p>
           <div className="relative mb-3">
             <Search className="h-4 w-4 absolute top-3 right-3 text-muted-foreground" />
             <input
               value={itemSearch}
               onChange={(e) => setItemSearch(e.target.value)}
               placeholder="חיפוש מק״ט או שם"
-              className="w-full h-10 rounded-full border border-primary/15 bg-background pr-9 pl-3 text-sm"
+              className="w-full h-10 rounded-full border border-primary/15 bg-background pr-9 pl-3 text-base sm:text-sm"
             />
           </div>
-          <div className="max-h-[60vh] overflow-y-auto space-y-1">
+          <div className="max-h-[50vh] overflow-y-auto space-y-1 lg:max-h-[60vh]">
             {filteredItems.map((it) => (
               <button
                 key={it.sku}
                 onClick={() => setSku(it.sku)}
                 className={
-                  "w-full text-right rounded-xl px-3 py-2 text-sm flex items-center justify-between gap-2 " +
+                  "w-full min-w-0 text-right rounded-xl px-3 py-2 text-sm flex items-center justify-between gap-2 transition-colors " +
                   (sku === it.sku ? "bg-primary text-primary-foreground" : "hover:bg-muted")
                 }
               >
@@ -163,13 +161,13 @@ function AdminInspirationPage() {
 
         <div className="space-y-6">
           {/* current */}
-          <section className="rounded-3xl border border-primary/10 bg-card p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <div className="flex items-center gap-3">
+          <AdminCard>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3">
                 {selectedItem?.img && (
-                  <img src={selectedItem.img} alt="" className="h-14 w-14 rounded-xl object-cover" />
+                  <img src={selectedItem.img} alt="" className="h-14 w-14 shrink-0 rounded-2xl object-cover" />
                 )}
-                <div>
+                <div className="min-w-0">
                   <div className="font-display text-lg text-primary">מק״ט {sku}</div>
                   <div className="text-xs text-muted-foreground">{selectedItem?.name}</div>
                 </div>
@@ -208,7 +206,7 @@ function AdminInspirationPage() {
                   <img src={r.url} alt="" className="h-24 w-full object-cover" />
                   <button
                     onClick={() => remove(r.id, r.storage_path)}
-                    className="absolute top-1 left-1 h-7 w-7 rounded-full bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition"
+                    className="absolute top-1 left-1 h-7 w-7 rounded-full bg-black/60 text-white flex items-center justify-center sm:opacity-0 sm:group-hover:opacity-100 transition"
                     aria-label="מחיקה"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -216,45 +214,43 @@ function AdminInspirationPage() {
                 </div>
               ))}
               {localImages.length === 0 && forSku.length === 0 && (
-                <div className="col-span-full text-sm text-muted-foreground py-6 text-center">
-                  אין עדיין תמונות השראה למק״ט הזה.
+                <div className="col-span-full">
+                  <EmptyState icon={ImageIcon} title="אין עדיין תמונות השראה למק״ט הזה." text="אפשר להעלות תמונות, או לבחור מהתמונות מהאתר למטה." />
                 </div>
               )}
             </div>
-          </section>
+          </AdminCard>
 
           {/* pool from michalsiboni.co.il */}
-          <section className="rounded-3xl border border-primary/10 bg-card p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-              <div>
-                <h3 className="font-display text-lg text-primary">תמונות מהאתר michalsiboni.co.il</h3>
-                <p className="text-xs text-muted-foreground">
-                  {POOL.length} תמונות נטענו אוטומטית מהאתר. לחיצה על תמונה משייכת אותה למק״ט שנבחר.
-                </p>
-              </div>
+          <AdminCard
+            icon={Images}
+            title="תמונות מהאתר michalsiboni.co.il"
+            description={`${POOL.length} תמונות נטענו אוטומטית מהאתר. לחיצה על תמונה משייכת אותה למק״ט שנבחר.`}
+            actions={
               <div className="relative">
                 <Search className="h-4 w-4 absolute top-3 right-3 text-muted-foreground" />
                 <input
                   value={poolSearch}
                   onChange={(e) => setPoolSearch(e.target.value)}
                   placeholder="חיפוש בשם הקובץ"
-                  className="h-10 w-56 rounded-full border border-primary/15 bg-background pr-9 pl-3 text-sm"
+                  className="h-10 w-full min-w-0 rounded-full border border-primary/15 bg-background pr-9 pl-3 text-base sm:w-56 sm:text-sm"
                 />
               </div>
-            </div>
+            }
+          >
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 max-h-[55vh] overflow-y-auto">
               {filteredPool.map((p) => (
                 <button
                   key={p.url}
                   onClick={() => addUrl(p.url, p.title, "michalsiboni")}
-                  className="relative rounded-lg overflow-hidden border border-primary/10 hover:border-primary transition"
+                  className="relative rounded-xl overflow-hidden border border-primary/10 hover:border-primary transition"
                   title={p.title}
                 >
                   <img src={p.url} alt={p.title} loading="lazy" className="h-24 w-full object-cover" />
                 </button>
               ))}
             </div>
-          </section>
+          </AdminCard>
         </div>
       </div>
     </div>

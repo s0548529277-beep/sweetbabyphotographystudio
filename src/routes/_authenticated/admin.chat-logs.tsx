@@ -6,6 +6,7 @@ import { listChatLogs, listVoiceCallLogs } from "@/lib/admin-chat-logs.functions
 import { listClientEmails } from "@/lib/admin-clients.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { MessageCircle, Phone, ChevronDown, ChevronUp } from "lucide-react";
+import { AdminPageHeader, StatTile, EmptyState, AdminChips } from "@/components/admin/AdminUI";
 
 export const Route = createFileRoute("/_authenticated/admin/chat-logs")({
   component: ChatLogsAdmin,
@@ -54,66 +55,58 @@ function ChatLogsAdmin() {
 
   return (
     <div className="space-y-6 max-w-3xl">
-      <div>
-        <h2 className="font-display text-xl text-primary mb-1 flex items-center gap-2">
-          {tab === "chat" ? <MessageCircle className="h-5 w-5" /> : <Phone className="h-5 w-5" />}
-          {tab === "chat" ? "שיחות צ'אט לקוחות" : "שיחות טלפון עם הבוט"}
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          {tab === "chat"
+      <AdminPageHeader
+        icon={tab === "chat" ? MessageCircle : Phone}
+        eyebrow="הבוטים"
+        title={tab === "chat" ? "שיחות צ'אט לקוחות" : "שיחות טלפון עם הבוט"}
+        description={
+          tab === "chat"
             ? "כל שיחה שנוהלה עם הצ'אט של הלקוחות (הבועה בפינת האתר) — כולל כאלה שלא הסתיימו בהזמנה. מתעדכן אוטומטית."
-            : "כל שיחה שנוהלה עם בוט הטלפון (הקו הרגיל וקו ימות המשיח) — כולל כאלה שלא הסתיימו בהזמנה. מתעדכן אוטומטית."}
-        </p>
+            : "כל שיחה שנוהלה עם בוט הטלפון (הקו הרגיל וקו ימות המשיח) — כולל כאלה שלא הסתיימו בהזמנה. מתעדכן אוטומטית."
+        }
+      />
+
+      <div className="grid grid-cols-2 gap-3">
+        <StatTile label="שיחות צ'אט באתר" value={chatRows.length} icon={MessageCircle} />
+        <StatTile label="שיחות טלפון" value={callRows.length} icon={Phone} />
       </div>
 
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={() => setTab("chat")}
-          className={`px-3 py-1.5 rounded-full text-sm font-medium transition ${
-            tab === "chat" ? "bg-primary text-primary-foreground" : "bg-cream/60 text-muted-foreground hover:bg-cream"
-          }`}
-        >
-          צ'אט אתר ({chatRows.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab("calls")}
-          className={`px-3 py-1.5 rounded-full text-sm font-medium transition ${
-            tab === "calls" ? "bg-primary text-primary-foreground" : "bg-cream/60 text-muted-foreground hover:bg-cream"
-          }`}
-        >
-          שיחות טלפון ({callRows.length})
-        </button>
-      </div>
+      <AdminChips
+        value={tab}
+        onChange={setTab}
+        items={[
+          { key: "chat", label: "צ'אט אתר", count: chatRows.length },
+          { key: "calls", label: "שיחות טלפון", count: callRows.length },
+        ]}
+      />
 
       {tab === "chat" ? (
-        <div className="space-y-2">
+        <div className="space-y-3">
           {chatRows.map((r) => {
             const isOpen = openId === r.id;
             const who = whoLabel(r.user_id);
             const lastMsg = r.messages?.[r.messages.length - 1];
             return (
-              <div key={r.id} className="bg-card rounded-xl border border-primary/5 overflow-hidden">
+              <div key={r.id} className="bg-card rounded-3xl border border-primary/10 shadow-sm overflow-hidden">
                 <button
                   type="button"
                   onClick={() => setOpenId(isOpen ? null : r.id)}
-                  className="w-full flex items-center justify-between gap-3 p-4 text-right hover:bg-cream/30 transition"
+                  className="w-full flex flex-wrap items-center justify-between gap-x-3 gap-y-2 p-4 text-right hover:bg-cream/30 transition"
                 >
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1 basis-40">
                     <p className="text-sm font-medium truncate">
                       {who}
                     </p>
                     <p className="text-xs text-muted-foreground mt-0.5 truncate">{lastMsg?.content ?? ""}</p>
                   </div>
-                  <div className="flex items-center gap-3 shrink-0">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 shrink-0">
                     <span className="text-xs text-muted-foreground">{r.messages?.length ?? 0} הודעות</span>
                     <span className="text-xs text-muted-foreground">{new Date(r.updated_at).toLocaleString("he-IL")}</span>
                     {isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                   </div>
                 </button>
                 {isOpen && (
-                  <div className="border-t border-primary/5 p-4 space-y-2 max-h-96 overflow-y-auto bg-cream/20">
+                  <div className="border-t border-primary/10 p-4 space-y-2 max-h-96 overflow-y-auto bg-cream/20">
                     {(r.messages ?? []).map((m, i) => (
                       <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
                         <div
@@ -130,35 +123,35 @@ function ChatLogsAdmin() {
               </div>
             );
           })}
-          {chatRows.length === 0 && <p className="text-sm text-muted-foreground text-center py-10">עדיין אין שיחות צ'אט מתועדות.</p>}
+          {chatRows.length === 0 && <EmptyState icon={MessageCircle} title="עדיין אין שיחות צ'אט מתועדות." text="שיחות הלקוחות עם הבועה באתר יופיעו כאן." />}
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-3">
           {callRows.map((r) => {
             const isOpen = openId === r.call_sid;
             const line = r.call_sid.startsWith("yemot:") ? "קו ימות המשיח" : "קו טלפון רגיל";
             const lastMsg = r.messages?.[r.messages.length - 1];
             return (
-              <div key={r.call_sid} className="bg-card rounded-xl border border-primary/5 overflow-hidden">
+              <div key={r.call_sid} className="bg-card rounded-3xl border border-primary/10 shadow-sm overflow-hidden">
                 <button
                   type="button"
                   onClick={() => setOpenId(isOpen ? null : r.call_sid)}
-                  className="w-full flex items-center justify-between gap-3 p-4 text-right hover:bg-cream/30 transition"
+                  className="w-full flex flex-wrap items-center justify-between gap-x-3 gap-y-2 p-4 text-right hover:bg-cream/30 transition"
                 >
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1 basis-40">
                     <p className="text-sm font-medium truncate" dir="ltr">
                       {r.from_number || "מספר לא ידוע"} <span className="text-muted-foreground text-xs">· {line}</span>
                     </p>
                     <p className="text-xs text-muted-foreground mt-0.5 truncate">{lastMsg?.content ?? ""}</p>
                   </div>
-                  <div className="flex items-center gap-3 shrink-0">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 shrink-0">
                     <span className="text-xs text-muted-foreground">{r.messages?.length ?? 0} הודעות</span>
                     <span className="text-xs text-muted-foreground">{new Date(r.updated_at).toLocaleString("he-IL")}</span>
                     {isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                   </div>
                 </button>
                 {isOpen && (
-                  <div className="border-t border-primary/5 p-4 space-y-2 max-h-96 overflow-y-auto bg-cream/20">
+                  <div className="border-t border-primary/10 p-4 space-y-2 max-h-96 overflow-y-auto bg-cream/20">
                     {(r.messages ?? []).map((m, i) => (
                       <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
                         <div
@@ -175,7 +168,7 @@ function ChatLogsAdmin() {
               </div>
             );
           })}
-          {callRows.length === 0 && <p className="text-sm text-muted-foreground text-center py-10">עדיין אין שיחות טלפון מתועדות.</p>}
+          {callRows.length === 0 && <EmptyState icon={Phone} title="עדיין אין שיחות טלפון מתועדות." text="שיחות עם בוט הטלפון יופיעו כאן." />}
         </div>
       )}
     </div>

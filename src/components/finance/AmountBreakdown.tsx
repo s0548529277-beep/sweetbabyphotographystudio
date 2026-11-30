@@ -37,26 +37,28 @@ export function AmountBreakdown({
   const setAll = (value: boolean) => setOpenGroups(Object.fromEntries(groups.map((g) => [g.key, value])));
 
   const pill = (active: boolean) =>
-    `rounded-full px-4 py-1.5 text-sm transition-colors ${active ? "bg-primary text-primary-foreground" : "bg-card border border-primary/10 hover:bg-cream"}`;
+    `shrink-0 rounded-full border px-4 py-1.5 text-sm transition-colors ${active ? "border-primary bg-primary text-primary-foreground shadow-sm" : "border-primary/10 bg-card text-foreground hover:bg-cream"}`;
 
   return (
-    <div className="bg-card rounded-2xl border border-primary/5 p-5">
+    <div className="rounded-3xl border border-primary/10 bg-card p-5 shadow-sm">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center gap-3 text-right"
+        className="flex w-full items-center gap-3 text-right"
         aria-expanded={open}
       >
-        <ListTree className="h-5 w-5 text-primary" />
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
+          <ListTree className="h-5 w-5" />
+        </span>
         <span className="flex-1">
-          <span className="font-display text-lg block">פירוט הסכום — מי ומה</span>
+          <span className="block font-display text-lg text-primary">פירוט הסכום — מי ומה</span>
           <span className="text-xs text-muted-foreground">מה מרכיב את הסכום הכולל לתקופה שבחרת ({period})</span>
         </span>
-        <ChevronDown className={`h-5 w-5 transition-transform ${open ? "rotate-180" : ""}`} />
+        <ChevronDown className={`h-5 w-5 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
 
       {open && (
-        <div className="mt-5 space-y-4">
+        <div className="mt-5 space-y-4 border-t border-primary/10 pt-5">
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" className={pill(kind === "income")} onClick={() => setKind("income")}>
               הכנסות
@@ -73,7 +75,7 @@ export function AmountBreakdown({
             </button>
           </div>
 
-          <div className="flex items-center justify-between rounded-xl bg-cream/60 px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-cream/60 px-4 py-3">
             <div className="text-sm text-muted-foreground">
               {kind === "income" ? "סה״כ הכנסות" : "סה״כ הוצאות"} · {count} תנועות
             </div>
@@ -81,7 +83,7 @@ export function AmountBreakdown({
           </div>
 
           {groups.length === 0 ? (
-            <p className="text-sm text-muted-foreground py-2">אין תנועות בתקופה ובסינון שנבחרו.</p>
+            <p className="rounded-2xl border border-dashed border-primary/20 bg-card/60 px-4 py-6 text-center text-sm text-muted-foreground">אין תנועות בתקופה ובסינון שנבחרו.</p>
           ) : (
             <>
               <div className="flex justify-end">
@@ -118,7 +120,7 @@ export function AmountBreakdown({
                         </span>
                       </button>
                       {isOpen && (
-                        <div className="mb-2 mr-7 rounded-xl bg-cream/40 divide-y divide-primary/5">
+                        <div className="mb-2 mr-7 divide-y divide-primary/5 rounded-2xl bg-cream/40">
                           {g.rows.map((r) => (
                             <div key={r.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
                               <div className="min-w-0">

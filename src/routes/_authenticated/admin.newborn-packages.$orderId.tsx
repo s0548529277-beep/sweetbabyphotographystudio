@@ -7,7 +7,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { compressImage } from "@/lib/image-compress";
 import { applyWatermark } from "@/lib/watermark";
 import { toast } from "sonner";
-import { ArrowRight, Check, Copy, Droplet, Eye, Images, ImagePlus, Loader2, Mail, MessageCircle, MessageSquareText, RotateCcw, Send, Trash2 } from "lucide-react";
+import { ArrowRight, Baby, Check, Copy, Droplet, Eye, Images, ImagePlus, ListChecks, Loader2, Mail, MessageCircle, MessageSquareText, RotateCcw, Send, Trash2 } from "lucide-react";
+import { AdminPageHeader, AdminCard } from "@/components/admin/AdminUI";
 import { NEWBORN_ZIP_DOWNLOAD_LIMIT, formatDateIL } from "@/lib/client-management";
 import {
   listNewbornOrders,
@@ -146,13 +147,13 @@ function UploadSection({
   };
 
   return (
-    <div className="bg-card rounded-2xl border border-primary/10 p-5 space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <div>
+    <div className="bg-card rounded-3xl border border-primary/10 p-5 shadow-sm space-y-3">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
           <h3 className="font-display text-lg text-primary">{title}</h3>
           <p className="text-xs text-muted-foreground">{hint}</p>
         </div>
-        {images.length > 0 && <span className="text-xs text-muted-foreground shrink-0">תמונות ({images.length})</span>}
+        {images.length > 0 && <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs text-primary">תמונות ({images.length})</span>}
       </div>
 
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 bg-primary/5 rounded-xl px-3 py-2.5">
@@ -277,7 +278,7 @@ function PhotoSettingsCard({ order, onSaved }: { order: any; onSaved: () => void
   };
 
   return (
-    <div className="bg-card rounded-2xl border border-primary/10 p-5 space-y-3">
+    <div className="bg-card rounded-3xl border border-primary/10 p-5 shadow-sm space-y-3">
       <h3 className="font-display text-lg text-primary">הגדרות בחירת תמונות</h3>
       <div className="grid sm:grid-cols-2 gap-3">
         <div>
@@ -352,7 +353,7 @@ function AlbumDetailsCard({ order, onSaved }: { order: any; onSaved: () => void 
   const hasAnyDetails = !!order.album_details_submitted_at;
 
   return (
-    <div className="bg-card rounded-2xl border border-primary/10 p-5 space-y-3">
+    <div className="bg-card rounded-3xl border border-primary/10 p-5 shadow-sm space-y-3">
       <div className="flex items-center justify-between gap-2">
         <h3 className="font-display text-lg text-primary">פרטים לעיצוב האלבום</h3>
         {!editing && (
@@ -433,10 +434,10 @@ function AlbumDetailsCard({ order, onSaved }: { order: any; onSaved: () => void 
 /** Numbered section heading — groups the page into a clear "what stage, what to do" narrative instead of one long undifferentiated stack of cards, per explicit request for a more understandable layout. */
 function SectionHeader({ step, title, hint }: { step: number; title: string; hint?: string }) {
   return (
-    <div className="flex items-start gap-3 pt-2">
-      <span className="h-7 w-7 shrink-0 rounded-full bg-primary text-primary-foreground text-sm font-semibold flex items-center justify-center">{step}</span>
-      <div>
-        <h2 className="font-display text-lg text-primary leading-tight">{title}</h2>
+    <div className="flex items-start gap-3 pt-3">
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-2xl bg-primary font-display text-base text-primary-foreground">{step}</span>
+      <div className="min-w-0">
+        <h2 className="font-display text-xl text-primary leading-tight">{title}</h2>
         {hint && <p className="text-xs text-muted-foreground mt-0.5">{hint}</p>}
       </div>
     </div>
@@ -551,7 +552,7 @@ function ShareLinkCard({
   };
 
   return (
-    <div className="bg-card rounded-2xl border border-primary/15 p-5 space-y-3 shadow-sm">
+    <div className="bg-card rounded-3xl border border-primary/15 p-5 space-y-3 shadow-sm">
       <div className="flex items-center gap-2">
         <Images className="h-4 w-4 text-primary shrink-0" />
         <h3 className="font-display text-lg text-primary">שליחת הגלריה ללקוחה</h3>
@@ -691,23 +692,30 @@ function NewbornOrderGallery() {
   const pkg = findNewbornPackage(order.package_id);
 
   return (
-    <div dir="rtl" className="space-y-6 max-w-4xl">
-      <div className="flex items-center gap-3">
-        <Link to="/admin/newborn-packages" search={{ kind: "newborn" }} className="h-9 w-9 rounded-full hover:bg-primary/10 flex items-center justify-center text-primary">
-          <ArrowRight className="h-4 w-4" />
-        </Link>
-        <div>
-          <h2 className="font-display text-2xl text-primary flex items-center gap-3 flex-wrap">{order.contact_name} <TzintukButton phone={order.contact_phone} name={order.contact_name} /></h2>
-          <p className="text-sm text-muted-foreground">
+    <div dir="rtl" className="space-y-5 max-w-4xl">
+      <AdminPageHeader
+        eyebrow="תיק לקוחה · ניו-בורן"
+        icon={Baby}
+        title={
+          <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+            {order.contact_name} <TzintukButton phone={order.contact_phone} name={order.contact_name} />
+          </span>
+        }
+        description={
+          <>
             {pkg?.name ?? order.package_id} · ₪{order.total_price}
-          </p>
-        </div>
-      </div>
+          </>
+        }
+        actions={
+          <Link to="/admin/newborn-packages" search={{ kind: "newborn" }} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-primary/15 bg-card px-4 text-sm text-primary hover:bg-cream">
+            <ArrowRight className="h-4 w-4" /> חזרה ללקוחות
+          </Link>
+        }
+      />
 
-      <div className="bg-card rounded-2xl border border-primary/10 p-5">
-        <p className="text-xs font-semibold text-[#5a3a33] mb-3">התקדמות הלקוחה</p>
+      <AdminCard title="התקדמות הלקוחה" icon={ListChecks}>
         <StepTracker theme="pink" steps={CLIENT_STEPS} current={order.client_step ?? 1} onStepClick={onClientStepClick} />
-      </div>
+      </AdminCard>
 
       <SectionHeader step={1} title="תמונות לבחירה ללקוחה" hint="מעלים כאן, שולחים לה את הקישור, והיא בוחרת מועדפות." />
       <ShareLinkCard

@@ -93,10 +93,10 @@ export function MaaserCard({ txns, from, to }: { txns: MaaserTxn[]; from: string
   };
 
   return (
-    <div className="bg-card rounded-2xl border border-primary/5 p-5 space-y-4" dir="rtl">
+    <div className="space-y-4 rounded-3xl border border-primary/10 bg-card p-5 shadow-sm" dir="rtl">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
-          <h3 className="font-display text-lg">חישוב מעשר ({Math.round(MAASER_RATE * 100)}% לצדקה)</h3>
+          <h3 className="font-display text-lg text-primary">חישוב מעשר ({Math.round(MAASER_RATE * 100)}% לצדקה)</h3>
           <p className="text-xs text-muted-foreground mt-1">
             כסף שנכנס דרך הבנק (אישי ועסקי) פחות הוצאות העסק (אשראי וכלליות), בטווח התאריכים שמוצג למעלה. מסמנים ✓ על כל
             שורה שנכלל בחישוב, והבחירה נשמרת גם לחודשים הבאים.
@@ -107,30 +107,30 @@ export function MaaserCard({ txns, from, to }: { txns: MaaserTxn[]; from: string
         </Button>
       </div>
 
-      <div className="grid sm:grid-cols-4 gap-3">
-        <div className="rounded-xl border border-primary/10 p-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="rounded-2xl border border-primary/10 bg-card p-4 shadow-sm">
           <div className="text-xs text-muted-foreground mb-1">כסף שנכנס לבנק</div>
           <div className="font-display text-2xl">{ils2(result.income)}</div>
           <div className="text-xs text-muted-foreground mt-1">
             עסק {ils(result.incomeBusiness)} · אישי {ils(result.incomePersonal)}
           </div>
         </div>
-        <div className="rounded-xl border border-primary/10 p-4">
+        <div className="rounded-2xl border border-primary/10 bg-card p-4 shadow-sm">
           <div className="text-xs text-muted-foreground mb-1">הוצאות עסק (אשראי וכלליות)</div>
           <div className="font-display text-2xl">{ils2(result.expenses)}</div>
         </div>
-        <div className="rounded-xl border border-primary/10 p-4">
+        <div className="rounded-2xl border border-primary/10 bg-card p-4 shadow-sm">
           <div className="text-xs text-muted-foreground mb-1">נטו</div>
           <div className="font-display text-2xl">{ils2(result.net)}</div>
         </div>
-        <div className="rounded-xl border border-primary/40 ring-1 ring-primary/20 p-4">
+        <div className="rounded-2xl border border-primary/40 bg-card p-4 shadow-sm ring-1 ring-primary/20">
           <div className="text-xs text-muted-foreground mb-1">מעשר ({Math.round(MAASER_RATE * 100)}%)</div>
           <div className="font-display text-2xl">{ils2(result.maaser)}</div>
         </div>
       </div>
 
       {result.net <= 0 && (
-        <p className="text-xs rounded-md bg-primary/5 px-3 py-2">
+        <p className="rounded-xl bg-primary/5 px-3 py-2 text-xs">
           בטווח הזה ההוצאות המסומנות גבוהות מההכנסות (או שוות להן), ולכן אין מעשר לחישוב.
         </p>
       )}
@@ -139,7 +139,7 @@ export function MaaserCard({ txns, from, to }: { txns: MaaserTxn[]; from: string
         const lines = result.lines.filter((l) => l.t.kind === kind).sort((a, b) => b.t.date.localeCompare(a.t.date));
         const ids = lines.map((l) => l.t.id);
         return (
-          <div key={kind} className="border border-primary/10 rounded-xl overflow-hidden">
+          <div key={kind} className="overflow-hidden rounded-2xl border border-primary/10">
             <div className="flex items-center justify-between gap-2 bg-cream/60 px-3 py-2 text-sm flex-wrap">
               <span className="font-medium">
                 {kind === "income" ? "הכנסות שנכנסו לבנק" : "הוצאות"} —{" "}

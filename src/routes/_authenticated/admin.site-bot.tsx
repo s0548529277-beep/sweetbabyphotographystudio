@@ -18,7 +18,8 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { Sparkles, ExternalLink, Check, X, Bot, Send, Plus, Eye, Undo2 } from "lucide-react";
+import { Sparkles, ExternalLink, Check, X, Bot, Send, Plus, Eye, Undo2, History } from "lucide-react";
+import { AdminPageHeader, AdminCard, EmptyState } from "@/components/admin/AdminUI";
 
 /** Renders GitHub's unified diff text with +/- lines colored, like a normal code review view. */
 function DiffView({ patch }: { patch: string }) {
@@ -204,27 +205,27 @@ function SiteBotAdmin() {
 
   return (
     <div className="space-y-6 max-w-3xl">
-      <div className="bg-card rounded-2xl border border-primary/5 p-5">
-        <h2 className="font-display text-xl text-primary mb-1 flex items-center gap-2">
-          <Bot className="h-5 w-5" /> בוט עריכת אתר
-        </h2>
-        <p className="text-sm text-muted-foreground mb-4">
-          שיחה עם הבוט על קובץ אחד. כל טיוטה היא Pull Request בגיטהאב — אפשר להמשיך לתת הנחיות המשך ("עוד קצת יותר גדול") שמשכללות
-          את אותה טיוטה, ושום דבר לא עולה לאתר החי לפני שתאשרי במפורש.
-        </p>
+      <AdminPageHeader
+        icon={Bot}
+        eyebrow="הבוטים"
+        title="בוט עריכת אתר"
+        description={'שיחה עם הבוט על קובץ אחד. כל טיוטה היא Pull Request בגיטהאב — אפשר להמשיך לתת הנחיות המשך ("עוד קצת יותר גדול") שמשכללות את אותה טיוטה, ושום דבר לא עולה לאתר החי לפני שתאשרי במפורש.'}
+      />
+
+      <AdminCard title="שיחה עם הבוט" icon={Sparkles}>
 
         {!activeOpen && (
           <div className="space-y-3">
             <div>
               <Label className="text-xs text-muted-foreground">איפה לשנות</Label>
-              <div className="flex flex-wrap gap-2 mt-1">
+              <div className="flex flex-wrap gap-2 mt-2">
                 {COMMON_TARGETS.map((t) => (
                   <button
                     key={t.label}
                     type="button"
                     onClick={() => setTargetChoice(t.path)}
                     className={`text-xs px-3 py-1.5 rounded-full border transition ${
-                      targetChoice === t.path ? "bg-primary text-primary-foreground border-primary" : "border-border text-muted-foreground hover:border-primary/40"
+                      targetChoice === t.path ? "bg-primary text-primary-foreground border-primary shadow-sm" : "border-primary/10 bg-card text-muted-foreground hover:bg-cream"
                     }`}
                   >
                     {t.label}
@@ -245,8 +246,8 @@ function SiteBotAdmin() {
         )}
 
         {activeOpen && (
-          <div className="flex items-center justify-between mb-3 text-xs">
-            <span className="text-muted-foreground" dir="ltr">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs">
+            <span className="rounded-full bg-cream/60 px-3 py-1 text-muted-foreground" dir="ltr">
               {active.target_path}
             </span>
             <button type="button" className="flex items-center gap-1 text-primary hover:underline" onClick={() => setActiveId(null)}>
@@ -256,7 +257,7 @@ function SiteBotAdmin() {
         )}
 
         {activeOpen && (
-          <div className="bg-cream/40 rounded-xl border border-primary/5 mb-3">
+          <div className="bg-cream/40 rounded-2xl border border-primary/10 mb-3">
             <div ref={scrollRef} className="max-h-80 overflow-y-auto p-3 space-y-2">
               {((active.messages ?? []) as Msg[]).map((m, i) => (
                 <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
@@ -277,13 +278,13 @@ function SiteBotAdmin() {
                 </div>
               )}
             </div>
-            <div className="flex items-center gap-2 mt-3 px-3 pb-3">
+            <div className="flex flex-wrap items-center gap-2 mt-3 px-3 pb-3">
               {active.pr_url && (
                 <a href={active.pr_url} target="_blank" rel="noreferrer" className="text-xs text-primary underline flex items-center gap-1">
                   צפייה ב-PR <ExternalLink className="h-3 w-3" />
                 </a>
               )}
-              <div className="flex gap-2 mr-auto">
+              <div className="flex flex-wrap gap-2 mr-auto">
                 <Button size="sm" variant="outline" className="gap-1" onClick={() => setDiffForId(active.id)}>
                   <Eye className="h-3.5 w-3.5" /> תצוגה מקדימה
                 </Button>
@@ -321,11 +322,10 @@ function SiteBotAdmin() {
             </Button>
           )}
         </div>
-      </div>
+      </AdminCard>
 
-      <div>
-        <h3 className="font-display text-lg text-primary mb-3">היסטוריית שינויים</h3>
-        <div className="space-y-2">
+      <AdminCard title="היסטוריית שינויים" icon={History}>
+        <div className="space-y-3">
           {(requests.data ?? [])
             .filter((r: any) => r.id !== activeId)
             .map((r: any) => {
@@ -335,10 +335,10 @@ function SiteBotAdmin() {
                 <div
                   key={r.id}
                   onClick={resumable ? () => setActiveId(r.id) : undefined}
-                  className={`bg-card rounded-xl border border-primary/5 p-4 ${resumable ? "cursor-pointer hover:border-primary/20" : ""}`}
+                  className={`bg-cream/30 rounded-2xl border border-primary/10 p-4 ${resumable ? "cursor-pointer hover:border-primary/30 hover:bg-cream/60" : ""}`}
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium truncate">{r.summary || r.instruction}</p>
                       <p className="text-xs text-muted-foreground mt-0.5" dir="ltr">
                         {r.target_path}
@@ -390,10 +390,10 @@ function SiteBotAdmin() {
               );
             })}
           {(requests.data ?? []).filter((r: any) => r.id !== activeId).length === 0 && (
-            <p className="text-sm text-muted-foreground text-center py-10">אין עדיין בקשות שינוי.</p>
+            <EmptyState icon={History} title="אין עדיין בקשות שינוי." text="טיוטות שהבוט מכין יופיעו כאן עם הסטטוס שלהן." />
           )}
         </div>
-      </div>
+      </AdminCard>
 
       <Dialog open={!!diffForId} onOpenChange={(o) => { if (!o) { setDiffForId(null); setShowCode(false); } }}>
         <DialogContent className="max-w-2xl">

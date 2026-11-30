@@ -3,7 +3,8 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Check, Flame, MessageCircle, RotateCcw, Sparkles } from "lucide-react";
+import { Check, CheckCheck, Flame, Inbox, MessageCircle, RotateCcw, Sparkles, ToggleRight, Users } from "lucide-react";
+import { AdminPageHeader, AdminCard, StatTile, EmptyState, AdminChips } from "@/components/admin/AdminUI";
 import { supabase } from "@/integrations/supabase/client";
 import { Switch } from "@/components/ui/switch";
 import { FUNNEL_LABELS, answerLines, type FunnelId, type FunnelSettings, type LeadFunnelId } from "@/lib/funnels";
@@ -95,24 +96,37 @@ function FunnelLeadsAdmin() {
 
   const all = leads.data ?? [];
   const rows = all.filter((l) => (funnel === "all" || l.funnel === funnel) && (status === "all" || l.status === status));
-  const chip = (active: boolean) => `px-4 h-9 rounded-full text-sm border ${active ? "bg-primary text-primary-foreground border-primary" : "bg-card border-primary/10 hover:bg-cream"}`;
+  const newCount = all.filter((l) => l.status === "new").length;
+  const hotCount = all.filter((l) => l.is_hot).length;
+  const handledCount = all.filter((l) => l.status === "handled").length;
 
   return (
     <div className="space-y-6" dir="rtl">
-      <h2 className="font-display text-2xl text-primary flex items-center gap-2">
-        <Sparkles className="h-5 w-5" /> משפכי שאלון
-      </h2>
+      <AdminPageHeader
+        icon={Sparkles}
+        title="משפכי שאלון"
+        description="כאן מדליקות ומכבות את השאלונים באתר, ורואות את הלידים שהגיעו מהם."
+      />
 
-      <section className="bg-card border border-primary/5 p-5 space-y-3">
-        <h3 className="font-display text-lg text-primary">הפעלה וכיבוי</h3>
-        <p className="text-xs text-muted-foreground">כיבוי מסתיר את כפתור המשפך מהעמוד ומונע את פתיחתו. לידים שכבר נאספו נשארים.</p>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatTile icon={Users} label="סה״כ לידים" value={all.length} />
+        <StatTile icon={Inbox} label="חדשים, לא טופלו" value={newCount} tone={newCount > 0 ? "warn" : "default"} />
+        <StatTile icon={Flame} label="לידים חמים" value={hotCount} tone={hotCount > 0 ? "bad" : "default"} />
+        <StatTile icon={CheckCheck} label="טופלו" value={handledCount} tone="good" />
+      </div>
+
+      <AdminCard
+        icon={ToggleRight}
+        title="הפעלה וכיבוי"
+        description="כיבוי מסתיר את כפתור המשפך מהעמוד ומונע את פתיחתו. לידים שכבר נאספו נשארים."
+      >
         {settings.isLoading || !settings.data ? (
           <div className="text-sm text-muted-foreground">טוענת…</div>
         ) : (
           <ul className="divide-y divide-primary/10">
             {FUNNEL_ORDER.map((id) => (
-              <li key={id} className="flex items-center justify-between gap-4 py-2.5">
-                <div>
+              <li key={id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
+                <div className="min-w-0">
                   <div className="text-sm font-medium">{FUNNEL_LABELS[id]}</div>
                   <div className="text-xs text-muted-foreground">מופיע ב{FUNNEL_PAGE[id]}</div>
                 </div>
@@ -127,8 +141,8 @@ function FunnelLeadsAdmin() {
                 </div>
               </li>
             ))}
-            <li className="flex items-center justify-between gap-4 py-2.5">
-              <div>
+            <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
+              <div className="min-w-0 flex-1 basis-64">
                 <div className="text-sm font-medium">💗 טעינה: משלמת 750 ₪ ומקבלת 1,000 ₪ קרדיט</div>
                 <div className="text-xs text-muted-foreground">
                   כשפעיל, משפך הסטודיו מוסיף את הטעינה להשוואת המחירים וממליץ עליה כשהיא משתלמת. זו המלצה בלבד: אין עדיין רכישה אוטומטית של הטעינה באתר, ולכן מי שמעוניינת משאירה פרטים ואת מטעינה לה קרדיט.
@@ -146,30 +160,31 @@ function FunnelLeadsAdmin() {
             </li>
           </ul>
         )}
-      </section>
+      </AdminCard>
 
-      <section className="space-y-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <button onClick={() => setFunnel("all")} className={chip(funnel === "all")}>
-            הכל ({all.length})
-          </button>
-          {(["studio", "photography", "newborn"] as LeadFunnelId[]).map((id) => (
-            <button key={id} onClick={() => setFunnel(id)} className={chip(funnel === id)}>
-              {FUNNEL_LABELS[id]} ({all.filter((l) => l.funnel === id).length})
-            </button>
-          ))}
-          <span className="mx-1 h-5 w-px bg-primary/15" />
-          {(
-            [
-              ["all", "כל הסטטוסים"],
-              ["new", `חדשים (${all.filter((l) => l.status === "new").length})`],
-              ["handled", "טופלו"],
-            ] as const
-          ).map(([k, label]) => (
-            <button key={k} onClick={() => setStatus(k)} className={chip(status === k)}>
-              {label}
-            </button>
-          ))}
+      <AdminCard title="הלידים שהגיעו" description="מסננות לפי משפך או לפי סטטוס. הכי חדשים למעלה.">
+        <div className="mb-4 space-y-2">
+          <AdminChips
+            value={funnel}
+            onChange={setFunnel}
+            items={[
+              { key: "all", label: "הכל", count: all.length },
+              ...(["studio", "photography", "newborn"] as LeadFunnelId[]).map((id) => ({
+                key: id,
+                label: FUNNEL_LABELS[id],
+                count: all.filter((l) => l.funnel === id).length,
+              })),
+            ]}
+          />
+          <AdminChips
+            value={status}
+            onChange={setStatus}
+            items={[
+              { key: "all", label: "כל הסטטוסים" },
+              { key: "new", label: "חדשים", count: newCount },
+              { key: "handled", label: "טופלו" },
+            ]}
+          />
         </div>
 
         {leads.isLoading ? (
@@ -177,14 +192,14 @@ function FunnelLeadsAdmin() {
         ) : leads.isError ? (
           <div className="py-10 text-center text-sm text-destructive">לא הצלחתי לטעון את הלידים.</div>
         ) : rows.length === 0 ? (
-          <div className="py-10 text-center text-sm text-muted-foreground">אין לידים להצגה.</div>
+          <EmptyState icon={Inbox} title="אין לידים להצגה" text="כשמישהי תמלא שאלון באתר, הפרטים שלה יופיעו כאן." />
         ) : (
           <div className="space-y-3">
             {rows.map((l) => (
-              <div key={l.id} className={`border bg-card p-4 ${l.status === "handled" ? "opacity-60" : ""} ${l.is_hot ? "border-orange-300" : "border-primary/5"}`}>
+              <div key={l.id} className={`rounded-2xl border bg-card p-4 shadow-sm ${l.status === "handled" ? "opacity-60" : ""} ${l.is_hot ? "border-orange-300" : "border-primary/10"}`}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-2 text-lg text-primary">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 font-display text-lg text-primary">
                       {l.is_hot && <Flame className="h-4 w-4 text-orange-500" aria-label="ליד חם" />}
                       {l.name}
                       <span className="text-xs text-muted-foreground">
@@ -201,7 +216,7 @@ function FunnelLeadsAdmin() {
                     </div>
                     <VisitorJourneyPanel journey={journeys.data?.[l.id]} />
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <a
                       href={waLink(l.phone, l.name)}
                       target="_blank"
@@ -227,19 +242,19 @@ function FunnelLeadsAdmin() {
                     </button>
                   </div>
                 </div>
-                <ul className="mt-3 grid gap-x-6 gap-y-0.5 text-sm text-muted-foreground sm:grid-cols-2">
+                <ul className="mt-4 grid grid-cols-1 gap-x-6 gap-y-1 rounded-2xl bg-cream/40 p-3 text-sm text-muted-foreground sm:grid-cols-2">
                   {answerLines(l.funnel, l.answers ?? {}).map((r) => (
                     <li key={r.q}>
                       {r.q} <strong className="text-foreground">{r.a}</strong>
                     </li>
                   ))}
                 </ul>
-                {l.recommendation && <p className="mt-2 text-sm">המלצה שנשלחה: {l.recommendation}</p>}
+                {l.recommendation && <p className="mt-3 text-sm">המלצה שנשלחה: {l.recommendation}</p>}
               </div>
             ))}
           </div>
         )}
-      </section>
+      </AdminCard>
     </div>
   );
 }

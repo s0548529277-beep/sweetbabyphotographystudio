@@ -11,7 +11,8 @@ import { sendBookingPaymentReminder } from "@/lib/bookings.functions";
 import { getVisitorJourneys } from "@/lib/visitor-tracking.functions";
 import { VisitorJourneyPanel } from "@/components/VisitorJourneyPanel";
 import type { VisitorJourney } from "@/lib/visitor-journey";
-import { Target, Plus, MessageCircle, Mail, Phone } from "lucide-react";
+import { Target, Plus, MessageCircle, Mail, Phone, PhoneCall, ShoppingCart, Inbox, Users, CheckCircle2, Percent, UserPlus, PenLine } from "lucide-react";
+import { AdminPageHeader, AdminCard, StatTile, EmptyState, AdminChips } from "@/components/admin/AdminUI";
 import { LEAD_STAGES, LEAD_STATUS_KEYS, OPEN_LEAD_STAGES } from "@/lib/lead-status";
 import { isOwnerTestContact } from "@/lib/lead-exclusions";
 
@@ -339,24 +340,22 @@ function LeadsAdmin() {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display text-2xl text-primary flex items-center gap-2">
-          <Target className="h-5 w-5" /> לידים ופניות
-        </h2>
-        <Button size="sm" onClick={() => setAdding((v) => !v)}>
-          <Plus className="h-4 w-4 ml-1" /> ליד ידני
-        </Button>
-      </div>
-      <p className="text-sm text-forest/70">
-        כל פנייה שמגיעה במייל, בטופס באתר או דרך שולמית נרשמת כאן אוטומטית (בדיקה כל 20 דקות) ומתעדכנת כשעונים / שולחים מעקב.
-        אפשר לשנות סטטוס ולהוסיף הערות ידנית.
-      </p>
+    <div className="space-y-6">
+      <AdminPageHeader
+        icon={Target}
+        title="לידים ופניות"
+        description="כל פנייה שמגיעה במייל, בטופס באתר או דרך שולמית נרשמת כאן אוטומטית, ואפשר לעדכן סטטוס ולהוסיף הערות."
+        actions={
+          <Button size="sm" className="rounded-full" onClick={() => setAdding((v) => !v)}>
+            <Plus className="h-4 w-4 ml-1" /> ליד ידני
+          </Button>
+        }
+      />
 
       {/* Email drafts assistant — last run */}
       {draftsStatus.data && (
         <div
-          className={`rounded-2xl border p-3 text-sm flex flex-wrap items-center gap-x-4 gap-y-1 ${
+          className={`rounded-3xl border px-5 py-3 text-sm flex flex-wrap items-center gap-x-4 gap-y-1 shadow-sm ${
             draftsStatus.data.errors?.length || draftsStatus.data.reason === "no_gmail"
               ? "border-rose-200 bg-rose-50 text-rose-900"
               : "border-primary/10 bg-card text-forest/80"
@@ -393,15 +392,14 @@ function LeadsAdmin() {
 
       {/* Visitors who started a studio booking and stopped */}
       {(stuck.data?.length ?? 0) > 0 && (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50/60 p-4 space-y-3">
-          <div className="font-medium text-forest">🛒 התחילו להזמין סטודיו ולא סיימו ({stuck.data!.length})</div>
+        <AdminCard icon={ShoppingCart} title={`התחילו להזמין סטודיו ולא סיימו (${stuck.data!.length})`} description="נעצרו באמצע ההזמנה באתר. כדאי ליצור קשר.">
           <ul className="space-y-2">
             {stuck.data!.map((d: any) => {
               const pr = d.progress ?? {};
               const stepName = ["בחירת מועד", "שאלון", "פרטים ותנאים", "תשלום"][Number(d.step)] ?? "";
               const slot = pr.date && pr.time ? `${pr.date} ${pr.time}${pr.hours ? ` (${pr.hours} ש׳)` : ""}` : "לא נבחר מועד";
               return (
-                <li key={d.client_key} className="bg-card rounded-xl border border-primary/10 px-3 py-2 text-xs flex flex-wrap items-center gap-x-3 gap-y-1">
+                <li key={d.client_key} className="bg-cream/40 rounded-2xl border border-primary/10 px-4 py-3 text-xs flex flex-wrap items-center gap-x-3 gap-y-1.5">
                   <span className="font-medium text-sm">{d.name || d.email || d.phone}</span>
                   <span className="text-forest/70">{slot}</span>
                   {pr.sessionType && <span className="text-forest/70">{pr.sessionType}</span>}
@@ -433,19 +431,18 @@ function LeadsAdmin() {
               );
             })}
           </ul>
-        </div>
+        </AdminCard>
       )}
 
       {/* Who to get back to today */}
       {(callBack.unanswered.length > 0 || callBack.quiet.length > 0 || (unpaid.data?.length ?? 0) > 0 || (carts.data?.length ?? 0) > 0 || (immediate.data?.length ?? 0) > 0) && (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 space-y-3">
-          <div className="font-medium text-forest">📞 למי לחזור היום</div>
+        <AdminCard icon={PhoneCall} title="למי לחזור היום" description="מי מחכה לתשובה, ואיפה כדאי ליזום קשר." className="space-y-4">
           {(immediate.data?.length ?? 0) > 0 && (
             <div>
-              <div className="text-xs text-red-700 font-medium mb-1">📞 הזמנות מיידיות (בתוך 24 שעות) — ביקשנו מהן להתקשר אלייך; אם לא התקשרו, אפשר ליזום ({immediate.data!.length})</div>
+              <div className="text-xs text-red-700 font-medium mb-1.5">📞 הזמנות מיידיות (בתוך 24 שעות) — ביקשנו מהן להתקשר אלייך; אם לא התקשרו, אפשר ליזום ({immediate.data!.length})</div>
               <ul className="flex flex-wrap gap-2">
                 {immediate.data!.map((r: any) => (
-                  <li key={`${r.kind}-${r.id}`} className="bg-card rounded-full border border-red-300 px-3 py-1 text-xs flex items-center gap-2">
+                  <li key={`${r.kind}-${r.id}`} className="bg-cream/50 rounded-2xl border border-red-300 px-3 py-1.5 text-xs flex flex-wrap items-center gap-x-2 gap-y-1 max-w-full">
                     <span className="font-medium">{r.contact_name || r.contact_phone || "ללא שם"}</span>
                     <span className="text-forest/60">{r.kind} · {fmt(r.session_date)} {String(r.at ?? "").slice(0, 5)}</span>
                     {r.kind === "סטודיו" && r.deposit_status === "pending" && (
@@ -472,10 +469,10 @@ function LeadsAdmin() {
           )}
           {(carts.data?.length ?? 0) > 0 && (
             <div>
-              <div className="text-xs text-forest/70 mb-1">🛒 השאירו עגלה ולא הזמינו ({carts.data!.length})</div>
+              <div className="text-xs font-medium text-forest mb-1.5">🛒 השאירו עגלה ולא הזמינו ({carts.data!.length})</div>
               <ul className="flex flex-wrap gap-2">
                 {carts.data!.slice(0, 8).map((c: any) => (
-                  <li key={c.user_id} className="bg-card rounded-full border border-primary/10 px-3 py-1 text-xs flex items-center gap-2">
+                  <li key={c.user_id} className="bg-cream/50 rounded-2xl border border-primary/10 px-3 py-1.5 text-xs flex flex-wrap items-center gap-x-2 gap-y-1 max-w-full">
                     <span className="font-medium">{c.name || "אורחת (בלי פרטים)"}</span>
                     <span className="text-forest/60">
                       {c.item_count} פריטים · ₪{c.subtotal} · {fmt(c.updated_at)}
@@ -492,10 +489,10 @@ function LeadsAdmin() {
           )}
           {(unpaid.data?.length ?? 0) > 0 && (
             <div>
-              <div className="text-xs text-forest/70 mb-1">שריון בלי מקדמה יותר מ־12 שעות ({unpaid.data!.length})</div>
+              <div className="text-xs font-medium text-forest mb-1.5">שריון בלי מקדמה יותר מ־12 שעות ({unpaid.data!.length})</div>
               <ul className="flex flex-wrap gap-2">
                 {unpaid.data!.slice(0, 8).map((b: any) => (
-                  <li key={b.id} className="bg-card rounded-full border border-primary/10 px-3 py-1 text-xs flex items-center gap-2">
+                  <li key={b.id} className="bg-cream/50 rounded-2xl border border-primary/10 px-3 py-1.5 text-xs flex flex-wrap items-center gap-x-2 gap-y-1 max-w-full">
                     <span className="font-medium">{b.contact_name || b.contact_phone || "ללא שם"}</span>
                     <span className="text-forest/60">{fmt(b.session_date)} {String(b.start_time ?? "").slice(0, 5)}</span>
                     <button type="button" disabled={remindingId === b.id} onClick={() => sendPayReminder(b.id)} className="text-primary underline disabled:opacity-50">
@@ -519,12 +516,12 @@ function LeadsAdmin() {
             .filter((g) => g.list.length)
             .map((g) => (
               <div key={g.title}>
-                <div className="text-xs text-forest/70 mb-1">
+                <div className="text-xs font-medium text-forest mb-1.5">
                   {g.title} ({g.list.length})
                 </div>
                 <ul className="flex flex-wrap gap-2">
                   {g.list.slice(0, 8).map((l) => (
-                    <li key={l.id} className="bg-card rounded-full border border-primary/10 px-3 py-1 text-xs flex items-center gap-2">
+                    <li key={l.id} className="bg-cream/50 rounded-2xl border border-primary/10 px-3 py-1.5 text-xs flex flex-wrap items-center gap-x-2 gap-y-1 max-w-full">
                       <span className="font-medium">{l.name || l.email || l.phone || "ללא שם"}</span>
                       <span className="text-forest/60">{TOPIC[l.topic] ?? l.topic} · {fmt(g.date(l))}</span>
                       {l.phone && (
@@ -543,46 +540,29 @@ function LeadsAdmin() {
                 </ul>
               </div>
             ))}
-        </div>
+        </AdminCard>
       )}
 
       {/* Summary */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
-        {[
-          { k: "all", label: "סה״כ פניות", v: counts.total },
-          { k: "new", label: "לא נענו", v: counts.new },
-          { k: "replied", label: "נענו", v: counts.replied },
-          { k: "in_talk", label: "בשיחה", v: counts.in_talk },
-          { k: "follow_up", label: "נשלח מעקב", v: counts.follow_up },
-          { k: "booked", label: "סגרו ✓", v: counts.booked },
-          { k: "not_relevant", label: "לא רלוונטי", v: counts.not_relevant },
-          { k: "conv", label: "אחוז סגירה", v: `${counts.conversion}%` },
-        ].map((c) => (
-          <button
-            key={c.k}
-            type="button"
-            onClick={() => c.k !== "conv" && setStatusFilter(c.k)}
-            className={`bg-card rounded-2xl border p-4 text-right transition-colors ${
-              statusFilter === c.k ? "border-primary/40 ring-1 ring-primary/20" : "border-primary/5 hover:border-primary/20"
-            }`}
-          >
-            <div className="text-xs text-muted-foreground">{c.label}</div>
-            <div className="font-display text-2xl text-primary mt-1">{c.v}</div>
-          </button>
-        ))}
+      <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
+        <StatTile icon={Users} label="סה״כ פניות" value={counts.total} />
+        <StatTile icon={Inbox} label="לא נענו" value={counts.new} tone={counts.new > 0 ? "warn" : "default"} />
+        <StatTile icon={CheckCircle2} label="סגרו" value={counts.booked} tone="good" />
+        <StatTile icon={Percent} label="אחוז סגירה" value={`${counts.conversion}%`} />
       </div>
 
       {adding && (
-        <div className="bg-card rounded-2xl border border-primary/10 p-4 grid sm:grid-cols-3 gap-3">
+        <AdminCard icon={UserPlus} title="ליד ידני" description="הוספת פנייה שהגיעה בטלפון או בכל דרך אחרת.">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <Input placeholder="שם" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
           <Input placeholder="טלפון" dir="ltr" value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} />
           <Input placeholder="מייל" dir="ltr" value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} />
-          <select className="border rounded-md h-10 px-2 bg-background" value={draft.topic} onChange={(e) => setDraft({ ...draft, topic: e.target.value })}>
+          <select className="border rounded-md h-10 px-2 bg-background text-base" value={draft.topic} onChange={(e) => setDraft({ ...draft, topic: e.target.value })}>
             {Object.entries(TOPIC).map(([k, v]) => (
               <option key={k} value={k}>{v}</option>
             ))}
           </select>
-          <select className="border rounded-md h-10 px-2 bg-background" value={draft.source} onChange={(e) => setDraft({ ...draft, source: e.target.value })}>
+          <select className="border rounded-md h-10 px-2 bg-background text-base" value={draft.source} onChange={(e) => setDraft({ ...draft, source: e.target.value })}>
             {Object.entries(SOURCE).map(([k, v]) => (
               <option key={k} value={k}>{v}</option>
             ))}
@@ -592,28 +572,46 @@ function LeadsAdmin() {
             <Button onClick={addLead}>שמירה</Button>
             <Button variant="outline" onClick={() => setAdding(false)}>ביטול</Button>
           </div>
-        </div>
+          </div>
+        </AdminCard>
       )}
 
-      {/* Filters */}
-      <div className="flex flex-wrap gap-2 items-center">
-        <select className="border rounded-md h-9 px-2 bg-background text-sm" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-          <option value="open">פתוחות (בטיפול)</option>
-          <option value="all">הכל</option>
-          {Object.entries(STATUS).map(([k, v]) => (
-            <option key={k} value={k}>{v.label}</option>
-          ))}
-        </select>
-        <select className="border rounded-md h-9 px-2 bg-background text-sm" value={topicFilter} onChange={(e) => setTopicFilter(e.target.value)}>
-          <option value="all">כל הנושאים</option>
-          {Object.entries(TOPIC).map(([k, v]) => (
-            <option key={k} value={k}>{v}</option>
-          ))}
-        </select>
-        <Input className="h-9 max-w-xs" placeholder="חיפוש שם / טלפון / מייל" value={search} onChange={(e) => setSearch(e.target.value)} />
-      </div>
+      {/* Filters + list */}
+      <AdminCard title="כל הפניות" description="סננות לפי שלב, נושא או חיפוש חופשי. אפשר לעדכן סטטוס והערות ישירות בשורה.">
+        <div className="mb-4 space-y-3">
+          <AdminChips
+            value={statusFilter}
+            onChange={setStatusFilter}
+            items={[
+              { key: "open", label: "פתוחות (בטיפול)", count: all.filter((l) => OPEN_LEAD_STAGES.includes(l.status)).length },
+              { key: "all", label: "הכל", count: counts.total },
+              { key: "new", label: "לא נענו", count: counts.new },
+              { key: "replied", label: "נענו", count: counts.replied },
+              { key: "in_talk", label: "בשיחה", count: counts.in_talk },
+              { key: "follow_up", label: "נשלח מעקב", count: counts.follow_up },
+              { key: "booked", label: "סגרו ✓", count: counts.booked },
+              { key: "not_relevant", label: "לא רלוונטי", count: counts.not_relevant },
+            ]}
+          />
+          <div className="flex flex-wrap gap-2 items-center">
+            <select className="border rounded-xl h-10 px-3 bg-background text-base sm:text-sm" value={topicFilter} onChange={(e) => setTopicFilter(e.target.value)}>
+              <option value="all">כל הנושאים</option>
+              {Object.entries(TOPIC).map(([k, v]) => (
+                <option key={k} value={k}>{v}</option>
+              ))}
+            </select>
+            <Input className="h-10 w-full rounded-xl sm:max-w-xs" placeholder="חיפוש שם / טלפון / מייל" value={search} onChange={(e) => setSearch(e.target.value)} />
+          </div>
+        </div>
 
-      <div className="bg-card rounded-2xl border border-primary/5 overflow-x-auto">
+        {rows.length === 0 ? (
+          leads.isLoading ? (
+            <div className="py-10 text-center text-sm text-muted-foreground">טוען…</div>
+          ) : (
+            <EmptyState icon={Inbox} title="אין לידים בסינון הזה" text="אפשר לשנות את השלב או הנושא, או להוסיף ליד ידני." />
+          )
+        ) : (
+      <div className="overflow-x-auto rounded-2xl border border-primary/10">
         <table className="w-full text-sm">
           <thead className="bg-cream/60 text-right">
             <tr>
@@ -698,16 +696,11 @@ function LeadsAdmin() {
                 </td>
               </tr>
             ))}
-            {rows.length === 0 && (
-              <tr>
-                <td colSpan={8} className="p-6 text-center text-forest/60">
-                  {leads.isLoading ? "טוען…" : "אין לידים בסינון הזה"}
-                </td>
-              </tr>
-            )}
           </tbody>
         </table>
       </div>
+        )}
+      </AdminCard>
     </div>
   );
 }

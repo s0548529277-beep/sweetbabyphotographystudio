@@ -39,7 +39,13 @@ import {
   Sparkles,
   Crop,
   FolderX,
+  Package,
+  Search,
+  Eye,
+  EyeOff,
+  Layers,
 } from "lucide-react";
+import { AdminPageHeader, AdminCard, StatTile, EmptyState } from "@/components/admin/AdminUI";
 import { toCSV, downloadCSV, parseCSVRecords } from "@/lib/csv";
 import { fetchItemInspiration, type ItemInspirationImage } from "@/lib/item-inspiration";
 import { ImageCropDialog } from "@/components/ImageCropDialog";
@@ -85,7 +91,7 @@ function SearchMissesPanel() {
   };
   const rows = misses.data ?? [];
   return (
-    <details className="bg-card rounded-2xl border border-primary/5 px-4 py-3 text-sm">
+    <details className="rounded-3xl border border-primary/10 bg-card px-5 py-4 text-sm shadow-sm">
       <summary className="cursor-pointer font-medium">
         חיפושים שלקוחות הקלידו ולא מצאו ({rows.length})
       </summary>
@@ -842,47 +848,18 @@ function ItemsAdmin() {
     updateItemField(i.id, { tags: next });
   };
 
+  const allItems: any[] = items.data ?? [];
+  const activeCount = allItems.filter((i: any) => i.active).length;
+  const hiddenCount = allItems.length - activeCount;
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Input
-          placeholder="חיפוש שם או מק״ט…"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          className="max-w-sm rounded-full"
-        />
-        <div className="flex gap-2 flex-wrap">
-          <Button
-            variant="outline"
-            className="rounded-full gap-2"
-            onClick={toggleDescriptions}
-            title="לא מוחק את התיאורים — רק מסתיר אותם מכרטיסי הקטלוג. במיילים הם תמיד מופיעים"
-          >
-            {showDescriptions ? "הסתר את כל התיאורים בקטלוג" : "הצג את כל התיאורים בקטלוג"}
-          </Button>
-          <Button variant="outline" className="rounded-full gap-2" onClick={exportCsv}>
-            <Download className="h-4 w-4" /> ייצוא CSV
-          </Button>
-          <label className="cursor-pointer inline-flex items-center gap-2 rounded-full border border-input px-4 h-9 text-sm hover:bg-accent">
-            <Upload className="h-4 w-4" /> {importing ? "מייבא…" : "ייבוא CSV"}
-            <input
-              type="file"
-              accept=".csv,text/csv"
-              className="hidden"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) importCsv(f);
-                e.target.value = "";
-              }}
-            />
-          </label>
-          <Button
-            variant="outline"
-            className="rounded-full gap-2"
-            onClick={() => setBulkOpen(true)}
-          >
-            <Upload className="h-4 w-4" /> העלאה מרובה
-          </Button>
+    <div className="space-y-5">
+      <AdminPageHeader
+        title="אביזרים"
+        icon={Package}
+        description="קטלוג האביזרים להשכרה: תמונות, מחירים, מלאי ותגיות."
+        actions={
+          <>
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
               <Button
@@ -902,7 +879,7 @@ function ItemsAdmin() {
                 </DialogTitle>
               </DialogHeader>
               <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <Label>מק״ט</Label>
                     <Input
@@ -921,7 +898,7 @@ function ItemsAdmin() {
                     />
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <Label>שם</Label>
                     <Input
@@ -1072,7 +1049,15 @@ function ItemsAdmin() {
               </DialogFooter>
             </DialogContent>
           </Dialog>
-        </div>
+          </>
+        }
+      />
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatTile label="סה״כ אביזרים" value={allItems.length} icon={Package} />
+        <StatTile label="מוצגים בקטלוג" value={activeCount} icon={Eye} tone="good" />
+        <StatTile label="מוסתרים" value={hiddenCount} icon={EyeOff} tone={hiddenCount > 0 ? "warn" : "default"} />
+        <StatTile label="קטגוריות" value={categories.data?.length ?? 0} icon={Layers} />
       </div>
 
       {/* Bulk upload dialog */}
@@ -1257,14 +1242,75 @@ function ItemsAdmin() {
 
       <SearchMissesPanel />
 
-      <div className="bg-card rounded-2xl border border-primary/5 overflow-x-auto">
-        <div className="px-4 py-2 text-xs text-muted-foreground border-b border-border">
-          לחצו על שם, קטגוריה, מחיר, כמות או מצב בטבלה כדי לערוך ישירות — נשמר אוטומטית. גררו שורות
-          כדי לשנות את הסדר — הסדר מתעדכן אוטומטית בקטלוג ובכל דפי האביזרים.
-          {savingOrder ? " · שומר…" : ""}
+      <AdminCard
+        className="overflow-hidden"
+        title="רשימת האביזרים"
+        icon={Package}
+        description={
+          <>
+            לחצו על שם, קטגוריה, מחיר, כמות או מצב בטבלה כדי לערוך ישירות — נשמר אוטומטית. גררו שורות
+            כדי לשנות את הסדר — הסדר מתעדכן אוטומטית בקטלוג ובכל דפי האביזרים.
+            {savingOrder ? " · שומר…" : ""}
+          </>
+        }
+        actions={
+          <>
+          <Button
+            variant="outline"
+            className="rounded-full gap-2"
+            onClick={toggleDescriptions}
+            title="לא מוחק את התיאורים — רק מסתיר אותם מכרטיסי הקטלוג. במיילים הם תמיד מופיעים"
+          >
+            {showDescriptions ? "הסתר את כל התיאורים בקטלוג" : "הצג את כל התיאורים בקטלוג"}
+          </Button>
+          <Button variant="outline" className="rounded-full gap-2" onClick={exportCsv}>
+            <Download className="h-4 w-4" /> ייצוא CSV
+          </Button>
+          <label className="cursor-pointer inline-flex items-center gap-2 rounded-full border border-input px-4 h-9 text-sm hover:bg-accent">
+            <Upload className="h-4 w-4" /> {importing ? "מייבא…" : "ייבוא CSV"}
+            <input
+              type="file"
+              accept=".csv,text/csv"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) importCsv(f);
+                e.target.value = "";
+              }}
+            />
+          </label>
+          <Button
+            variant="outline"
+            className="rounded-full gap-2"
+            onClick={() => setBulkOpen(true)}
+          >
+            <Upload className="h-4 w-4" /> העלאה מרובה
+          </Button>
+          </>
+        }
+      >
+        <div className="relative max-w-sm">
+          <Search className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            placeholder="חיפוש שם או מק״ט…"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            className="rounded-full pr-10 text-base sm:text-sm"
+          />
         </div>
+
+        {filtered.length === 0 ? (
+          <div className="mt-4">
+            <EmptyState
+              icon={Package}
+              title="אין אביזרים עדיין"
+              text='לחצו על "אביזר חדש" כדי להוסיף את הראשון.'
+            />
+          </div>
+        ) : (
+        <div className="-mx-5 -mb-5 mt-4 overflow-x-auto border-t border-primary/10">
         <table className="w-full min-w-[820px] text-sm">
-          <thead className="bg-cream/60 text-right">
+          <thead className="bg-cream/60 text-right text-xs text-muted-foreground">
             <tr>
               <th className="p-3 font-medium w-8" />
               <th className="p-3 font-medium">תמונה</th>
@@ -1287,7 +1333,7 @@ function ItemsAdmin() {
                 onDragStart={() => setDragSku(i.id)}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={() => dropOn(i.id)}
-                className={`border-t border-border ${dragSku === i.id ? "opacity-50" : ""}`}
+                className={`border-t border-border transition-colors hover:bg-cream/30 ${dragSku === i.id ? "opacity-50" : ""}`}
               >
                 <td className="p-3 text-muted-foreground cursor-grab active:cursor-grabbing">
                   <GripVertical className="h-4 w-4" />
@@ -1481,16 +1527,11 @@ function ItemsAdmin() {
                 </td>
               </tr>
             ))}
-            {filtered.length === 0 && (
-              <tr>
-                <td colSpan={11} className="p-16 text-center text-muted-foreground">
-                  אין אביזרים עדיין. לחצו על "אביזר חדש".
-                </td>
-              </tr>
-            )}
           </tbody>
         </table>
-      </div>
+        </div>
+        )}
+      </AdminCard>
     </div>
   );
 }

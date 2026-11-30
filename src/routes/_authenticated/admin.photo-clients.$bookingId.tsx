@@ -37,7 +37,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import { ArrowRight, Check, Cloud, Copy, Droplet, ImagePlus, Loader2, Send, Trash2 } from "lucide-react";
+import { ArrowRight, Camera, Check, ClipboardList, Cloud, Copy, Droplet, ImagePlus, ListChecks, Loader2, Send, Trash2 } from "lucide-react";
+import { AdminPageHeader, AdminCard } from "@/components/admin/AdminUI";
 
 // Compression presets for the DISPLAY copy shown in the gallery grid — the
 // full-resolution original is always kept separately regardless of this
@@ -151,13 +152,13 @@ function UploadSection({
   };
 
   return (
-    <div className="bg-card rounded-2xl border border-primary/10 p-5 space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <div>
+    <div className="bg-card rounded-3xl border border-primary/10 p-5 shadow-sm space-y-3">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
           <h3 className="font-display text-lg text-primary">{title}</h3>
           <p className="text-xs text-muted-foreground">{hint}</p>
         </div>
-        {images.length > 0 && <span className="text-xs text-muted-foreground shrink-0">תמונות ({images.length})</span>}
+        {images.length > 0 && <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs text-primary">תמונות ({images.length})</span>}
       </div>
 
       {/* Upload-time choices — apply to the next batch dropped in below. The full-resolution original is always kept too, regardless of these. */}
@@ -366,8 +367,7 @@ function PackageDetails({ workflow, workflowId, onSaved }: { workflow: any; work
   };
 
   return (
-    <div className="bg-card rounded-2xl border border-primary/10 p-5 space-y-3">
-      <h3 className="font-display text-lg text-primary">פרטי חבילה וצילום</h3>
+    <AdminCard title="פרטי חבילה וצילום" icon={ClipboardList} className="space-y-3">
       <div className="grid sm:grid-cols-2 gap-3">
         <div>
           <Label className="text-xs text-muted-foreground">מועד צילומים</Label>
@@ -434,7 +434,7 @@ function PackageDetails({ workflow, workflowId, onSaved }: { workflow: any; work
       </div>
 
       {/* Payment fields are always entered by hand — never auto-filled from the package price. */}
-      <div className="pt-3 border-t border-border grid sm:grid-cols-3 gap-3">
+      <div className="pt-4 border-t border-primary/10 grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
           <Label className="text-xs text-muted-foreground">סכום כולל (₪)</Label>
           <Input type="number" min={0} dir="ltr" value={form.totalPrice} onChange={(e) => set("totalPrice", e.target.value)} placeholder="ריק = לא הוגדר" />
@@ -466,7 +466,7 @@ function PackageDetails({ workflow, workflowId, onSaved }: { workflow: any; work
       <p className="text-[11px] text-muted-foreground">
         שולח את חוזה הצילומים המלא למייל הלקוחה (ולעותק אצלך), עם מועד הצילומים ופרטי החבילה שנשמרו למעלה. יש לשמור פרטים מעודכנים לפני השליחה.
       </p>
-    </div>
+    </AdminCard>
   );
 }
 
@@ -474,8 +474,9 @@ function PackageDetails({ workflow, workflowId, onSaved }: { workflow: any; work
 function StageTracker({ stage, onSetStage }: { stage: WorkflowStage; onSetStage: (s: WorkflowStage) => void }) {
   const stageIndex = WORKFLOW_STAGES.indexOf(stage);
   return (
-    <div className="bg-card rounded-2xl border border-primary/10 p-5">
-      <div className="flex items-center">
+    <AdminCard title="שלב בתהליך" icon={ListChecks}>
+      <div className="overflow-x-auto pb-1">
+      <div className="flex min-w-[21rem] items-center">
         {WORKFLOW_STAGES.map((s, i) => (
           <div key={s} className="flex items-center flex-1 last:flex-initial">
             <button
@@ -505,10 +506,11 @@ function StageTracker({ stage, onSetStage }: { stage: WorkflowStage; onSetStage:
           </div>
         ))}
       </div>
+      </div>
       <p className="text-xs text-muted-foreground mt-4">
         לוחצים על שלב כדי לעדכן את הסטטוס (למשל: "יום צילומים נקבע" אחרי תיאום עם הלקוחה, "אלבום פורסם" כדי לחשוף את התמונות המעובדות ללקוחה).
       </p>
-    </div>
+    </AdminCard>
   );
 }
 
@@ -559,11 +561,7 @@ function DriveSyncCard({ workflowId, editedCount, driveFolderUrl, driveSyncedAt,
   };
 
   return (
-    <div className="bg-card rounded-2xl border border-primary/10 p-5 space-y-3">
-      <div className="flex items-center gap-2">
-        <Cloud className="h-4 w-4 text-primary shrink-0" />
-        <h3 className="font-display text-lg text-primary">גיבוי ושיתוף בדרייב</h3>
-      </div>
+    <AdminCard title="גיבוי ושיתוף בדרייב" icon={Cloud} className="space-y-3">
       <p className="text-xs text-muted-foreground">
         מעלה את כל התמונות המעובדות (באיכות מלאה) לתיקייה פרטית בגוגל דרייב שלך — גם כגיבוי, וגם כדי לקבל קישור שאפשר לשתף עם הלקוחה כדרך נוספת/חלופית ל-ZIP שהיא מורידה בעצמה.
       </p>
@@ -594,7 +592,7 @@ function DriveSyncCard({ workflowId, editedCount, driveFolderUrl, driveSyncedAt,
           {driveSyncedAt && <span className="block mt-0.5">עודכן לאחרונה: {new Date(driveSyncedAt).toLocaleString("he-IL")}</span>}
         </p>
       )}
-    </div>
+    </AdminCard>
   );
 }
 
@@ -668,27 +666,34 @@ function PhotoClientDetail() {
   const simpleDeliveryOnly = workflow.has_package === false && workflow.wants_editing === false;
 
   return (
-    <div className="space-y-6 max-w-3xl">
-      <Link to="/admin/newborn-packages" search={{ kind: "general" }} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-primary">
-        <ArrowRight className="h-4 w-4" /> חזרה לניהול לקוחות
-      </Link>
+    <div className="space-y-5 max-w-3xl">
+      <AdminPageHeader
+        eyebrow="תיק לקוחה · צילום כללי"
+        icon={Camera}
+        title={
+          <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+            {booking.contact_name}
+            <TzintukButton phone={booking.contact_phone} name={booking.contact_name} />
+            {workflow.package_type && <span className="text-sm font-normal text-muted-foreground"> · {PHOTO_PACKAGES[workflow.package_type as PhotoPackageKey].label}</span>}
+          </span>
+        }
+        description={
+          <span dir="ltr" className="inline-block">
+            {booking.contact_phone}{" "}
+            {workflow.session_date
+              ? `· ${workflow.session_date}${workflow.session_time ? ` ${String(workflow.session_time).slice(0, 5)}` : ""}`
+              : "· אין מועד קבוע"}
+            {workflow.location ? ` · ${workflow.location}` : ""}
+          </span>
+        }
+        actions={
+          <Link to="/admin/newborn-packages" search={{ kind: "general" }} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-primary/15 bg-card px-4 text-sm text-primary hover:bg-cream">
+            <ArrowRight className="h-4 w-4" /> חזרה לניהול לקוחות
+          </Link>
+        }
+      />
 
-      <div>
-        <h2 className="font-display text-xl text-primary flex items-center gap-3 flex-wrap">
-          {booking.contact_name}
-          <TzintukButton phone={booking.contact_phone} name={booking.contact_name} />
-          {workflow.package_type && <span className="text-sm font-normal text-muted-foreground"> · {PHOTO_PACKAGES[workflow.package_type as PhotoPackageKey].label}</span>}
-        </h2>
-        <p className="text-sm text-muted-foreground" dir="ltr">
-          {booking.contact_phone}{" "}
-          {workflow.session_date
-            ? `· ${workflow.session_date}${workflow.session_time ? ` ${String(workflow.session_time).slice(0, 5)}` : ""}`
-            : "· אין מועד קבוע"}
-          {workflow.location ? ` · ${workflow.location}` : ""}
-        </p>
-      </div>
-
-      <div className="bg-card rounded-2xl border border-primary/10 p-5 space-y-5">
+      <AdminCard title="התקדמות" icon={ListChecks} className="space-y-5">
         <div>
           <p className="text-xs font-semibold text-[#5a3a33] mb-3">התקדמות הלקוחה</p>
           <StepTracker theme="pink" steps={CLIENT_STEPS} current={workflow.client_step ?? 1} onStepClick={onClientStepClick} />
@@ -697,7 +702,7 @@ function PhotoClientDetail() {
           <p className="text-xs font-semibold text-[#4a3221] mb-3">התקדמות הייצור (פנימי)</p>
           <StepTracker theme="gold" steps={PRODUCTION_STEPS} current={workflow.production_step ?? 1} onStepClick={onProductionStepClick} />
         </div>
-      </div>
+      </AdminCard>
 
       <PackageDetails workflow={workflow} workflowId={workflowId} onSaved={refetch} />
 
