@@ -43,6 +43,7 @@ import {
 } from "@/lib/finance-import";
 import { toCSV, downloadCSV } from "@/lib/csv";
 import { MaaserCard } from "@/components/finance/MaaserCard";
+import { AmountBreakdown } from "@/components/finance/AmountBreakdown";
 import type { MaaserTxn } from "@/lib/maaser";
 
 export const Route = createFileRoute("/_authenticated/admin/finance")({
@@ -119,6 +120,8 @@ type Txn = {
   // How the customer paid (orders/bookings.balance_method: cash/card/transfer/bit).
   // null for newborn packages, manual income and expenses.
   paymentMethod?: string | null;
+  // Supplier of an expense (any expense that has one, paid or not) — used by the "פירוט הסכום" breakdown.
+  vendorName?: string | null;
 };
 
 /** Exports exactly the rows currently visible (respects every active filter — date range, type, client search, paid/pending) as a CSV that opens straight into Excel — same toCSV/downloadCSV pattern as the catalog's own export. */
@@ -821,6 +824,7 @@ function FinanceAdmin() {
         amount: Number(e.amount ?? 0),
         removable: "expenses",
         depositStatus: null,
+        vendorName: ex.vendor_name ?? null,
         isPersonal: !!ex.is_personal,
         debt:
           ex.is_paid === false
@@ -1370,6 +1374,8 @@ function FinanceAdmin() {
           </div>
         ))}
       </div>
+
+      <AmountBreakdown txns={txns} from={from} to={to} />
 
       <MaaserCard txns={maaserTxns} from={from} to={to} />
 

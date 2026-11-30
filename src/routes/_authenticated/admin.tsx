@@ -27,6 +27,8 @@ import {
   CreditCard,
   MessageCircle,
   Sliders,
+  Wand2,
+  BookHeart,
   Sparkles,
   Bell,
   Mic,
@@ -70,48 +72,37 @@ function isGroup(entry: NavEntry): entry is NavGroup {
   return "items" in entry;
 }
 
-// Bot-related and photo/gallery-related admin pages are grouped under one
-// collapsible button each instead of cluttering the sidebar with every page
-// flat — click the group to expand/collapse its own pages.
+// The sidebar keeps to 7 top-level rows; every other admin page is a sub-row inside one of the groups
+// (click a group to expand/collapse its pages). New pages go into an existing group, not a new top-level row.
 const links: NavEntry[] = [
   { to: "/admin", label: "סקירה", icon: LayoutDashboard, exact: true },
-  { to: "/admin/options", label: "מרכז אפשרויות", icon: SlidersHorizontal },
-  { to: "/admin/analytics", label: "אנליטיקס", icon: BarChart3 },
-  { to: "/admin/mail-chat", label: "מייל עסקי", icon: Mail },
-  { to: "/admin/items", label: "אביזרים", icon: Package },
-  { to: "/admin/orders", label: "הזמנות", icon: ShoppingBag },
-  { to: "/admin/calendar", label: "יומן", icon: CalendarDays },
-  { to: "/admin/newborn-packages", label: "ניהול לקוחות", icon: ContactRound, alsoActive: ["/admin/outdoor-packages", "/admin/photo-clients"] },
   {
-    key: "leads",
-    label: "לידים ומשפכים",
-    icon: Target,
+    key: "work",
+    label: "הזמנות ולקוחות",
+    icon: ShoppingBag,
     items: [
+      { to: "/admin/orders", label: "הזמנות", icon: ShoppingBag },
+      { to: "/admin/calendar", label: "יומן", icon: CalendarDays },
+      { to: "/admin/items", label: "אביזרים", icon: Package },
+      { to: "/admin/newborn-packages", label: "ניהול לקוחות", icon: ContactRound, alsoActive: ["/admin/outdoor-packages", "/admin/photo-clients"] },
+      { to: "/admin/clients", label: "לקוחות", icon: Users },
       { to: "/admin/leads", label: "לידים ופניות", icon: Target },
       { to: "/admin/funnel-leads", label: "לידים מהמשפכים והפעלה", icon: Sparkles },
       { to: "/admin/funnel-editor", label: "עורך משפכים", icon: Sparkles },
     ],
   },
-  { to: "/admin/clients", label: "לקוחות", icon: Users },
-  { to: "/admin/whatsapp", label: "וואטסאפ", icon: MessageSquare },
-  { to: "/admin/newborn-contract-text", label: "מלל הכנה+חוזה ניו-בורן", icon: FileText },
-  { to: "/admin/contract-text", label: "נוסח חוזים — חוץ וצילום כללי", icon: FileText },
-  { to: "/admin/outdoor-contract-text", label: "חוזה צילומי חוץ", icon: FileText },
-  { to: "/admin/email-design", label: "עיצוב מיילים", icon: Sparkles },
-  { to: "/admin/birth-basket-text", label: "מלל מימוש סל לידה", icon: Gift },
-  { to: "/admin/finance", label: "הכנסות והוצאות", icon: Wallet },
-  { to: "/admin/quotes", label: "הצעות מחיר", icon: FileText },
-  { to: "/admin/backup", label: "גיבוי נתונים", icon: Cloud },
   {
-    key: "club",
-    label: "מועדון",
-    icon: Gift,
-    optionKey: "admin_club",
+    key: "comms",
+    label: "תקשורת ושיווק",
+    icon: Mail,
     items: [
-      { to: "/admin/coupons", label: "קופונים", icon: Ticket },
-      { to: "/admin/subscriptions", label: "מנויים (כרטיסיות)", icon: CreditCard },
-      { to: "/admin/newsletter", label: "ניוזלטר", icon: Mail },
-      { to: "/admin/waitlist", label: "רשימת המתנה", icon: BellRing },
+      { to: "/admin/mail-chat", label: "מייל עסקי", icon: Mail },
+      { to: "/admin/whatsapp", label: "וואטסאפ", icon: MessageSquare },
+      { to: "/admin/email-design", label: "עיצוב מיילים", icon: Sparkles },
+      { to: "/admin/coupons", label: "קופונים", icon: Ticket, optionKey: "admin_club" },
+      { to: "/admin/subscriptions", label: "מנויים (כרטיסיות)", icon: CreditCard, optionKey: "admin_club" },
+      { to: "/admin/newsletter", label: "ניוזלטר", icon: Mail, optionKey: "admin_club" },
+      { to: "/admin/waitlist", label: "רשימת המתנה", icon: BellRing, optionKey: "admin_club" },
     ],
   },
   {
@@ -131,16 +122,34 @@ const links: NavEntry[] = [
   },
   {
     key: "photos",
-    label: "עיבוד תמונות וגלריות",
+    label: "תמונות וגלריות",
     icon: Images,
     items: [
       { to: "/admin/gallery", label: "גלריות", icon: Images },
       { to: "/admin/inspiration", label: "השראה למק״ט", icon: Camera },
+      { to: "/admin/photo-editor", label: "עריכת תמונות (AI)", icon: Wand2, optionKey: "admin_photo_editor" },
       { to: "/admin/photo-batch", label: "כיוונון תמונות (כמות גדולה)", icon: Sliders, optionKey: "admin_photo_tools" },
       { to: "/admin/photo-resize", label: "הקטנת תמונות וסימן מים", icon: Droplets, optionKey: "admin_photo_tools" },
+      { to: "/admin/albums", label: "אלבומים מותאמים אישית", icon: BookHeart, optionKey: "site_albums" },
       { to: "/admin/retouch-presets", label: "עיבוד AI ללקוחות (פריסטים)", icon: Sparkles, optionKey: "admin_photo_tools" },
     ],
   },
+  {
+    key: "money",
+    label: "כספים, חוזים ונתונים",
+    icon: Wallet,
+    items: [
+      { to: "/admin/finance", label: "הכנסות והוצאות", icon: Wallet },
+      { to: "/admin/quotes", label: "הצעות מחיר", icon: FileText },
+      { to: "/admin/analytics", label: "אנליטיקס", icon: BarChart3 },
+      { to: "/admin/newborn-contract-text", label: "מלל הכנה+חוזה ניו-בורן", icon: FileText },
+      { to: "/admin/contract-text", label: "נוסח חוזים — חוץ וצילום כללי", icon: FileText },
+      { to: "/admin/outdoor-contract-text", label: "חוזה צילומי חוץ", icon: FileText },
+      { to: "/admin/birth-basket-text", label: "מלל מימוש סל לידה", icon: Gift },
+      { to: "/admin/backup", label: "גיבוי נתונים", icon: Cloud },
+    ],
+  },
+  { to: "/admin/options", label: "מרכז אפשרויות", icon: SlidersHorizontal },
 ];
 
 const FULLSCREEN_PATHS = ["/admin/newborn-packages"];

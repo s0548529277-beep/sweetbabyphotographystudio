@@ -11,11 +11,14 @@ import {
 } from "./site-options";
 import { SYSTEM } from "./ai.functions";
 
-test("collages are off by default, everything else on", () => {
-  assert.equal(isOptionOn({}, "site_collages"), false);
-  for (const it of ALL_OPTION_ITEMS.filter((i) => i.key !== "site_collages")) {
+const OFF_BY_DEFAULT = ["site_collages", "site_albums", "admin_photo_editor"];
+
+test("collages, albums and the AI photo editor are off by default, everything else on", () => {
+  for (const key of OFF_BY_DEFAULT) assert.equal(isOptionOn({}, key), false, key);
+  for (const it of ALL_OPTION_ITEMS.filter((i) => !OFF_BY_DEFAULT.includes(i.key))) {
     assert.equal(isOptionOn({}, it.key), true, it.key);
   }
+  for (const key of OFF_BY_DEFAULT) assert.equal(isOptionOn({ [key]: true }, key), true, key);
 });
 
 test("a saved value wins over the default, an unknown key is off", () => {
