@@ -82,7 +82,7 @@ function useCaptionFonts() {
   return ready;
 }
 
-function loadStoredText(): { title: string; sub: string; en?: string } {
+function loadStoredText(): { title: string; sub: string; en?: string; birth?: { time: string; weight: string; place: string }; poem?: string } {
   try {
     const raw = localStorage.getItem(STORE_KEY);
     if (raw) {
@@ -117,6 +117,10 @@ function AlbumCaptionsPage() {
   const [title, setTitle] = useState("הצילום הראשון");
   const [sub, setSub] = useState("כסלו תשפ״ז");
   const [en, setEn] = useState("Welcome Baby");
+  const [birth, setBirth] = useState({ time: "07:45", weight: "3.220", place: "תל השומר" });
+  const [sizes, setSizes] = useState({ title: 1, sub: 1 });
+  const [letterCase, setLetterCase] = useState<"as" | "upper" | "lower">("as");
+  const [poem, setPoem] = useState("ויום אחד הוא הגיע…\nהנסיך הקטן שלנו\nשחיכינו לו כל כך\nבא להגדיל את המשפחה\nולמלא את חיינו במתיקות");
   const [localFonts, setLocalFonts] = useState<FontEntry[]>([]);
   const [seed, setSeed] = useState(7);
   const [scanning, setScanning] = useState(false);
@@ -134,15 +138,17 @@ function AlbumCaptionsPage() {
     setTitle(v.title);
     setSub(v.sub);
     if (typeof v.en === "string") setEn(v.en);
+    if (v.birth && typeof v.birth.time === "string") setBirth(v.birth);
+    if (typeof v.poem === "string") setPoem(v.poem);
     setLocalFonts(loadStoredFonts());
   }, []);
   useEffect(() => {
     try {
-      localStorage.setItem(STORE_KEY, JSON.stringify({ title, sub, en }));
+      localStorage.setItem(STORE_KEY, JSON.stringify({ title, sub, en, birth, poem }));
     } catch {
       // ignore
     }
-  }, [title, sub, en]);
+  }, [title, sub, en, birth, poem]);
 
   const combos = useMemo(() => buildComboStyles([...BUILTIN_FONTS, ...localFonts], seed), [localFonts, seed]);
   const allStyles = useMemo(() => [...combos, ...CAPTION_STYLES], [combos]);
@@ -186,6 +192,13 @@ function AlbumCaptionsPage() {
     title: title.trim(),
     sub: sub.trim(),
     en: en.trim(),
+    birthTime: birth.time,
+    birthWeight: birth.weight,
+    birthPlace: birth.place,
+    poem,
+    titleScale: sizes.title,
+    subScale: sizes.sub,
+    letterCase,
     color: colors[s.id]?.color ?? s.color,
     accent: colors[s.id]?.accent ?? s.accent,
   });
@@ -208,7 +221,7 @@ function AlbumCaptionsPage() {
     }, 250);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fontsReady, visible, title, sub, en, colors]);
+  }, [fontsReady, visible, title, sub, en, birth, poem, sizes, letterCase, colors]);
 
   // Large preview of the chosen style.
   useEffect(() => {
@@ -219,7 +232,7 @@ function AlbumCaptionsPage() {
     }, 150);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fontsReady, selectedId, allStyles, title, sub, en, colors]);
+  }, [fontsReady, selectedId, allStyles, title, sub, en, birth, poem, sizes, letterCase, colors]);
 
   const download = () => {
     if (!title.trim()) {
@@ -314,7 +327,81 @@ function AlbumCaptionsPage() {
               שורה באנגלית (לשילובים)
               <Input className="mt-1 text-base" dir="ltr" value={en} maxLength={60} onChange={(e) => setEn(e.target.value)} />
             </label>
+            <label className="mt-3 block text-sm">
+              שיר / ברכה ארוכה (לעיצובי השיר, שורה בכל שורה)
+              <textarea
+                className="mt-1 w-full rounded-md border border-primary/10 bg-background px-3 py-2 text-base"
+                rows={5}
+                maxLength={600}
+                value={poem}
+                onChange={(e) => setPoem(e.target.value)}
+              />
+            </label>
+            <div className="mt-3 rounded-2xl border border-primary/10 p-3">
+              <p className="text-sm font-medium">פרטי לידה (לעיצובי "פרטי לידה")</p>
+              <div className="mt-2 grid grid-cols-3 gap-2">
+                <label className="text-xs">
+                  שעה
+                  <Input className="mt-1 text-base" dir="ltr" value={birth.time} maxLength={12} onChange={(e) => setBirth((b) => ({ ...b, time: e.target.value }))} />
+                </label>
+                <label className="text-xs">
+                  משקל
+                  <Input className="mt-1 text-base" dir="ltr" value={birth.weight} maxLength={12} onChange={(e) => setBirth((b) => ({ ...b, weight: e.target.value }))} />
+                </label>
+                <label className="text-xs">
+                  מקום
+                  <Input className="mt-1 text-base" value={birth.place} maxLength={30} onChange={(e) => setBirth((b) => ({ ...b, place: e.target.value }))} />
+                </label>
+              </div>
+              <p className="mt-1 text-[11px] text-muted-foreground">בפרטי לידה: הכותרת = השם, השורה מתחת = התאריך. שדה ריק לא מוצג.</p>
+            </div>
             <p className="mt-2 text-xs text-muted-foreground">בעיצובי "תאריכים" השורה השנייה היא התאריך הגדול. השורה באנגלית מופיעה רק בשילובי עברית ואנגלית.</p>
+          </AdminCard>
+
+          <AdminCard title="גודל ואותיות">
+            {(
+              [
+                ["title", "גודל הכותרת"],
+                ["sub", "גודל שאר הטקסט"],
+              ] as const
+            ).map(([k, label]) => (
+              <label key={k} className="mb-3 block text-sm">
+                {label}: {Math.round(sizes[k] * 100)}%
+                <input
+                  type="range"
+                  min={50}
+                  max={160}
+                  step={5}
+                  value={Math.round(sizes[k] * 100)}
+                  onChange={(e) => setSizes((v) => ({ ...v, [k]: Number(e.target.value) / 100 }))}
+                  className="mt-1 w-full accent-[hsl(var(--primary))]"
+                />
+              </label>
+            ))}
+            <p className="text-sm">אותיות באנגלית</p>
+            <div className="mt-1 flex flex-wrap gap-2 text-sm">
+              {(
+                [
+                  ["as", "כמו שכתבתי"],
+                  ["upper", "ABC גדולות"],
+                  ["lower", "abc קטנות"],
+                ] as const
+              ).map(([k, l]) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => setLetterCase(k)}
+                  className={`rounded-full border px-3 py-1 ${letterCase === k ? "border-primary bg-primary text-primary-foreground" : "border-primary/10 bg-card"}`}
+                >
+                  {l}
+                </button>
+              ))}
+            </div>
+            {(sizes.title !== 1 || sizes.sub !== 1 || letterCase !== "as") && (
+              <Button className="mt-3" variant="ghost" size="sm" onClick={() => { setSizes({ title: 1, sub: 1 }); setLetterCase("as"); }}>
+                <RotateCcw className="ml-1 h-4 w-4" /> חזרה לגודל המקורי
+              </Button>
+            )}
           </AdminCard>
 
           <AdminCard title="הגופנים במחשב שלי">

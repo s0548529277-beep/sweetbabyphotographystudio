@@ -10,12 +10,16 @@ const CX = W / 2;
 const CY = H / 2;
 const MAX_W = 2900;
 
-export type CaptionParams = { title: string; sub: string; color: string; accent: string; /** English line used by the Hebrew + English combinations */ en?: string };
+export type CaptionParams = { title: string; sub: string; color: string; accent: string; /** English line used by the Hebrew + English combinations */ en?: string; /** birth details (פרטי לידה) */ birthTime?: string; birthWeight?: string; birthPlace?: string; /** long text, one line per row (poem / blessing) */ poem?: string; /** letter size: title / everything else (1 = as designed) */ titleScale?: number; subScale?: number; /** English letters: as typed, ALL CAPS or all small */ letterCase?: "as" | "upper" | "lower" };
 
 export type CaptionCategory = { id: string; label: string };
 
 export const CAPTION_CATEGORIES: CaptionCategory[] = [
   { id: "combos", label: "שילובי עברית ואנגלית" },
+  { id: "birth", label: "פרטי לידה" },
+  { id: "inspo", label: "בהשראת הדוגמאות" },
+  { id: "leafheart", label: "עלים ולבבות בצורות" },
+  { id: "circle", label: "עיגולים וכיתוב מעגלי" },
   { id: "elegant", label: "אלגנטי" },
   { id: "gold", label: "זהב" },
   { id: "soft", label: "רך וכתב יד" },
@@ -113,8 +117,17 @@ function fit(c: CanvasRenderingContext2D, s: string, weight: number | string, si
   return sz;
 }
 
+// Letter-size choice of the current render: the title gets titleScale, every other text subScale.
+let curTitle = "";
+let curTitleScale = 1;
+let curSubScale = 1;
+function scaled(s: string, size: number) {
+  return size * (s === curTitle ? curTitleScale : curSubScale);
+}
+
 function text(c: CanvasRenderingContext2D, s: string, x: number, y: number, weight: number | string, size: number, family: string, o: TextOpts = {}) {
   if (!s) return { w: 0, size };
+  size = scaled(s, size);
   const sp = o.spacing ?? 0;
   const sz = fit(c, s, weight, size, family, sp, o.maxW);
   c.save();
@@ -154,6 +167,7 @@ function text(c: CanvasRenderingContext2D, s: string, x: number, y: number, weig
 }
 
 function measure(c: CanvasRenderingContext2D, s: string, weight: number | string, size: number, family: string, spacing = 0) {
+  size = scaled(s, size);
   const sz = fit(c, s, weight, size, family, spacing);
   c.save();
   c.font = font(weight, sz, family);
@@ -866,7 +880,17 @@ function opaqueBounds(c: CanvasRenderingContext2D, w: number, h: number) {
 }
 
 /** Draws a style at the given scale and returns a canvas cropped to the caption (+ a small transparent margin). */
-export function renderCaption(style: CaptionStyle, p: CaptionParams, scale = 1): HTMLCanvasElement {
+function applyCase(s: string | undefined, mode: CaptionParams["letterCase"]) {
+  if (!s || !mode || mode === "as") return s;
+  return mode === "upper" ? s.toUpperCase() : s.toLowerCase();
+}
+
+export function renderCaption(style: CaptionStyle, p0: CaptionParams, scale = 1): HTMLCanvasElement {
+  const m = p0.letterCase;
+  const p: CaptionParams = { ...p0, title: applyCase(p0.title, m) ?? "", sub: applyCase(p0.sub, m) ?? "", en: applyCase(p0.en, m), poem: applyCase(p0.poem, m) };
+  curTitle = p.title;
+  curTitleScale = Math.min(2, Math.max(0.4, p.titleScale ?? 1));
+  curSubScale = Math.min(2, Math.max(0.4, p.subScale ?? 1));
   const big = document.createElement("canvas");
   big.width = Math.round(W * scale);
   big.height = Math.round(H * scale);
@@ -1108,3 +1132,923 @@ export function buildComboStyles(fonts: FontEntry[], seed: number, count = 24): 
   }
   return out;
 }
+
+// ---------- shapes: natural leaves, hearts, circles, text on a circular path ----------
+
+/** One natural leaf: pointed tip, soft gradient, midrib and side veins. Angle 0 = pointing right. */
+function naturalLeaf(c: CanvasRenderingContext2D, x: number, y: number, len: number, angle: number, color: string, alpha = 1) {
+  const w = len * 0.42;
+  c.save();
+  c.translate(x, y);
+  c.rotate(angle);
+  c.globalAlpha *= alpha;
+  const g = c.createLinearGradient(0, -w / 2, 0, w / 2);
+  g.addColorStop(0, shade(color, 0.25));
+  g.addColorStop(1, shade(color, -0.25));
+  c.fillStyle = g;
+  c.beginPath();
+  c.moveTo(0, 0);
+  c.bezierCurveTo(len * 0.25, -w * 0.75, len * 0.7, -w * 0.6, len, 0);
+  c.bezierCurveTo(len * 0.7, w * 0.6, len * 0.25, w * 0.75, 0, 0);
+  c.fill();
+  c.strokeStyle = shade(color, 0.45);
+  c.lineCap = "round";
+  c.lineWidth = Math.max(1.5, len * 0.025);
+  c.beginPath();
+  c.moveTo(len * 0.04, 0);
+  c.quadraticCurveTo(len * 0.5, -w * 0.06, len * 0.94, 0);
+  c.stroke();
+  c.lineWidth = Math.max(1, len * 0.014);
+  for (let i = 1; i <= 4; i++) {
+    const t = i / 5.5;
+    for (const side of [-1, 1]) {
+      c.beginPath();
+      c.moveTo(len * t, 0);
+      c.quadraticCurveTo(len * (t + 0.08), side * w * 0.18, len * (t + 0.16), side * w * 0.3);
+      c.stroke();
+    }
+  }
+  c.restore();
+}
+
+/** A curved stem with natural leaves on both sides, getting smaller toward the tip. dir 1 = grows right. */
+function naturalBranch(c: CanvasRenderingContext2D, x: number, y: number, dir: 1 | -1, color: string, len = 560, bend = -0.18, alpha = 1) {
+  c.save();
+  c.translate(x, y);
+  c.scale(dir, 1);
+  c.globalAlpha *= alpha;
+  const cy = len * bend;
+  const pt = (t: number) => ({ x: len * t, y: 2 * (1 - t) * t * cy });
+  c.strokeStyle = shade(color, -0.2);
+  c.lineWidth = 6;
+  c.lineCap = "round";
+  c.beginPath();
+  c.moveTo(0, 0);
+  c.quadraticCurveTo(len / 2, cy, len, 0);
+  c.stroke();
+  const n = 6;
+  for (let i = 0; i < n; i++) {
+    const t = 0.12 + (i / n) * 0.82;
+    const p = pt(t);
+    const size = 150 - i * 14;
+    naturalLeaf(c, p.x, p.y, size, -0.75 - i * 0.04, color);
+    naturalLeaf(c, p.x + 18, p.y, size * 0.92, 0.65 + i * 0.04, color);
+  }
+  naturalLeaf(c, len - 10, 0, 120, 0.05, color);
+  c.restore();
+}
+
+function heartPath(c: CanvasRenderingContext2D, cx: number, cy: number, w: number) {
+  const s = w / 2;
+  c.beginPath();
+  c.moveTo(cx, cy + s * 0.95);
+  c.bezierCurveTo(cx - s * 1.45, cy + s * 0.05, cx - s * 0.95, cy - s * 1.2, cx, cy - s * 0.42);
+  c.bezierCurveTo(cx + s * 0.95, cy - s * 1.2, cx + s * 1.45, cy + s * 0.05, cx, cy + s * 0.95);
+  c.closePath();
+}
+
+/** Text along a circle: on the top arc (reads left to right over the top) or the bottom arc (upright, under). */
+function arcText(c: CanvasRenderingContext2D, s: string, cx: number, cy: number, r: number, top: boolean, weight: number | string, size: number, family: string, fill: string, spacing = 8) {
+  if (!s) return;
+  size = scaled(s, size);
+  const rtl = /[֐-׿]/.test(s);
+  // Visual order left to right: Hebrew is drawn reversed so it still reads right to left.
+  const chars = rtl ? Array.from(s).reverse() : Array.from(s);
+  c.save();
+  c.font = font(weight, size, family);
+  setSpacing(c, 0);
+  c.fillStyle = fill;
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  const widths = chars.map((ch) => c.measureText(ch).width + spacing);
+  let total = widths.reduce((a, b) => a + b, 0);
+  const maxAngle = Math.PI * 0.95;
+  let scale = 1;
+  if (total / r > maxAngle) {
+    scale = (maxAngle * r) / total;
+    c.font = font(weight, size * scale, family);
+    for (let i = 0; i < chars.length; i++) widths[i] = c.measureText(chars[i]).width + spacing * scale;
+    total = widths.reduce((a, b) => a + b, 0);
+  }
+  let a = top ? -Math.PI / 2 - total / r / 2 : Math.PI / 2 + total / r / 2;
+  chars.forEach((ch, i) => {
+    const step = widths[i] / r;
+    const mid = top ? a + step / 2 : a - step / 2;
+    c.save();
+    c.translate(cx + r * Math.cos(mid), cy + r * Math.sin(mid));
+    c.rotate(top ? mid + Math.PI / 2 : mid - Math.PI / 2);
+    c.fillText(ch, 0, 0);
+    c.restore();
+    a = top ? a + step : a - step;
+  });
+  c.restore();
+}
+
+const SHAPE_STYLES: CaptionStyle[] = [
+  // עלים ולבבות בצורות
+  {
+    id: "natural-branches",
+    cat: "leafheart",
+    name: "ענפים טבעיים",
+    color: "#3f4a3c",
+    accent: "#7f9a6e",
+    draw(c, p) {
+      const t = text(c, p.title, CX, CY - 40, 400, 240, "Bellefair", { fill: p.color, maxW: 1700 });
+      const half = t.w / 2 + 50;
+      naturalBranch(c, CX + half, CY - 30, 1, p.accent, 480);
+      naturalBranch(c, CX - half, CY - 30, -1, p.accent, 480);
+      text(c, p.sub, CX, CY + 150, 400, 70, "Heebo", { fill: p.color, spacing: 18 });
+    },
+  },
+  {
+    id: "leaf-arch",
+    cat: "leafheart",
+    name: "קשת עלים מתחת",
+    color: "#4a4038",
+    accent: "#8aa27a",
+    draw(c, p) {
+      text(c, p.title, CX, CY - 120, 700, 250, "Frank Ruhl Libre", { fill: p.color });
+      naturalBranch(c, CX - 30, CY + 70, 1, p.accent, 560, 0.22);
+      naturalBranch(c, CX + 30, CY + 70, -1, p.accent, 560, 0.22);
+      text(c, p.sub, CX, CY + 230, 400, 66, "Heebo", { fill: p.color, spacing: 18 });
+    },
+  },
+  {
+    id: "leaf-soft",
+    cat: "leafheart",
+    name: "עלים שקופים ברקע",
+    color: "#3e3029",
+    accent: "#9db08c",
+    draw(c, p) {
+      naturalBranch(c, CX - 520, CY + 40, 1, p.accent, 520, -0.3, 0.35);
+      naturalBranch(c, CX + 520, CY - 60, -1, p.accent, 520, 0.3, 0.35);
+      text(c, p.title, CX, CY - 40, 700, 260, "Frank Ruhl Libre", { fill: p.color });
+      text(c, p.sub, CX, CY + 150, 400, 70, "Bellefair", { fill: p.color, spacing: 16 });
+    },
+  },
+  {
+    id: "heart-outline",
+    cat: "leafheart",
+    name: "לב קו דק",
+    color: "#7a4a52",
+    accent: "#d48b9b",
+    draw(c, p) {
+      c.save();
+      heartPath(c, CX, CY, 1150);
+      c.strokeStyle = p.accent;
+      c.lineWidth = 9;
+      c.stroke();
+      c.restore();
+      text(c, p.title, CX, CY - 60, 700, 170, "Frank Ruhl Libre", { fill: p.color, maxW: 760 });
+      text(c, p.sub, CX, CY + 80, 400, 60, "Heebo", { fill: p.color, spacing: 12, maxW: 600 });
+    },
+  },
+  {
+    id: "heart-solid",
+    cat: "leafheart",
+    name: "לב מלא (לא שקוף)",
+    color: "#ffffff",
+    accent: "#e8a2b0",
+    draw(c, p) {
+      c.save();
+      heartPath(c, CX, CY, 1150);
+      const g = c.createLinearGradient(0, CY - 500, 0, CY + 550);
+      g.addColorStop(0, shade(p.accent, 0.2));
+      g.addColorStop(1, shade(p.accent, -0.12));
+      c.fillStyle = g;
+      c.shadowColor = "rgba(0,0,0,0.15)";
+      c.shadowBlur = 30;
+      c.shadowOffsetY = 14;
+      c.fill();
+      c.restore();
+      text(c, p.title, CX, CY - 60, 700, 170, "Rubik", { fill: p.color, maxW: 760 });
+      text(c, p.sub, CX, CY + 80, 400, 62, "Rubik", { fill: p.color, spacing: 10, maxW: 600 });
+    },
+  },
+  {
+    id: "heart-glass",
+    cat: "leafheart",
+    name: "לב חצי שקוף",
+    color: "#5a3a42",
+    accent: "#e8a2b0",
+    draw(c, p) {
+      c.save();
+      heartPath(c, CX, CY, 1150);
+      c.globalAlpha = 0.35;
+      c.fillStyle = p.accent;
+      c.fill();
+      c.globalAlpha = 1;
+      c.strokeStyle = p.accent;
+      c.lineWidth = 5;
+      c.stroke();
+      c.restore();
+      text(c, p.title, CX, CY - 60, 700, 170, "Bellefair", { fill: p.color, maxW: 760 });
+      text(c, p.sub, CX, CY + 80, 400, 62, "Heebo", { fill: p.color, spacing: 12, maxW: 600 });
+    },
+  },
+  {
+    id: "heart-double",
+    cat: "leafheart",
+    name: "לב כפול מצויר",
+    color: "#4a3a33",
+    accent: "#c98e8e",
+    draw(c, p) {
+      c.save();
+      c.strokeStyle = p.accent;
+      c.lineWidth = 7;
+      c.lineJoin = "round";
+      heartPath(c, CX - 10, CY + 6, 1150);
+      c.stroke();
+      c.lineWidth = 4;
+      c.translate(CX, CY);
+      c.rotate(0.03);
+      heartPath(c, 14, -4, 1110);
+      c.stroke();
+      c.restore();
+      text(c, p.title, CX, CY - 60, 700, 190, "Amatic SC", { fill: p.color, maxW: 760, spacing: 4 });
+      text(c, p.sub, CX, CY + 90, 700, 80, "Amatic SC", { fill: p.accent, maxW: 600 });
+    },
+  },
+  {
+    id: "heart-leaves",
+    cat: "leafheart",
+    name: "לב של עלים",
+    color: "#3f4a3c",
+    accent: "#86a074",
+    draw(c, p) {
+      // leaves following the heart outline, both halves
+      const s = 575;
+      const pts = 40;
+      for (let i = 0; i < pts; i++) {
+        const t = i / pts;
+        const a = t * Math.PI * 2;
+        const x = 16 * Math.sin(a) ** 3;
+        const y = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a));
+        const nx = CX + (x / 17) * s;
+        const ny = CY - 40 + (y / 17) * s;
+        const tx = 48 * Math.sin(a) ** 2 * Math.cos(a);
+        const ty = 13 * Math.sin(a) - 10 * Math.sin(2 * a) - 6 * Math.sin(3 * a) - 4 * Math.sin(4 * a);
+        const ang = Math.atan2(ty, tx);
+        naturalLeaf(c, nx, ny, 125, ang + (i % 2 ? 0.55 : -0.55), p.accent);
+      }
+      text(c, p.title, CX, CY - 80, 700, 160, "Frank Ruhl Libre", { fill: p.color, maxW: 720 });
+      text(c, p.sub, CX, CY + 60, 400, 58, "Heebo", { fill: p.color, spacing: 12, maxW: 560 });
+    },
+  },
+  {
+    id: "hearts-scatter",
+    cat: "leafheart",
+    name: "לבבות מפוזרים",
+    color: "#6b4f5a",
+    accent: "#eab0bd",
+    draw(c, p) {
+      const t = text(c, p.title, CX, CY - 40, 700, 250, "Frank Ruhl Libre", { fill: p.color });
+      const half = t.w / 2;
+      const spots: Array<[number, number, number, number]> = [
+        [-half - 120, -130, 90, 1],
+        [-half - 40, 60, 55, 0.6],
+        [-half - 210, 20, 40, 0.45],
+        [half + 120, -110, 80, 0.9],
+        [half + 200, 40, 50, 0.5],
+        [half + 60, 90, 36, 0.4],
+      ];
+      for (const [dx, dy, w, al] of spots) {
+        c.save();
+        c.globalAlpha = al;
+        heartPath(c, CX + dx, CY + dy, w * 1.6);
+        c.fillStyle = p.accent;
+        c.fill();
+        c.restore();
+      }
+      text(c, p.sub, CX, CY + 150, 400, 70, "Heebo", { fill: p.color, spacing: 18 });
+    },
+  },
+
+  // עיגולים וכיתוב מעגלי
+  {
+    id: "circle-solid",
+    cat: "circle",
+    name: "עיגול מלא (לא שקוף)",
+    color: "#ffffff",
+    accent: "#a18266",
+    draw(c, p) {
+      c.save();
+      c.fillStyle = p.accent;
+      c.shadowColor = "rgba(0,0,0,0.15)";
+      c.shadowBlur = 24;
+      c.shadowOffsetY = 10;
+      c.beginPath();
+      c.arc(CX, CY, 500, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+      text(c, p.title, CX, CY - 40, 700, 190, "Frank Ruhl Libre", { fill: p.color, maxW: 800 });
+      text(c, p.sub, CX, CY + 110, 400, 66, "Heebo", { fill: p.color, spacing: 14, maxW: 640 });
+    },
+  },
+  {
+    id: "circle-glass",
+    cat: "circle",
+    name: "עיגול חצי שקוף",
+    color: "#3e3029",
+    accent: "#d8b4a0",
+    draw(c, p) {
+      c.save();
+      c.globalAlpha = 0.4;
+      c.fillStyle = p.accent;
+      c.beginPath();
+      c.arc(CX, CY, 500, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+      text(c, p.title, CX, CY - 40, 700, 190, "Bellefair", { fill: p.color, maxW: 800 });
+      text(c, p.sub, CX, CY + 110, 400, 66, "Heebo", { fill: p.color, spacing: 14, maxW: 640 });
+    },
+  },
+  {
+    id: "circle-line",
+    cat: "circle",
+    name: "עיגול קו דק",
+    color: "#3e3029",
+    accent: "#b89a7a",
+    draw(c, p) {
+      c.save();
+      c.strokeStyle = p.accent;
+      c.lineWidth = 6;
+      c.beginPath();
+      c.arc(CX, CY, 500, 0, Math.PI * 2);
+      c.stroke();
+      c.restore();
+      text(c, p.title, CX, CY - 40, 300, 190, "Frank Ruhl Libre", { fill: p.color, maxW: 800 });
+      line(c, CX - 160, CY + 60, CX + 160, CY + 60, p.accent, 3);
+      text(c, p.sub, CX, CY + 130, 400, 60, "Heebo", { fill: p.color, spacing: 16, maxW: 640 });
+    },
+  },
+  {
+    id: "circle-path",
+    cat: "circle",
+    name: "כיתוב על מסלול עגול",
+    color: "#4a2f26",
+    accent: "#c49a6c",
+    draw(c, p) {
+      c.save();
+      c.strokeStyle = p.accent;
+      c.lineWidth = 5;
+      c.beginPath();
+      c.arc(CX, CY, 360, 0, Math.PI * 2);
+      c.stroke();
+      c.restore();
+      arcText(c, p.title, CX, CY, 450, true, 700, 120, "Frank Ruhl Libre", p.color, 6);
+      arcText(c, p.sub, CX, CY, 450, false, 400, 80, "Heebo", p.accent, 14);
+      heart(c, CX, CY + 10, 200, p.accent);
+    },
+  },
+  {
+    id: "circle-path-solid",
+    cat: "circle",
+    name: "חותמת מסלול מלאה",
+    color: "#ffffff",
+    accent: "#7f9a6e",
+    draw(c, p) {
+      c.save();
+      c.fillStyle = p.accent;
+      c.beginPath();
+      c.arc(CX, CY, 560, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = p.color;
+      c.lineWidth = 4;
+      c.beginPath();
+      c.arc(CX, CY, 340, 0, Math.PI * 2);
+      c.stroke();
+      c.restore();
+      arcText(c, p.title, CX, CY, 440, true, 700, 110, "Rubik", p.color, 10);
+      arcText(c, p.sub, CX, CY, 440, false, 400, 76, "Rubik", p.color, 16);
+      star(c, CX - 470, CY, 22, p.color);
+      star(c, CX + 470, CY, 22, p.color);
+      heart(c, CX, CY + 10, 180, p.color);
+    },
+  },
+  {
+    id: "circle-path-leaves",
+    cat: "circle",
+    name: "מסלול עגול עם עלים",
+    color: "#3f4a3c",
+    accent: "#86a074",
+    draw(c, p) {
+      for (let i = 0; i < 14; i++) {
+        const a = Math.PI * 0.12 + (i / 13) * Math.PI * 0.76; // lower half
+        naturalLeaf(c, CX + Math.cos(a) * 330, CY + Math.sin(a) * 330, 95, a + Math.PI / 2 + (i % 2 ? 0.45 : -0.45), p.accent);
+      }
+      arcText(c, p.title, CX, CY, 420, true, 700, 120, "Bellefair", p.color, 6);
+      text(c, p.sub, CX, CY + 10, 400, 80, "Heebo", { fill: p.color, spacing: 12, maxW: 520 });
+    },
+  },
+  {
+    id: "circle-inside-ring",
+    cat: "circle",
+    name: "כיתוב בתוך עיגול כפול",
+    color: "#5b4a6b",
+    accent: "#d9a7b8",
+    draw(c, p) {
+      c.save();
+      c.strokeStyle = p.accent;
+      c.lineWidth = 10;
+      c.beginPath();
+      c.arc(CX, CY, 520, 0, Math.PI * 2);
+      c.stroke();
+      c.lineWidth = 3;
+      c.setLineDash([4, 18]);
+      c.lineCap = "round";
+      c.beginPath();
+      c.arc(CX, CY, 470, 0, Math.PI * 2);
+      c.stroke();
+      c.restore();
+      text(c, p.title, CX, CY - 50, 400, 200, "Amatic SC", { fill: p.color, maxW: 780, spacing: 4 });
+      text(c, p.sub, CX, CY + 100, 700, 90, "Amatic SC", { fill: p.accent, maxW: 640 });
+    },
+  },
+];
+
+CAPTION_STYLES.push(...SHAPE_STYLES);
+
+// ---------- birth details (פרטי לידה) ----------
+// Reference (owner's example, 2026-12-02): a script name ("Ilay") with two small sprigs on its sides,
+// the date in small letters under it, a horizontal line, then three columns split by thin vertical
+// lines, each with a line icon on top and a value under it: clock = time (07:45), weight bag with "kg"
+// = weight (3.220), map pin = place (תל השומר). Light cream on a taupe photo background.
+
+function hasHe(s: string) {
+  return /[֐-׿]/.test(s);
+}
+/** Name font: a script font for English names, an elegant Hebrew font for Hebrew names. */
+function nameFont(s: string, script = "Allura") {
+  return hasHe(s) ? { family: "Frank Ruhl Libre", weight: 300 as number | string } : { family: script, weight: 400 as number | string };
+}
+
+function sprig(c: CanvasRenderingContext2D, x: number, y: number, dir: 1 | -1, color: string, size = 110) {
+  c.save();
+  c.translate(x, y);
+  c.scale(dir * (size / 110), size / 110);
+  c.strokeStyle = color;
+  c.lineWidth = 4;
+  c.lineCap = "round";
+  c.beginPath();
+  c.moveTo(0, 0);
+  c.lineTo(110, 0);
+  c.stroke();
+  for (const [px, up] of [[30, 1], [55, -1], [78, 1], [96, -1]] as const) {
+    c.beginPath();
+    c.moveTo(px, 0);
+    c.quadraticCurveTo(px + 10, up * -16, px + 22, up * -24);
+    c.stroke();
+    c.beginPath();
+    c.moveTo(px - 2, 0);
+    c.quadraticCurveTo(px + 6, up * 14, px + 18, up * 20);
+    c.stroke();
+  }
+  c.restore();
+}
+
+type BirthIcon = "time" | "weight" | "place";
+function birthIcon(c: CanvasRenderingContext2D, kind: BirthIcon, x: number, y: number, s: number, color: string) {
+  c.save();
+  c.translate(x, y);
+  c.scale(s / 100, s / 100);
+  c.strokeStyle = color;
+  c.fillStyle = color;
+  c.lineWidth = 6;
+  c.lineCap = "round";
+  c.lineJoin = "round";
+  if (kind === "time") {
+    c.beginPath();
+    c.arc(0, 0, 40, 0, Math.PI * 2);
+    c.stroke();
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.lineTo(0, -24);
+    c.moveTo(0, 0);
+    c.lineTo(17, 9);
+    c.stroke();
+  } else if (kind === "weight") {
+    c.beginPath();
+    c.arc(0, -36, 9, 0, Math.PI * 2);
+    c.stroke();
+    c.beginPath();
+    c.moveTo(-24, -26);
+    c.lineTo(24, -26);
+    c.lineTo(36, 42);
+    c.lineTo(-36, 42);
+    c.closePath();
+    c.stroke();
+    c.font = "700 26px 'Heebo', sans-serif";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillText("kg", 0, 12);
+  } else {
+    c.beginPath();
+    c.moveTo(0, 46);
+    c.bezierCurveTo(-14, 26, -34, 4, -34, -14);
+    c.arc(0, -14, 34, Math.PI, 0);
+    c.bezierCurveTo(34, 4, 14, 26, 0, 46);
+    c.closePath();
+    c.stroke();
+    c.beginPath();
+    c.arc(0, -14, 11, 0, Math.PI * 2);
+    c.stroke();
+  }
+  c.restore();
+}
+
+function birthItems(p: CaptionParams): Array<{ icon: BirthIcon; value: string }> {
+  return [
+    // Same order as the reference: place on the right, weight in the middle, time on the left.
+    { icon: "place" as const, value: (p.birthPlace ?? "").trim() },
+    { icon: "weight" as const, value: (p.birthWeight ?? "").trim() },
+    { icon: "time" as const, value: (p.birthTime ?? "").trim() },
+  ].filter((i) => i.value);
+}
+
+function birthHeader(c: CanvasRenderingContext2D, p: CaptionParams, y: number, color: string, accent: string, script = "Allura", size = 300) {
+  const nf = nameFont(p.title, script);
+  const t = text(c, p.title, CX, y, nf.weight, size, nf.family, { fill: color, maxW: 1700 });
+  sprig(c, CX - t.w / 2 - 60, y + 20, -1, accent);
+  sprig(c, CX + t.w / 2 + 60, y + 20, 1, accent);
+  text(c, p.sub, CX, y + size * (hasHe(p.title) ? 0.5 : 0.66), 400, 58, "Heebo", { fill: color, spacing: 10 });
+}
+
+const BIRTH_STYLES: CaptionStyle[] = [
+  {
+    id: "birth-columns",
+    cat: "birth",
+    name: "שם, קו ושלוש עמודות",
+    color: "#4a3a33",
+    accent: "#4a3a33",
+    draw(c, p) {
+      birthHeader(c, p, CY - 360, p.color, p.accent);
+      const items = birthItems(p);
+      if (!items.length) return;
+      const colW = 330;
+      const w = colW * items.length;
+      const top = CY - 70;
+      line(c, CX - w / 2 - 20, top, CX + w / 2 + 20, top, p.accent, 5);
+      items.forEach((it, i) => {
+        // first item on the right (Hebrew reading order)
+        const x = CX + w / 2 - colW / 2 - i * colW;
+        birthIcon(c, it.icon, x, top + 110, 64, p.accent);
+        text(c, it.value, x, top + 220, 400, 62, "Heebo", { fill: p.color, maxW: colW - 30 });
+        if (i < items.length - 1) line(c, x - colW / 2, top, x - colW / 2, top + 300, p.accent, 5);
+      });
+    },
+  },
+  {
+    id: "birth-columns-white",
+    cat: "birth",
+    name: "עמודות בלבן (לתמונה כהה)",
+    color: "#fbf6ee",
+    accent: "#fbf6ee",
+    draw(c, p) {
+      BIRTH_STYLES[0].draw(c, p);
+    },
+  },
+  {
+    id: "birth-row",
+    cat: "birth",
+    name: "שורה אחת עם נקודות",
+    color: "#3e3029",
+    accent: "#b89a7a",
+    draw(c, p) {
+      birthHeader(c, p, CY - 180, p.color, p.accent, "Great Vibes", 280);
+      const items = birthItems(p);
+      if (!items.length) return;
+      const values = items.map((i) => i.value);
+      const joined = values.join("   •   ");
+      text(c, joined, CX, CY + 130, 400, 66, "Heebo", { fill: p.color, spacing: 6 });
+    },
+  },
+  {
+    id: "birth-badges",
+    cat: "birth",
+    name: "עיגולים עם סמלים",
+    color: "#ffffff",
+    accent: "#c9a99a",
+    draw(c, p) {
+      birthHeader(c, p, CY - 330, shade(p.accent, -0.45), p.accent, "Dancing Script", 260);
+      const items = birthItems(p);
+      const gap = 380;
+      items.forEach((it, i) => {
+        const x = CX + ((items.length - 1) / 2) * gap - i * gap;
+        c.save();
+        c.fillStyle = p.accent;
+        c.beginPath();
+        c.arc(x, CY + 90, 160, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+        birthIcon(c, it.icon, x, CY + 40, 54, p.color);
+        text(c, it.value, x, CY + 135, 600, 52, "Heebo", { fill: p.color, maxW: 260 });
+      });
+    },
+  },
+  {
+    id: "birth-list",
+    cat: "birth",
+    name: "רשימה עם סמלים",
+    color: "#3e3029",
+    accent: "#a18266",
+    draw(c, p) {
+      const nf = nameFont(p.title, "Great Vibes");
+      text(c, p.title, CX, CY - 330, nf.weight, 280, nf.family, { fill: p.color });
+      text(c, p.sub, CX, CY - 140, 400, 60, "Heebo", { fill: p.accent, spacing: 14 });
+      const items = birthItems(p);
+      items.forEach((it, i) => {
+        const y = CY - 30 + i * 130;
+        birthIcon(c, it.icon, CX + 170, y, 56, p.accent);
+        text(c, it.value, CX + 100, y, 400, 64, "Heebo", { fill: p.color, align: "right" });
+      });
+    },
+  },
+  {
+    id: "birth-card",
+    cat: "birth",
+    name: "כרטיס מלא (לא שקוף)",
+    color: "#4a3a33",
+    accent: "#efe4d3",
+    draw(c, p) {
+      c.save();
+      c.fillStyle = p.accent;
+      c.shadowColor = "rgba(0,0,0,0.12)";
+      c.shadowBlur = 30;
+      c.shadowOffsetY = 12;
+      roundRect(c, CX - 760, CY - 560, 1520, 1080, 40);
+      c.fill();
+      c.restore();
+      c.save();
+      c.strokeStyle = p.color;
+      c.globalAlpha = 0.35;
+      c.lineWidth = 3;
+      roundRect(c, CX - 720, CY - 520, 1440, 1000, 28);
+      c.stroke();
+      c.restore();
+      BIRTH_STYLES[0].draw(c, { ...p, accent: p.color });
+    },
+  },
+  {
+    id: "birth-glass",
+    cat: "birth",
+    name: "כרטיס חצי שקוף",
+    color: "#fbf6ee",
+    accent: "#3e3029",
+    draw(c, p) {
+      c.save();
+      c.globalAlpha = 0.35;
+      c.fillStyle = p.accent;
+      roundRect(c, CX - 760, CY - 560, 1520, 1080, 40);
+      c.fill();
+      c.restore();
+      BIRTH_STYLES[0].draw(c, { ...p, accent: p.color });
+    },
+  },
+  {
+    id: "birth-circle",
+    cat: "birth",
+    name: "שם במסלול עגול",
+    color: "#4a2f26",
+    accent: "#c49a6c",
+    draw(c, p) {
+      const items = birthItems(p);
+      c.save();
+      c.strokeStyle = p.accent;
+      c.lineWidth = 5;
+      c.beginPath();
+      c.arc(CX, CY, 400, 0, Math.PI * 2);
+      c.stroke();
+      c.restore();
+      arcText(c, p.title, CX, CY, 490, true, hasHe(p.title) ? 700 : 400, 150, hasHe(p.title) ? "Frank Ruhl Libre" : "Allura", p.color, 4);
+      arcText(c, p.sub, CX, CY, 480, false, 400, 64, "Heebo", p.accent, 14);
+      items.forEach((it, i) => {
+        const y = CY - 130 + i * 130;
+        birthIcon(c, it.icon, CX + 150, y, 50, p.accent);
+        text(c, it.value, CX + 90, y, 400, 58, "Heebo", { fill: p.color, align: "right", maxW: 420 });
+      });
+    },
+  },
+];
+
+CAPTION_STYLES.push(...BIRTH_STYLES);
+
+// ---------- inspired by the owner's examples (2026-12-02) ----------
+// 1 thin script name between two sprigs ("Elcanan"); 2 three stacked weights: thin / heavy / handwritten
+// ("תמיד / יש סיבה / לחייך"); 3 bold title with a handwritten line crossing it ("לסבא וסבתא" + "שנה טובה");
+// 4 small serif heading over a long handwritten line ("Para los abuelos"); 5 a square frame of small
+// flowers and leaves with a centred poem (script first line, the name in script, the rest thin).
+
+/** Handwriting-like font for the text: Amatic SC for Hebrew, a script font for English. */
+function handFont(s: string, script = "Allura") {
+  return hasHe(s) ? { family: "Amatic SC", weight: 700 as number | string } : { family: script, weight: 400 as number | string };
+}
+function thinFont(s: string) {
+  return hasHe(s) ? { family: "Heebo", weight: 200 as number | string } : { family: "Josefin Sans", weight: 300 as number | string };
+}
+
+function poemLines(p: CaptionParams) {
+  return (p.poem ?? "")
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .slice(0, 12);
+}
+
+/** Square frame band filled with small flowers and leaves (fixed pattern, warm palette). */
+function flowerBand(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, band: number, bg: string | null) {
+  const r = rng(20261202);
+  c.save();
+  c.beginPath();
+  c.rect(x, y, w, h);
+  c.rect(x + band, y + band, w - band * 2, h - band * 2);
+  c.clip("evenodd");
+  if (bg) {
+    c.fillStyle = bg;
+    c.fillRect(x, y, w, h);
+  }
+  const petals = ["#c97b63", "#e7b96a", "#b5655a", "#d9a07a", "#e9c58c", "#a85a54"];
+  const leafC = "#9c9a76";
+  const per = (w + h) * 2 / 22;
+  for (let i = 0; i < per * 3; i++) {
+    // random point inside the band
+    const side = Math.floor(r() * 4);
+    const along = r();
+    const across = r() * band;
+    let px: number;
+    let py: number;
+    if (side === 0) { px = x + along * w; py = y + across; }
+    else if (side === 1) { px = x + along * w; py = y + h - across; }
+    else if (side === 2) { px = x + across; py = y + along * h; }
+    else { px = x + w - across; py = y + along * h; }
+    if (r() < 0.45) {
+      naturalLeaf(c, px, py, 22 + r() * 18, r() * Math.PI * 2, leafC);
+    } else {
+      const rad = 7 + r() * 9;
+      const n = 5 + Math.floor(r() * 4);
+      const col = petals[Math.floor(r() * petals.length)];
+      c.fillStyle = col;
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * Math.PI * 2;
+        c.beginPath();
+        c.ellipse(px + Math.cos(a) * rad * 0.7, py + Math.sin(a) * rad * 0.7, rad * 0.55, rad * 0.32, a, 0, Math.PI * 2);
+        c.fill();
+      }
+      c.fillStyle = shade(col, -0.35);
+      c.beginPath();
+      c.arc(px, py, rad * 0.3, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+  c.restore();
+}
+
+function poemFrame(c: CanvasRenderingContext2D, p: CaptionParams, solid: boolean) {
+  const S = 1340;
+  const x = CX - S / 2;
+  const y = CY - S / 2 + 20;
+  const band = 78;
+  flowerBand(c, x, y, S, S, band, solid ? "#f1e5d3" : null);
+  c.save();
+  if (solid) {
+    c.fillStyle = p.accent;
+    c.fillRect(x + band, y + band, S - band * 2, S - band * 2);
+  }
+  c.strokeStyle = "#ffffff";
+  c.lineWidth = 6;
+  c.strokeRect(x + band + 6, y + band + 6, S - band * 2 - 12, S - band * 2 - 12);
+  c.restore();
+  const lines = poemLines(p);
+  const first = lines[0] ?? "";
+  const rest = lines.slice(1);
+  const rows: Array<{ s: string; kind: "script" | "name" | "thin" }> = [];
+  if (first) rows.push({ s: first, kind: "script" });
+  if (p.title) rows.push({ s: p.title, kind: "name" });
+  for (const l of rest) rows.push({ s: l, kind: "thin" });
+  if (p.sub) rows.push({ s: p.sub, kind: "thin" });
+  const lh = Math.min(130, 960 / Math.max(rows.length, 1));
+  let yy = CY + 20 - ((rows.length - 1) * lh) / 2;
+  const inner = S - band * 2 - 120;
+  for (const row of rows) {
+    if (row.kind === "name") {
+      const f = handFont(row.s, "Great Vibes");
+      text(c, row.s, CX, yy, f.weight, lh * 1.05, f.family, { fill: p.color, maxW: inner });
+    } else if (row.kind === "script") {
+      const f = handFont(row.s);
+      text(c, row.s, CX, yy, f.weight, lh * 0.8, f.family, { fill: p.color, maxW: inner });
+    } else {
+      const f = thinFont(row.s);
+      text(c, row.s, CX, yy, f.weight, lh * 0.56, f.family, { fill: p.color, maxW: inner });
+    }
+    yy += lh;
+  }
+}
+
+const INSPO_STYLES: CaptionStyle[] = [
+  {
+    id: "insp-script-sprigs",
+    cat: "inspo",
+    name: "שם בכתב יד עם ענפונים",
+    color: "#f7f1e8",
+    accent: "#f7f1e8",
+    draw(c, p) {
+      const f = nameFont(p.title, "Allura");
+      const t = text(c, p.title, CX, CY - 30, f.weight, 330, f.family, { fill: p.color, maxW: 1900 });
+      sprig(c, CX - t.w / 2 - 50, CY + 10, -1, p.accent, 130);
+      sprig(c, CX + t.w / 2 + 50, CY + 10, 1, p.accent, 130);
+      text(c, p.sub, CX, CY + 170, 400, 58, "Heebo", { fill: p.color, spacing: 12 });
+    },
+  },
+  {
+    id: "insp-three-weights",
+    cat: "inspo",
+    name: "שלוש שורות: דק / עבה / כתב יד",
+    color: "#ffffff",
+    accent: "#ffffff",
+    draw(c, p) {
+      // "תמיד יש סיבה לחייך" -> first word thin, middle heavy, last word handwritten
+      const words = p.title.split(/\s+/).filter(Boolean);
+      const a = words.length >= 3 ? words[0] : words.length === 2 ? words[0] : "";
+      const last = words.length >= 2 ? words[words.length - 1] : "";
+      const mid = words.length >= 3 ? words.slice(1, -1).join(" ") : words.length === 1 ? words[0] : "";
+      const thin = thinFont(a || mid);
+      text(c, a, CX, CY - 250, thin.weight, 230, thin.family, { fill: p.color });
+      text(c, mid, CX, CY - 40, 900, 270, hasHe(mid) ? "Heebo" : "Montserrat", { fill: p.color });
+      const h = handFont(last);
+      text(c, last, CX - 40, CY + 200, h.weight, 300, h.family, { fill: p.accent, rotate: -0.08 });
+      text(c, p.sub, CX, CY + 380, 400, 56, "Heebo", { fill: p.color, spacing: 12 });
+    },
+  },
+  {
+    id: "insp-bold-overlay",
+    cat: "inspo",
+    name: "כותרת עבה וכתב יד חוצה",
+    color: "#a8876b",
+    accent: "#ffffff",
+    draw(c, p) {
+      const t = text(c, p.title, CX, CY - 40, 900, 280, hasHe(p.title) ? "Heebo" : "Montserrat", { fill: p.color });
+      const h = handFont(p.sub);
+      text(c, p.sub, CX + t.w * 0.18, CY + 90, h.weight, 230, h.family, { fill: p.accent, rotate: -0.07, shadow: { color: "rgba(0,0,0,0.12)", blur: 8, y: 3 } });
+    },
+  },
+  {
+    id: "insp-serif-script-line",
+    cat: "inspo",
+    name: "כותרת קטנה ושורת כתב יד ארוכה",
+    color: "#ffffff",
+    accent: "#ffffff",
+    draw(c, p) {
+      text(c, p.title, CX, CY - 90, hasHe(p.title) ? 500 : 400, 120, hasHe(p.title) ? "Frank Ruhl Libre" : "Playfair Display", { fill: p.color });
+      const h = handFont(p.sub, "Great Vibes");
+      text(c, p.sub, CX, CY + 50, h.weight, 150, h.family, { fill: p.accent, maxW: 2800 });
+    },
+  },
+  {
+    id: "insp-poem-frame",
+    cat: "inspo",
+    name: "מסגרת פרחים עם שיר (רקע מלא)",
+    color: "#a3968a",
+    accent: "#f2e6d8",
+    draw(c, p) {
+      poemFrame(c, p, true);
+    },
+  },
+  {
+    id: "insp-poem-frame-clear",
+    cat: "inspo",
+    name: "מסגרת פרחים שקופה עם שיר",
+    color: "#7d6f63",
+    accent: "#f2e6d8",
+    draw(c, p) {
+      poemFrame(c, p, false);
+    },
+  },
+  {
+    id: "insp-poem-plain",
+    cat: "inspo",
+    name: "שיר בלי מסגרת",
+    color: "#7d6f63",
+    accent: "#c49a6c",
+    draw(c, p) {
+      const lines = poemLines(p);
+      const rows = [lines[0] ?? "", p.title, ...lines.slice(1)].filter(Boolean);
+      const lh = Math.min(100, 1100 / Math.max(rows.length, 1));
+      let yy = CY - ((rows.length - 1) * lh) / 2;
+      rows.forEach((row, i) => {
+        if (row === p.title) {
+          const f = handFont(row, "Great Vibes");
+          text(c, row, CX, yy, f.weight, lh * 1.1, f.family, { fill: p.accent });
+        } else if (i === 0) {
+          const f = handFont(row);
+          text(c, row, CX, yy, f.weight, lh * 0.8, f.family, { fill: p.color });
+        } else {
+          const f = thinFont(row);
+          text(c, row, CX, yy, f.weight, lh * 0.5, f.family, { fill: p.color });
+        }
+        yy += lh;
+      });
+    },
+  },
+];
+
+CAPTION_STYLES.push(...INSPO_STYLES);
