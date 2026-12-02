@@ -10,7 +10,7 @@ const CX = W / 2;
 const CY = H / 2;
 const MAX_W = 2900;
 
-export type CaptionParams = { title: string; sub: string; color: string; accent: string; /** English line used by the Hebrew + English combinations */ en?: string; /** birth details (פרטי לידה) */ birthTime?: string; birthWeight?: string; birthPlace?: string; /** long text, one line per row (poem / blessing) */ poem?: string; /** letter size: title / everything else (1 = as designed) */ titleScale?: number; subScale?: number; /** English letters: as typed, ALL CAPS or all small */ letterCase?: "as" | "upper" | "lower" };
+export type CaptionParams = { title: string; sub: string; color: string; accent: string; /** English line used by the Hebrew + English combinations */ en?: string; /** birth details (פרטי לידה) */ birthTime?: string; birthWeight?: string; birthPlace?: string; /** long text, one line per row (poem / blessing) */ poem?: string; /** letter size: title / everything else (1 = as designed) */ titleScale?: number; subScale?: number; /** English letters: as typed, ALL CAPS or all small */ letterCase?: "as" | "upper" | "lower"; /** photo placed in the style's photo window (Polaroid); stays in the browser */ photo?: HTMLImageElement | null };
 
 export type CaptionCategory = { id: string; label: string };
 
@@ -40,6 +40,8 @@ export type CaptionStyle = {
   accent: string;
   /** true when the style draws its own colours (gold gradients) and ignores the colour pickers */
   fixedColors?: boolean;
+  /** true when the style has a window a photo can be put in */
+  photoSlot?: boolean;
   draw: (c: CanvasRenderingContext2D, p: CaptionParams) => void;
 };
 
@@ -2170,6 +2172,7 @@ const IDEA_STYLES: CaptionStyle[] = [
     id: "idea-polaroid",
     cat: "ideas",
     name: "פולארויד עם חלון שקוף",
+    photoSlot: true,
     color: "#4a3a33",
     accent: "#ffffff",
     draw(c, p) {
@@ -2194,6 +2197,23 @@ const IDEA_STYLES: CaptionStyle[] = [
         c.translate(-CX, -CY);
         c.fillRect(x + 60, y + 60, w - 120, w - 120);
       });
+      // optional photo in the window (cover fit, same tilt as the frame)
+      if (p.photo && p.photo.naturalWidth) {
+        const img = p.photo;
+        const win = w - 120;
+        const k = Math.max(win / img.naturalWidth, win / img.naturalHeight);
+        const dw = img.naturalWidth * k;
+        const dh = img.naturalHeight * k;
+        c.save();
+        c.translate(CX, CY);
+        c.rotate(-0.025);
+        c.translate(-CX, -CY);
+        c.beginPath();
+        c.rect(x + 60, y + 60, win, win);
+        c.clip();
+        c.drawImage(img, x + 60 + (win - dw) / 2, y + 60 + (win - dh) / 2, dw, dh);
+        c.restore();
+      }
       const f = handFont(p.title, "Sacramento");
       text(c, p.title, CX, y + w + 40, f.weight, 150, f.family, { fill: p.color, maxW: w - 120, rotate: -0.025 });
       text(c, p.sub, CX, y + w + 150, 400, 46, "Heebo", { fill: p.color, spacing: 10, maxW: w - 160, rotate: -0.025 });

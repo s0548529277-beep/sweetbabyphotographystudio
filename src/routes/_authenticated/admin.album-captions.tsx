@@ -3,7 +3,7 @@
 // on the server (the last texts are kept in this browser for convenience).
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { Download, Type, RotateCcw, Shuffle, MonitorSmartphone } from "lucide-react";
+import { Download, Type, RotateCcw, Shuffle, MonitorSmartphone, ImagePlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -119,6 +119,7 @@ function AlbumCaptionsPage() {
   const [en, setEn] = useState("Welcome Baby");
   const [birth, setBirth] = useState({ time: "07:45", weight: "3.220", place: "תל השומר" });
   const [sizes, setSizes] = useState({ title: 1, sub: 1 });
+  const [photo, setPhoto] = useState<HTMLImageElement | null>(null);
   const [letterCase, setLetterCase] = useState<"as" | "upper" | "lower">("as");
   const [poem, setPoem] = useState("ויום אחד הוא הגיע…\nהנסיך הקטן שלנו\nשחיכינו לו כל כך\nבא להגדיל את המשפחה\nולמלא את חיינו במתיקות");
   const [localFonts, setLocalFonts] = useState<FontEntry[]>([]);
@@ -199,6 +200,7 @@ function AlbumCaptionsPage() {
     titleScale: sizes.title,
     subScale: sizes.sub,
     letterCase,
+    photo,
     color: colors[s.id]?.color ?? s.color,
     accent: colors[s.id]?.accent ?? s.accent,
   });
@@ -221,7 +223,7 @@ function AlbumCaptionsPage() {
     }, 250);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fontsReady, visible, title, sub, en, birth, poem, sizes, letterCase, colors]);
+  }, [fontsReady, visible, title, sub, en, birth, poem, sizes, letterCase, photo, colors]);
 
   // Large preview of the chosen style.
   useEffect(() => {
@@ -232,7 +234,7 @@ function AlbumCaptionsPage() {
     }, 150);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fontsReady, selectedId, allStyles, title, sub, en, birth, poem, sizes, letterCase, colors]);
+  }, [fontsReady, selectedId, allStyles, title, sub, en, birth, poem, sizes, letterCase, photo, colors]);
 
   const download = () => {
     if (!title.trim()) {
@@ -357,6 +359,35 @@ function AlbumCaptionsPage() {
             </div>
             <p className="mt-2 text-xs text-muted-foreground">בעיצובי "תאריכים" השורה השנייה היא התאריך הגדול. השורה באנגלית מופיעה רק בשילובי עברית ואנגלית.</p>
           </AdminCard>
+
+          {style.photoSlot && (
+            <AdminCard title="תמונה בחלון">
+              <p className="text-sm text-muted-foreground">התמונה ממלאת את החלון ונכנסת לקובץ שמורידים. היא נשארת רק במחשב הזה ולא עולה לאתר. בלי תמונה החלון שקוף.</p>
+              <label className="mt-3 flex cursor-pointer items-center justify-center gap-2 rounded-md border border-primary/20 px-3 py-2 text-sm hover:bg-cream">
+                <ImagePlus className="h-4 w-4" /> {photo ? "החלפת תמונה" : "הוספת תמונה"}
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = "";
+                    if (!f) return;
+                    const url = URL.createObjectURL(f);
+                    const img = new Image();
+                    img.onload = () => setPhoto(img);
+                    img.onerror = () => toast.error("לא הצלחנו לפתוח את התמונה");
+                    img.src = url;
+                  }}
+                />
+              </label>
+              {photo && (
+                <Button className="mt-2 w-full" variant="ghost" size="sm" onClick={() => setPhoto(null)}>
+                  <X className="ml-1 h-4 w-4" /> הסרת התמונה (חלון שקוף)
+                </Button>
+              )}
+            </AdminCard>
+          )}
 
           <AdminCard title="גודל ואותיות">
             {(
