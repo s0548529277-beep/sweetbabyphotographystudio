@@ -3,7 +3,7 @@
 // on the server (the last texts are kept in this browser for convenience).
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { Download, Type, RotateCcw } from "lucide-react";
+import { Download, Type, RotateCcw, Shuffle, MonitorSmartphone } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,10 +14,15 @@ import {
   CAPTION_FONTS_URL,
   CAPTION_FONT_FACES,
   CAPTION_STYLES,
+  BUILTIN_FONTS,
+  buildComboStyles,
+  detectFont,
+  scanComputerFonts,
   captionFileName,
   renderCaption,
   type CaptionParams,
   type CaptionStyle,
+  type FontEntry,
 } from "@/lib/album-captions";
 
 export const Route = createFileRoute("/_authenticated/admin/album-captions")({
@@ -26,6 +31,18 @@ export const Route = createFileRoute("/_authenticated/admin/album-captions")({
 });
 
 const STORE_KEY = "sb_album_captions_text";
+const FONTS_KEY = "sb_album_captions_fonts";
+
+function loadStoredFonts(): FontEntry[] {
+  try {
+    const raw = localStorage.getItem(FONTS_KEY);
+    const v = raw ? JSON.parse(raw) : null;
+    if (Array.isArray(v)) return v.filter((f) => f && typeof f.family === "string");
+  } catch {
+    // storage blocked: no saved fonts
+  }
+  return [];
+}
 type Bg = "checker" | "white" | "cream" | "dark";
 const BG_CLASS: Record<Bg, string> = {
   checker: "",
@@ -65,7 +82,7 @@ function useCaptionFonts() {
   return ready;
 }
 
-function loadStoredText(): { title: string; sub: string } {
+function loadStoredText(): { title: string; sub: string; en?: string } {
   try {
     const raw = localStorage.getItem(STORE_KEY);
     if (raw) {
@@ -99,6 +116,11 @@ function AlbumCaptionsPage() {
   const fontsReady = useCaptionFonts();
   const [title, setTitle] = useState("הצילום הראשון");
   const [sub, setSub] = useState("כסלו תשפ״ז");
+  const [en, setEn] = useState("Welcome Baby");
+  const [localFonts, setLocalFonts] = useState<FontEntry[]>([]);
+  const [seed, setSeed] = useState(7);
+  const [scanning, setScanning] = useState(false);
+  const [manualFont, setManualFont] = useState("");
   const [cat, setCat] = useState<string>("all");
   const [selectedId, setSelectedId] = useState(CAPTION_STYLES[0].id);
   const [colors, setColors] = useState<Record<string, { color: string; accent: string }>>({});
@@ -111,24 +133,64 @@ function AlbumCaptionsPage() {
     const v = loadStoredText();
     setTitle(v.title);
     setSub(v.sub);
+    if (typeof v.en === "string") setEn(v.en);
+    setLocalFonts(loadStoredFonts());
   }, []);
   useEffect(() => {
     try {
-      localStorage.setItem(STORE_KEY, JSON.stringify({ title, sub }));
+      localStorage.setItem(STORE_KEY, JSON.stringify({ title, sub, en }));
     } catch {
       // ignore
     }
-  }, [title, sub]);
+  }, [title, sub, en]);
 
-  const style = CAPTION_STYLES.find((s) => s.id === selectedId) ?? CAPTION_STYLES[0];
+  const combos = useMemo(() => buildComboStyles([...BUILTIN_FONTS, ...localFonts], seed), [localFonts, seed]);
+  const allStyles = useMemo(() => [...combos, ...CAPTION_STYLES], [combos]);
+  const style = allStyles.find((s) => s.id === selectedId) ?? CAPTION_STYLES[0];
+
+  const saveFonts = (list: FontEntry[]) => {
+    setLocalFonts(list);
+    try {
+      localStorage.setItem(FONTS_KEY, JSON.stringify(list));
+    } catch {
+      // ignore
+    }
+  };
+  const scan = async () => {
+    setScanning(true);
+    try {
+      const r = await scanComputerFonts();
+      saveFonts(r.fonts);
+      setCat("combos");
+      const heCount = r.fonts.filter((f) => f.he).length;
+      toast.success(
+        `נמצאו ${r.fonts.length} גופנים במחשב (${heCount} עם עברית)` + (r.method === "probe" ? " · הדפדפן לא מאפשר רשימה מלאה, נבדקו גופנים נפוצים" : ""),
+      );
+    } finally {
+      setScanning(false);
+    }
+  };
+  const addManualFont = () => {
+    const name = manualFont.trim();
+    if (!name) return;
+    const d = detectFont(name);
+    if (!d) {
+      toast.error("הגופן לא נמצא במחשב הזה. צריך לכתוב את השם בדיוק כמו בתוכנות.");
+      return;
+    }
+    saveFonts([...localFonts.filter((f) => f.family.toLowerCase() !== name.toLowerCase()), d]);
+    setManualFont("");
+    toast.success(`נוסף: ${name}${d.he ? " (עם עברית)" : ""}`);
+  };
   const paramsFor = (s: CaptionStyle): CaptionParams => ({
     title: title.trim(),
     sub: sub.trim(),
+    en: en.trim(),
     color: colors[s.id]?.color ?? s.color,
     accent: colors[s.id]?.accent ?? s.accent,
   });
 
-  const visible = useMemo(() => (cat === "all" ? CAPTION_STYLES : CAPTION_STYLES.filter((s) => s.cat === cat)), [cat]);
+  const visible = useMemo(() => (cat === "all" ? allStyles : allStyles.filter((s) => s.cat === cat)), [cat, allStyles]);
 
   // Thumbnails (small render), debounced while typing.
   useEffect(() => {
@@ -146,7 +208,7 @@ function AlbumCaptionsPage() {
     }, 250);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fontsReady, visible, title, sub, colors]);
+  }, [fontsReady, visible, title, sub, en, colors]);
 
   // Large preview of the chosen style.
   useEffect(() => {
@@ -157,7 +219,7 @@ function AlbumCaptionsPage() {
     }, 150);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fontsReady, selectedId, title, sub, colors]);
+  }, [fontsReady, selectedId, allStyles, title, sub, en, colors]);
 
   const download = () => {
     if (!title.trim()) {
@@ -173,8 +235,8 @@ function AlbumCaptionsPage() {
     setColors((prev) => ({ ...prev, [style.id]: { color: prev[style.id]?.color ?? style.color, accent: prev[style.id]?.accent ?? style.accent, [key]: v } }));
 
   const chipItems = [
-    { key: "all", label: "הכל", count: CAPTION_STYLES.length },
-    ...CAPTION_CATEGORIES.map((c) => ({ key: c.id, label: c.label, count: CAPTION_STYLES.filter((s) => s.cat === c.id).length })),
+    { key: "all", label: "הכל", count: allStyles.length },
+    ...CAPTION_CATEGORIES.map((c) => ({ key: c.id, label: c.label, count: allStyles.filter((s) => s.cat === c.id).length })),
   ];
 
   const bgStyle = bg === "checker" ? CHECKER : undefined;
@@ -248,7 +310,33 @@ function AlbumCaptionsPage() {
               שורה מתחת (לא חובה)
               <Input className="mt-1 text-base" value={sub} maxLength={80} onChange={(e) => setSub(e.target.value)} />
             </label>
-            <p className="mt-2 text-xs text-muted-foreground">בעיצובי "תאריכים" השורה השנייה היא התאריך הגדול.</p>
+            <label className="mt-3 block text-sm">
+              שורה באנגלית (לשילובים)
+              <Input className="mt-1 text-base" dir="ltr" value={en} maxLength={60} onChange={(e) => setEn(e.target.value)} />
+            </label>
+            <p className="mt-2 text-xs text-muted-foreground">בעיצובי "תאריכים" השורה השנייה היא התאריך הגדול. השורה באנגלית מופיעה רק בשילובי עברית ואנגלית.</p>
+          </AdminCard>
+
+          <AdminCard title="הגופנים במחשב שלי">
+            <p className="text-sm text-muted-foreground">
+              סורקים את הגופנים שמותקנים במחשב, והאתר בונה מהם שילובים של עברית ואנגלית. הגופנים לא עולים לשום מקום, הם רק משמשים לציור במחשב הזה.
+            </p>
+            <Button className="mt-3 w-full" variant="outline" onClick={scan} disabled={scanning || !fontsReady}>
+              <MonitorSmartphone className="ml-2 h-4 w-4" /> {scanning ? "סורקת…" : localFonts.length ? "סריקה מחדש" : "סריקת הגופנים במחשב"}
+            </Button>
+            {localFonts.length > 0 && (
+              <p className="mt-2 text-xs text-muted-foreground">
+                {localFonts.length} גופנים מהמחשב · {localFonts.filter((f) => f.he).length} עם עברית · {localFonts.filter((f) => f.en && !f.he).length} באנגלית
+              </p>
+            )}
+            <Button className="mt-2 w-full" variant="ghost" onClick={() => { setSeed((n) => n + 1); setCat("combos"); }}>
+              <Shuffle className="ml-2 h-4 w-4" /> שילובים חדשים
+            </Button>
+            <div className="mt-2 flex gap-2">
+              <Input className="text-base" dir="ltr" placeholder="שם גופן להוספה" value={manualFont} onChange={(e) => setManualFont(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addManualFont()} />
+              <Button variant="outline" onClick={addManualFont}>הוספה</Button>
+            </div>
+            <p className="mt-2 text-[11px] text-muted-foreground">בכרום ובאדג׳ הדפדפן יבקש אישור לראות את הגופנים. בדפדפנים אחרים נבדקים גופנים נפוצים, ואפשר להוסיף גופן לפי שם.</p>
           </AdminCard>
 
           <AdminCard title={`צבעים · ${style.name}`}>

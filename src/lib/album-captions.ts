@@ -10,11 +10,12 @@ const CX = W / 2;
 const CY = H / 2;
 const MAX_W = 2900;
 
-export type CaptionParams = { title: string; sub: string; color: string; accent: string };
+export type CaptionParams = { title: string; sub: string; color: string; accent: string; /** English line used by the Hebrew + English combinations */ en?: string };
 
 export type CaptionCategory = { id: string; label: string };
 
 export const CAPTION_CATEGORIES: CaptionCategory[] = [
+  { id: "combos", label: "שילובי עברית ואנגלית" },
   { id: "elegant", label: "אלגנטי" },
   { id: "gold", label: "זהב" },
   { id: "soft", label: "רך וכתב יד" },
@@ -39,7 +40,7 @@ export type CaptionStyle = {
 
 /** Google Fonts with Hebrew used by the styles (loaded only on the captions page). */
 export const CAPTION_FONTS_URL =
-  "https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@300;500;700&family=Bellefair&family=Heebo:wght@200;400;800;900&family=Rubik:wght@400;700;900&family=Suez+One&family=Secular+One&family=Amatic+SC:wght@700&family=Karantina:wght@400;700&family=Varela+Round&family=Fredoka:wght@500;700&family=David+Libre:wght@400;700&display=swap";
+  "https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@300;500;700&family=Bellefair&family=Heebo:wght@200;400;800;900&family=Rubik:wght@400;700;900&family=Suez+One&family=Secular+One&family=Amatic+SC:wght@700&family=Karantina:wght@400;700&family=Varela+Round&family=Fredoka:wght@500;700&family=David+Libre:wght@400;700&family=Great+Vibes&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@300;600&family=Dancing+Script:wght@500;700&family=Cinzel:wght@400;600&family=Allura&family=Josefin+Sans:wght@300;600&family=Cormorant+Garamond:ital,wght@0,400;1,400&display=swap";
 
 export const CAPTION_FONT_FACES = [
   "300 40px 'Frank Ruhl Libre'",
@@ -63,6 +64,16 @@ export const CAPTION_FONT_FACES = [
   "700 40px 'Fredoka'",
   "400 40px 'David Libre'",
   "700 40px 'David Libre'",
+  "400 40px 'Great Vibes'",
+  "400 40px 'Playfair Display'",
+  "700 40px 'Playfair Display'",
+  "300 40px 'Montserrat'",
+  "600 40px 'Montserrat'",
+  "500 40px 'Dancing Script'",
+  "400 40px 'Cinzel'",
+  "400 40px 'Allura'",
+  "300 40px 'Josefin Sans'",
+  "400 40px 'Cormorant Garamond'",
 ];
 
 // ---------- drawing helpers ----------
@@ -76,10 +87,13 @@ type TextOpts = {
   align?: CanvasTextAlign;
   /** widest the text may be (circles and frames); default MAX_W */
   maxW?: number;
+  alpha?: number;
+  /** rotation in radians around (x, y) */
+  rotate?: number;
 };
 
 function font(weight: number | string, size: number, family: string) {
-  return `${weight} ${size}px '${family}', 'Assistant', sans-serif`;
+  return `${weight} ${size}px '${family.replace(/['"\\]/g, "")}', 'Assistant', sans-serif`;
 }
 
 function setSpacing(c: CanvasRenderingContext2D, px: number) {
@@ -106,8 +120,16 @@ function text(c: CanvasRenderingContext2D, s: string, x: number, y: number, weig
   c.save();
   c.font = font(weight, sz, family);
   setSpacing(c, sp * (sz / size));
-  c.direction = "rtl";
+  // Hebrew text right-to-left, English left-to-right (combinations mix both).
+  c.direction = /[\u0590-\u05FF]/.test(s) ? "rtl" : "ltr";
   c.textAlign = o.align ?? "center";
+  if (o.alpha !== undefined) c.globalAlpha = o.alpha;
+  if (o.rotate) {
+    c.translate(x, y);
+    c.rotate(o.rotate);
+    x = 0;
+    y = 0;
+  }
   c.textBaseline = "middle";
   if (o.shadow) {
     c.shadowColor = o.shadow.color;
@@ -864,4 +886,225 @@ export function renderCaption(style: CaptionStyle, p: CaptionParams, scale = 1):
 export function captionFileName(style: CaptionStyle, p: CaptionParams) {
   const base = (p.title || "caption").replace(/[\\/:*?"<>|]+/g, "").trim().slice(0, 40) || "caption";
   return `${base}-${style.id}.png`;
+}
+
+// ---------- Hebrew + English combinations from the fonts on this computer ----------
+// The fonts installed on the computer can be drawn on the canvas by name. The page finds them
+// (Local Font Access in Chrome / Edge, or by probing a list of common fonts in any browser),
+// checks which ones have Hebrew letters, and builds combinations of a Hebrew font with an English one.
+
+export type FontEntry = { family: string; he: boolean; en: boolean; script: boolean; local?: boolean };
+
+const SCRIPT_RE = /script|hand|brush|vibes|callig|signature|allura|dancing|corsiva|vladimir|edwardian|kunstler|pacifico|satisfy|tangerine|ballet|lucida handwriting|mistral|freestyle|french script|parisienne|sacramento|cookie|alex brush|pinyon/i;
+
+/** Fonts that come with the site (Google Fonts loaded on the captions page). */
+export const BUILTIN_FONTS: FontEntry[] = [
+  ...["Frank Ruhl Libre", "Bellefair", "Heebo", "Rubik", "Suez One", "Secular One", "Amatic SC", "Karantina", "Varela Round", "Fredoka", "David Libre", "Assistant"].map(
+    (family) => ({ family, he: true, en: false, script: false }),
+  ),
+  ...["Great Vibes", "Playfair Display", "Montserrat", "Dancing Script", "Cinzel", "Allura", "Josefin Sans", "Cormorant Garamond"].map((family) => ({
+    family,
+    he: false,
+    en: true,
+    script: SCRIPT_RE.test(family),
+  })),
+];
+
+/** Common Windows / Mac fonts probed when the browser cannot list the computer's fonts. */
+export const COMMON_LOCAL_FONTS = [
+  "David", "Miriam", "Miriam Fixed", "Gisha", "Narkisim", "FrankRuehl", "Levenim MT", "Aharoni", "Guttman Yad-Brush", "Guttman Vilna",
+  "Guttman Hatzvi", "Guttman Keren", "Guttman Kav", "Guttman Stam", "Tahoma", "Arial", "Arial Hebrew", "Segoe UI", "Times New Roman", "Courier New",
+  "Ploni", "Ploni Yad", "Fb Reforma", "Fb Spacer", "Almoni", "Simona", "Gveret Levin", "Noto Sans Hebrew", "Noto Serif Hebrew", "Raanana", "Corsiva Hebrew",
+  "Georgia", "Garamond", "Book Antiqua", "Palatino Linotype", "Cambria", "Calibri", "Century Gothic", "Gill Sans MT", "Futura", "Didot", "Baskerville",
+  "Bodoni MT", "Copperplate Gothic Light", "Trajan Pro", "Optima", "Avenir", "Helvetica Neue", "Segoe Script", "Segoe Print", "Brush Script MT",
+  "Lucida Handwriting", "Lucida Calligraphy", "Monotype Corsiva", "Edwardian Script ITC", "Vladimir Script", "French Script MT", "Kunstler Script",
+  "Freestyle Script", "Mistral", "Script MT Bold", "Palace Script MT", "Snell Roundhand", "Zapfino", "Apple Chancery", "Bradley Hand", "Savoye LET",
+  "Ink Free", "Gabriola", "Harrington", "Viner Hand ITC", "Pristina", "Papyrus", "Bauhaus 93", "Broadway", "Castellar", "Elephant", "Algerian",
+];
+
+let probeCanvas: HTMLCanvasElement | null = null;
+function probeWidth(stack: string, sample: string) {
+  probeCanvas ??= document.createElement("canvas");
+  const c = probeCanvas.getContext("2d")!;
+  c.font = `72px ${stack}`;
+  return c.measureText(sample).width;
+}
+
+/** Whether a font is installed, and whether it really has Hebrew / Latin letters (not a fallback). */
+export function detectFont(family: string): FontEntry | null {
+  const f = `'${family.replace(/['"\\]/g, "")}'`;
+  const he = "אבגדהוזחטשלוםכסלו";
+  const en = "Welcome Baby mmwwlli 0123";
+  const differs = (sample: string) =>
+    ["monospace", "serif", "sans-serif"].some((fb) => Math.abs(probeWidth(`${f}, ${fb}`, sample) - probeWidth(fb, sample)) > 0.5);
+  const hasEn = differs(en);
+  const hasHe = differs(he);
+  if (!hasEn && !hasHe) return null;
+  return { family, he: hasHe, en: hasEn, script: SCRIPT_RE.test(family), local: true };
+}
+
+/** Lists the fonts installed on this computer. Chrome / Edge ask for permission; other browsers probe a common list. */
+export async function scanComputerFonts(): Promise<{ fonts: FontEntry[]; method: "local-access" | "probe" }> {
+  const names = new Set<string>();
+  let method: "local-access" | "probe" = "probe";
+  const q = (window as unknown as { queryLocalFonts?: () => Promise<Array<{ family: string }>> }).queryLocalFonts;
+  if (q) {
+    try {
+      const list = await q();
+      for (const f of list) if (f.family) names.add(f.family);
+      if (names.size) method = "local-access";
+    } catch {
+      // permission refused: fall back to probing
+    }
+  }
+  if (!names.size) COMMON_LOCAL_FONTS.forEach((n) => names.add(n));
+  const builtin = new Set(BUILTIN_FONTS.map((f) => f.family.toLowerCase()));
+  const out: FontEntry[] = [];
+  for (const n of [...names].slice(0, 600)) {
+    if (builtin.has(n.toLowerCase()) || /emoji|symbol|wingding|webding|marlett|dingbat|ext-?b|mdl2|holomdl|icons?$|courier|mono|consol|fixed|terminal|ocr/i.test(n)) continue;
+    const d = detectFont(n);
+    if (d) out.push(d);
+  }
+  return { fonts: out.sort((a, b) => a.family.localeCompare(b.family)), method };
+}
+
+function rng(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const COMBO_PALETTES: Array<[string, string]> = [
+  ["#3e3029", "#b89a7a"],
+  ["#2f3e46", "#c98e8e"],
+  ["#4a2f26", "#d8b260"],
+  ["#3f4a3c", "#8fa48a"],
+  ["#5b4a6b", "#d9a7b8"],
+  ["#2b2b2b", "#a18266"],
+  ["#6b4f3f", "#e4a5b1"],
+  ["#344055", "#b7a28a"],
+];
+
+type ComboFonts = { he: string; heAlt: string; en: string };
+type Layout = { name: string; wantsScript: boolean; draw: (c: CanvasRenderingContext2D, p: CaptionParams, f: ComboFonts) => void };
+
+const enOf = (p: CaptionParams) => (p.en ?? "").trim();
+
+const COMBO_LAYOUTS: Layout[] = [
+  {
+    name: "אנגלית מעל",
+    wantsScript: true,
+    draw(c, p, f) {
+      text(c, enOf(p), CX, CY - 190, 400, 240, f.en, { fill: p.accent });
+      text(c, p.title, CX, CY + 20, 700, 210, f.he, { fill: p.color });
+      text(c, p.sub, CX, CY + 175, 400, 68, f.heAlt, { fill: p.accent, spacing: 18 });
+    },
+  },
+  {
+    name: "עברית גדולה",
+    wantsScript: false,
+    draw(c, p, f) {
+      text(c, p.title, CX, CY - 80, 700, 270, f.he, { fill: p.color });
+      const en = enOf(p).toUpperCase();
+      const m = measure(c, en || " ", 400, 70, f.en, 30);
+      if (en) {
+        line(c, CX - m.w / 2 - 260, CY + 100, CX - m.w / 2 - 50, CY + 100, p.accent, 4);
+        line(c, CX + m.w / 2 + 50, CY + 100, CX + m.w / 2 + 260, CY + 100, p.accent, 4);
+        text(c, en, CX, CY + 100, 400, 70, f.en, { fill: p.accent, spacing: 30, maxW: 2200 });
+      }
+      text(c, p.sub, CX, CY + 210, 400, 62, f.heAlt, { fill: p.color, spacing: 14 });
+    },
+  },
+  {
+    name: "כתב ברקע",
+    wantsScript: true,
+    draw(c, p, f) {
+      text(c, enOf(p), CX, CY - 30, 400, 360, f.en, { fill: p.accent, alpha: 0.3 });
+      text(c, p.title, CX, CY - 30, 700, 230, f.he, { fill: p.color });
+      text(c, p.sub, CX, CY + 170, 400, 70, f.heAlt, { fill: p.color, spacing: 16 });
+    },
+  },
+  {
+    name: "מסגרת",
+    wantsScript: false,
+    draw(c, p, f) {
+      const t = measure(c, p.title, 700, 220, f.he);
+      const e = measure(c, enOf(p) || " ", 400, 80, f.en, 10);
+      const w = Math.max(t.w, e.w) + 260;
+      c.save();
+      c.strokeStyle = p.accent;
+      c.lineWidth = 6;
+      c.strokeRect(CX - w / 2, CY - 250, w, 520);
+      c.restore();
+      text(c, p.title, CX, CY - 100, 700, 220, f.he, { fill: p.color });
+      diamond(c, CX, CY + 30, 14, p.accent);
+      line(c, CX - 220, CY + 30, CX - 40, CY + 30, p.accent, 3);
+      line(c, CX + 40, CY + 30, CX + 220, CY + 30, p.accent, 3);
+      text(c, enOf(p), CX, CY + 130, 400, 80, f.en, { fill: p.accent, spacing: 10 });
+      text(c, p.sub, CX, CY + 215, 400, 52, f.heAlt, { fill: p.color, spacing: 14 });
+    },
+  },
+  {
+    name: "כתב יד מתחת",
+    wantsScript: true,
+    draw(c, p, f) {
+      text(c, p.title, CX, CY - 90, 400, 250, f.he, { fill: p.color });
+      text(c, enOf(p), CX + 60, CY + 90, 400, 200, f.en, { fill: p.accent, rotate: -0.06 });
+      text(c, p.sub, CX, CY + 240, 400, 60, f.heAlt, { fill: p.color, spacing: 16 });
+    },
+  },
+  {
+    name: "שני גופנים עבריים",
+    wantsScript: false,
+    draw(c, p, f) {
+      text(c, enOf(p).toUpperCase(), CX, CY - 220, 400, 60, f.en, { fill: p.accent, spacing: 36, maxW: 2200 });
+      text(c, p.title, CX, CY - 40, 700, 270, f.he, { fill: p.color });
+      text(c, p.sub, CX, CY + 160, 400, 110, f.heAlt, { fill: p.accent });
+    },
+  },
+];
+
+/** Builds Hebrew + English combination styles from the available fonts. Same seed = same combinations. */
+export function buildComboStyles(fonts: FontEntry[], seed: number, count = 24): CaptionStyle[] {
+  const he = fonts.filter((f) => f.he);
+  const en = fonts.filter((f) => f.en && !f.he);
+  const enAll = en.length ? en : fonts.filter((f) => f.en);
+  const scripts = enAll.filter((f) => f.script);
+  if (!he.length || !enAll.length) return [];
+  const r = rng(seed);
+  const pick = <T,>(arr: T[]) => arr[Math.floor(r() * arr.length)];
+  // Prefer the computer's own fonts when there are any, so the combinations really use them.
+  const preferLocal = (arr: FontEntry[]) => {
+    const local = arr.filter((f) => f.local);
+    return local.length && r() < 0.75 ? local : arr;
+  };
+  const out: CaptionStyle[] = [];
+  const used = new Set<string>();
+  for (let i = 0; out.length < count && i < count * 4; i++) {
+    const layout = COMBO_LAYOUTS[i % COMBO_LAYOUTS.length];
+    const heF = pick(preferLocal(he)).family;
+    const heAltPool = he.filter((f) => f.family !== heF);
+    const heAlt = heAltPool.length && layout.name === "שני גופנים עבריים" ? pick(heAltPool).family : heAltPool.length && r() < 0.5 ? pick(heAltPool).family : heF;
+    const enPool = layout.wantsScript && scripts.length ? scripts : enAll;
+    const enF = pick(preferLocal(enPool)).family;
+    const key = `${layout.name}|${heF}|${enF}`;
+    if (used.has(key)) continue;
+    used.add(key);
+    const [color, accent] = COMBO_PALETTES[Math.floor(r() * COMBO_PALETTES.length)];
+    const fontsUsed: ComboFonts = { he: heF, heAlt, en: enF };
+    out.push({
+      id: `combo-${seed}-${out.length}`,
+      cat: "combos",
+      name: `${enF} + ${heF}`,
+      color,
+      accent,
+      draw: (c, p) => layout.draw(c, p, fontsUsed),
+    });
+  }
+  return out;
 }
