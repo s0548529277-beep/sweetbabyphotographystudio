@@ -18,6 +18,7 @@ export const CAPTION_CATEGORIES: CaptionCategory[] = [
   { id: "combos", label: "שילובי עברית ואנגלית" },
   { id: "birth", label: "פרטי לידה" },
   { id: "inspo", label: "בהשראת הדוגמאות" },
+  { id: "ideas", label: "רעיונות מיוחדים" },
   { id: "leafheart", label: "עלים ולבבות בצורות" },
   { id: "circle", label: "עיגולים וכיתוב מעגלי" },
   { id: "elegant", label: "אלגנטי" },
@@ -44,7 +45,7 @@ export type CaptionStyle = {
 
 /** Google Fonts with Hebrew used by the styles (loaded only on the captions page). */
 export const CAPTION_FONTS_URL =
-  "https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@300;500;700&family=Bellefair&family=Heebo:wght@200;400;800;900&family=Rubik:wght@400;700;900&family=Suez+One&family=Secular+One&family=Amatic+SC:wght@700&family=Karantina:wght@400;700&family=Varela+Round&family=Fredoka:wght@500;700&family=David+Libre:wght@400;700&family=Great+Vibes&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@300;600&family=Dancing+Script:wght@500;700&family=Cinzel:wght@400;600&family=Allura&family=Josefin+Sans:wght@300;600&family=Cormorant+Garamond:ital,wght@0,400;1,400&display=swap";
+  "https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@300;500;700&family=Bellefair&family=Heebo:wght@200;400;800;900&family=Rubik:wght@400;700;900&family=Suez+One&family=Secular+One&family=Amatic+SC:wght@700&family=Karantina:wght@400;700&family=Varela+Round&family=Fredoka:wght@500;700&family=David+Libre:wght@400;700&family=Great+Vibes&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@300;600&family=Dancing+Script:wght@500;700&family=Cinzel:wght@400;600&family=Allura&family=Sacramento&family=Josefin+Sans:wght@300;600&family=Cormorant+Garamond:ital,wght@0,400;1,400&display=swap";
 
 export const CAPTION_FONT_FACES = [
   "300 40px 'Frank Ruhl Libre'",
@@ -76,6 +77,7 @@ export const CAPTION_FONT_FACES = [
   "500 40px 'Dancing Script'",
   "400 40px 'Cinzel'",
   "400 40px 'Allura'",
+  "400 40px 'Sacramento'",
   "300 40px 'Josefin Sans'",
   "400 40px 'Cormorant Garamond'",
 ];
@@ -926,7 +928,7 @@ export const BUILTIN_FONTS: FontEntry[] = [
   ...["Frank Ruhl Libre", "Bellefair", "Heebo", "Rubik", "Suez One", "Secular One", "Amatic SC", "Karantina", "Varela Round", "Fredoka", "David Libre", "Assistant"].map(
     (family) => ({ family, he: true, en: false, script: false }),
   ),
-  ...["Great Vibes", "Playfair Display", "Montserrat", "Dancing Script", "Cinzel", "Allura", "Josefin Sans", "Cormorant Garamond"].map((family) => ({
+  ...["Great Vibes", "Sacramento", "Playfair Display", "Montserrat", "Dancing Script", "Cinzel", "Allura", "Josefin Sans", "Cormorant Garamond"].map((family) => ({
     family,
     he: false,
     en: true,
@@ -1607,6 +1609,40 @@ function sprig(c: CanvasRenderingContext2D, x: number, y: number, dir: 1 | -1, c
   c.restore();
 }
 
+/** Small sprig like the owner's example: thin stem, outline almond leaves in pairs pointing outward, one at the tip. dir 1 = grows right. */
+function leafSprig(c: CanvasRenderingContext2D, x: number, y: number, dir: 1 | -1, color: string, size = 150) {
+  const k = size / 150;
+  c.save();
+  c.translate(x, y);
+  c.scale(dir * k, k);
+  c.strokeStyle = color;
+  c.lineWidth = 6.5;
+  c.lineCap = "round";
+  c.lineJoin = "round";
+  c.beginPath();
+  c.moveTo(0, 0);
+  c.quadraticCurveTo(75, -4, 150, -10);
+  c.stroke();
+  const leaf = (bx: number, by: number, ang: number, len: number) => {
+    c.save();
+    c.translate(bx, by);
+    c.rotate(ang);
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.quadraticCurveTo(len * 0.5, -len * 0.38, len, 0);
+    c.quadraticCurveTo(len * 0.5, len * 0.38, 0, 0);
+    c.stroke();
+    c.restore();
+  };
+  for (const [bx, len] of [[34, 48], [74, 44], [112, 38]] as const) {
+    const by = -bx * 0.06;
+    leaf(bx, by, -0.8, len);
+    leaf(bx, by, 0.8, len);
+  }
+  leaf(148, -10, -0.08, 40);
+  c.restore();
+}
+
 type BirthIcon = "time" | "weight" | "place";
 function birthIcon(c: CanvasRenderingContext2D, kind: BirthIcon, x: number, y: number, s: number, color: string) {
   c.save();
@@ -1666,12 +1702,13 @@ function birthItems(p: CaptionParams): Array<{ icon: BirthIcon; value: string }>
   ].filter((i) => i.value);
 }
 
-function birthHeader(c: CanvasRenderingContext2D, p: CaptionParams, y: number, color: string, accent: string, script = "Allura", size = 300) {
+function birthHeader(c: CanvasRenderingContext2D, p: CaptionParams, y: number, color: string, accent: string, script = "Sacramento", size = 300) {
   const nf = nameFont(p.title, script);
   const t = text(c, p.title, CX, y, nf.weight, size, nf.family, { fill: color, maxW: 1700 });
-  sprig(c, CX - t.w / 2 - 60, y + 20, -1, accent);
-  sprig(c, CX + t.w / 2 + 60, y + 20, 1, accent);
-  text(c, p.sub, CX, y + size * (hasHe(p.title) ? 0.5 : 0.66), 400, 58, "Heebo", { fill: color, spacing: 10 });
+  const tsz = t.size || size;
+  leafSprig(c, CX - t.w / 2 - tsz * 0.12, y + tsz * 0.13, -1, accent, tsz * 0.55);
+  leafSprig(c, CX + t.w / 2 + tsz * 0.12, y + tsz * 0.13, 1, accent, tsz * 0.55);
+  text(c, p.sub, CX, y + size * (hasHe(p.title) ? 0.5 : 0.8), 400, 58, "Heebo", { fill: color, spacing: 10 });
 }
 
 const BIRTH_STYLES: CaptionStyle[] = [
@@ -1952,11 +1989,13 @@ const INSPO_STYLES: CaptionStyle[] = [
     color: "#f7f1e8",
     accent: "#f7f1e8",
     draw(c, p) {
-      const f = nameFont(p.title, "Allura");
-      const t = text(c, p.title, CX, CY - 30, f.weight, 330, f.family, { fill: p.color, maxW: 1900 });
-      sprig(c, CX - t.w / 2 - 50, CY + 10, -1, p.accent, 130);
-      sprig(c, CX + t.w / 2 + 50, CY + 10, 1, p.accent, 130);
-      text(c, p.sub, CX, CY + 170, 400, 58, "Heebo", { fill: p.color, spacing: 12 });
+      // Same as the owner's "Elcanan" example: thin monoline script, small leafy sprigs at mid-letter height on both sides.
+      const f = nameFont(p.title, "Sacramento");
+      const t = text(c, p.title, CX, CY - 30, f.weight, 340, f.family, { fill: p.color, maxW: 1900 });
+      const sz = t.size || 340;
+      leafSprig(c, CX - t.w / 2 - sz * 0.12, CY - 30 + sz * 0.13, -1, p.accent, sz * 0.55);
+      leafSprig(c, CX + t.w / 2 + sz * 0.12, CY - 30 + sz * 0.13, 1, p.accent, sz * 0.55);
+      text(c, p.sub, CX, CY + sz * 0.55, 400, 58, "Heebo", { fill: p.color, spacing: 12 });
     },
   },
   {
@@ -2052,3 +2091,405 @@ const INSPO_STYLES: CaptionStyle[] = [
 ];
 
 CAPTION_STYLES.push(...INSPO_STYLES);
+
+// ---------- special ideas for albums ----------
+
+function cut(c: CanvasRenderingContext2D, draw: () => void) {
+  c.save();
+  c.globalCompositeOperation = "destination-out";
+  c.fillStyle = "#000";
+  draw();
+  c.restore();
+}
+
+function footprint(c: CanvasRenderingContext2D, x: number, y: number, s: number, flip: boolean, color: string, rot = 0) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(rot);
+  c.scale((flip ? -1 : 1) * s / 100, s / 100);
+  c.fillStyle = color;
+  c.beginPath();
+  c.ellipse(0, 20, 34, 62, 0.12, 0, Math.PI * 2);
+  c.fill();
+  const toes: Array<[number, number, number]> = [[-20, -58, 13], [-1, -66, 11], [15, -62, 9.5], [27, -53, 8], [35, -41, 7]];
+  for (const [tx, ty, r] of toes) {
+    c.beginPath();
+    c.arc(tx, ty, r, 0, Math.PI * 2);
+    c.fill();
+  }
+  c.restore();
+}
+
+function balloon(c: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, stringLen = 260, sway = 1) {
+  c.save();
+  const g = c.createRadialGradient(x - r * 0.35, y - r * 0.45, r * 0.1, x, y, r * 1.2);
+  g.addColorStop(0, shade(color, 0.45));
+  g.addColorStop(1, shade(color, -0.12));
+  c.fillStyle = g;
+  c.beginPath();
+  c.ellipse(x, y, r * 0.86, r, 0, 0, Math.PI * 2);
+  c.fill();
+  c.beginPath();
+  c.moveTo(x - 12, y + r + 14);
+  c.lineTo(x + 12, y + r + 14);
+  c.lineTo(x, y + r - 4);
+  c.closePath();
+  c.fill();
+  c.strokeStyle = shade(color, -0.3);
+  c.lineWidth = 3;
+  c.beginPath();
+  c.moveTo(x, y + r + 14);
+  c.bezierCurveTo(x + 40 * sway, y + r + stringLen * 0.35, x - 40 * sway, y + r + stringLen * 0.7, x + 10 * sway, y + r + stringLen);
+  c.stroke();
+  c.restore();
+}
+
+function cloud(c: CanvasRenderingContext2D, x: number, y: number, w: number, color: string, shadow = true) {
+  const h = w * 0.3;
+  c.save();
+  if (shadow) {
+    c.shadowColor = "rgba(90,110,140,0.18)";
+    c.shadowBlur = 30;
+    c.shadowOffsetY = 12;
+  }
+  c.fillStyle = color;
+  c.beginPath();
+  const bumps: Array<[number, number, number]> = [
+    [-0.32, 0.12, 0.26], [-0.12, -0.08, 0.32], [0.14, -0.14, 0.36], [0.36, 0.06, 0.26], [0, 0.2, 0.3],
+  ];
+  for (const [bx, by, br] of bumps) {
+    c.moveTo(x + bx * w + br * w, y + by * h * 2);
+    c.arc(x + bx * w, y + by * h * 2, br * w, 0, Math.PI * 2);
+  }
+  c.fill();
+  c.restore();
+}
+
+const IDEA_STYLES: CaptionStyle[] = [
+  {
+    id: "idea-polaroid",
+    cat: "ideas",
+    name: "פולארויד עם חלון שקוף",
+    color: "#4a3a33",
+    accent: "#ffffff",
+    draw(c, p) {
+      const w = 980;
+      const h = 1180;
+      const x = CX - w / 2;
+      const y = CY - h / 2;
+      c.save();
+      c.translate(CX, CY);
+      c.rotate(-0.025);
+      c.translate(-CX, -CY);
+      c.fillStyle = p.accent;
+      c.shadowColor = "rgba(0,0,0,0.22)";
+      c.shadowBlur = 36;
+      c.shadowOffsetY = 16;
+      c.fillRect(x, y, w, h);
+      c.restore();
+      // transparent window: the photo shows through when the PNG is placed on it
+      cut(c, () => {
+        c.translate(CX, CY);
+        c.rotate(-0.025);
+        c.translate(-CX, -CY);
+        c.fillRect(x + 60, y + 60, w - 120, w - 120);
+      });
+      const f = handFont(p.title, "Sacramento");
+      text(c, p.title, CX, y + w + 40, f.weight, 150, f.family, { fill: p.color, maxW: w - 120, rotate: -0.025 });
+      text(c, p.sub, CX, y + w + 150, 400, 46, "Heebo", { fill: p.color, spacing: 10, maxW: w - 160, rotate: -0.025 });
+    },
+  },
+  {
+    id: "idea-ticket",
+    cat: "ideas",
+    name: "כרטיס כניסה",
+    color: "#ffffff",
+    accent: "#c98e8e",
+    draw(c, p) {
+      const w = 2000;
+      const h = 760;
+      const x = CX - w / 2;
+      const y = CY - h / 2;
+      c.save();
+      c.fillStyle = p.accent;
+      roundRect(c, x, y, w, h, 40);
+      c.fill();
+      c.restore();
+      cut(c, () => {
+        for (const [ax, ay, r] of [[x, CY, 70], [x + w, CY, 70], [x + w * 0.72, y, 40], [x + w * 0.72, y + h, 40]] as const) {
+          c.beginPath();
+          c.arc(ax, ay, r, 0, Math.PI * 2);
+          c.fill();
+        }
+      });
+      c.save();
+      c.strokeStyle = p.color;
+      c.lineWidth = 5;
+      c.setLineDash([16, 16]);
+      c.beginPath();
+      c.moveTo(x + w * 0.72, y + 60);
+      c.lineTo(x + w * 0.72, y + h - 60);
+      c.stroke();
+      c.restore();
+      text(c, "ADMIT ONE", x + w * 0.86, CY - 60, 600, 60, "Montserrat", { fill: p.color, spacing: 12, maxW: w * 0.24 });
+      text(c, p.sub, x + w * 0.86, CY + 60, 400, 64, "Heebo", { fill: p.color, maxW: w * 0.24 });
+      text(c, (p.en ?? "").toUpperCase(), x + w * 0.36, CY - 180, 400, 56, "Montserrat", { fill: p.color, spacing: 24, maxW: w * 0.6 });
+      text(c, p.title, x + w * 0.36, CY + 20, 800, 220, hasHe(p.title) ? "Heebo" : "Playfair Display", { fill: p.color, maxW: w * 0.62 });
+    },
+  },
+  {
+    id: "idea-stamp",
+    cat: "ideas",
+    name: "בול דואר",
+    color: "#6b4f3f",
+    accent: "#f4ece0",
+    draw(c, p) {
+      const w = 1000;
+      const h = 1200;
+      const x = CX - w / 2;
+      const y = CY - h / 2;
+      c.save();
+      c.fillStyle = p.accent;
+      c.shadowColor = "rgba(0,0,0,0.15)";
+      c.shadowBlur = 20;
+      c.shadowOffsetY = 8;
+      c.fillRect(x, y, w, h);
+      c.restore();
+      cut(c, () => {
+        c.beginPath();
+        const r = 22;
+        for (let i = 0; i <= 20; i++) {
+          c.moveTo(x + (w / 20) * i + r, y);
+          c.arc(x + (w / 20) * i, y, r, 0, Math.PI * 2);
+          c.moveTo(x + (w / 20) * i + r, y + h);
+          c.arc(x + (w / 20) * i, y + h, r, 0, Math.PI * 2);
+        }
+        for (let i = 0; i <= 24; i++) {
+          c.moveTo(x + r, y + (h / 24) * i);
+          c.arc(x, y + (h / 24) * i, r, 0, Math.PI * 2);
+          c.moveTo(x + w + r, y + (h / 24) * i);
+          c.arc(x + w, y + (h / 24) * i, r, 0, Math.PI * 2);
+        }
+        c.fill();
+      });
+      c.save();
+      c.strokeStyle = p.color;
+      c.lineWidth = 4;
+      c.strokeRect(x + 70, y + 70, w - 140, h - 140);
+      c.restore();
+      heart(c, CX, CY - 250, 220, shade(p.color, 0.35));
+      text(c, p.title, CX, CY + 40, 700, 160, hasHe(p.title) ? "David Libre" : "Playfair Display", { fill: p.color, maxW: w - 220 });
+      text(c, p.sub, CX, CY + 200, 400, 60, "Heebo", { fill: p.color, spacing: 12, maxW: w - 240 });
+      text(c, (p.en ?? "").toUpperCase(), CX, y + h - 140, 600, 44, "Montserrat", { fill: p.color, spacing: 16, maxW: w - 240 });
+    },
+  },
+  {
+    id: "idea-cloud",
+    cat: "ideas",
+    name: "שם בתוך ענן",
+    color: "#7fa6c8",
+    accent: "#ffffff",
+    draw(c, p) {
+      cloud(c, CX, CY + 40, 1350, p.accent);
+      text(c, p.title, CX, CY - 10, 700, 200, hasHe(p.title) ? "Fredoka" : "Fredoka", { fill: p.color, maxW: 1000 });
+      text(c, p.sub, CX, CY + 140, 500, 64, "Fredoka", { fill: shade(p.color, 0.2), maxW: 900 });
+      star(c, CX - 820, CY - 300, 34, "#f5c84c");
+      star(c, CX + 800, CY - 260, 26, "#f5c84c");
+      star(c, CX + 880, CY + 120, 18, "#f5c84c");
+    },
+  },
+  {
+    id: "idea-rainbow",
+    cat: "ideas",
+    name: "קשת בענן",
+    color: "#7a6a8a",
+    accent: "#ffffff",
+    draw(c, p) {
+      const cols = ["#f2b5a7", "#f6d29a", "#bfd8b0", "#a9cbe0"];
+      c.save();
+      c.lineCap = "round";
+      cols.forEach((col, i) => {
+        c.strokeStyle = col;
+        c.lineWidth = 70;
+        c.beginPath();
+        c.arc(CX, CY + 220, 560 - i * 80, Math.PI, 0);
+        c.stroke();
+      });
+      c.restore();
+      cloud(c, CX - 560, CY + 230, 360, p.accent);
+      cloud(c, CX + 560, CY + 230, 360, p.accent);
+      text(c, p.title, CX, CY + 130, 700, 170, "Fredoka", { fill: p.color, maxW: 560 });
+      text(c, p.sub, CX, CY + 400, 500, 70, "Fredoka", { fill: p.color, maxW: 1400 });
+    },
+  },
+  {
+    id: "idea-moon",
+    cat: "ideas",
+    name: "ירח וכוכבים",
+    color: "#4a5578",
+    accent: "#e9c97a",
+    draw(c, p) {
+      // crescent moon on the right of the text
+      const mx = CX + 760;
+      c.save();
+      c.fillStyle = p.accent;
+      c.beginPath();
+      c.arc(mx, CY - 40, 300, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+      cut(c, () => {
+        c.beginPath();
+        c.arc(mx + 130, CY - 120, 270, 0, Math.PI * 2);
+        c.fill();
+      });
+      for (const [sx, sy, r] of [[CX + 980, CY - 300, 30], [CX + 1020, CY + 160, 20], [CX + 860, CY + 290, 16], [CX - 900, CY - 260, 24], [CX - 980, CY + 120, 16]] as const) {
+        star(c, sx, sy, r, p.accent);
+      }
+      text(c, p.title, CX - 120, CY - 60, 400, 230, hasHe(p.title) ? "Bellefair" : "Playfair Display", { fill: p.color, maxW: 1500 });
+      text(c, p.sub, CX - 120, CY + 120, 400, 70, "Heebo", { fill: p.color, spacing: 14, maxW: 1400 });
+    },
+  },
+  {
+    id: "idea-footprints",
+    cat: "ideas",
+    name: "טביעות רגליים של תינוק",
+    color: "#5a4a42",
+    accent: "#e4a5b1",
+    draw(c, p) {
+      text(c, p.title, CX, CY - 160, 400, 230, hasHe(p.title) ? "Frank Ruhl Libre" : "Sacramento", { fill: p.color });
+      footprint(c, CX - 120, CY + 180, 150, false, p.accent, -0.12);
+      footprint(c, CX + 120, CY + 140, 150, true, p.accent, 0.12);
+      text(c, p.sub, CX, CY + 420, 400, 64, "Heebo", { fill: p.color, spacing: 14 });
+    },
+  },
+  {
+    id: "idea-heartbeat",
+    cat: "ideas",
+    name: "קו דופק עם לב",
+    color: "#4a3a33",
+    accent: "#d06d84",
+    draw(c, p) {
+      text(c, p.title, CX, CY - 220, 400, 210, hasHe(p.title) ? "Frank Ruhl Libre" : "Sacramento", { fill: p.color });
+      const y = CY + 30;
+      c.save();
+      c.strokeStyle = p.accent;
+      c.lineWidth = 8;
+      c.lineJoin = "round";
+      c.lineCap = "round";
+      c.beginPath();
+      c.moveTo(CX - 1000, y);
+      c.lineTo(CX - 380, y);
+      c.lineTo(CX - 320, y - 90);
+      c.lineTo(CX - 260, y + 110);
+      c.lineTo(CX - 200, y - 40);
+      c.lineTo(CX - 160, y);
+      c.lineTo(CX - 120, y);
+      c.stroke();
+      c.beginPath();
+      c.moveTo(CX + 120, y);
+      c.lineTo(CX + 1000, y);
+      c.stroke();
+      c.restore();
+      heart(c, CX, y + 5, 300, p.accent);
+      text(c, p.sub, CX, CY + 230, 400, 66, "Heebo", { fill: p.color, spacing: 14 });
+    },
+  },
+  {
+    id: "idea-balloons",
+    cat: "ideas",
+    name: "בלונים",
+    color: "#5b4a6b",
+    accent: "#e8a2b0",
+    draw(c, p) {
+      balloon(c, CX - 820, CY - 200, 170, p.accent, 300, 1);
+      balloon(c, CX - 600, CY - 280, 140, "#f2c98a", 360, -1);
+      balloon(c, CX + 640, CY - 260, 150, "#a9cbe0", 340, 1);
+      balloon(c, CX + 840, CY - 170, 175, p.accent, 300, -1);
+      text(c, p.title, CX, CY - 60, 700, 230, "Fredoka", { fill: p.color, maxW: 1100 });
+      text(c, p.sub, CX, CY + 130, 500, 74, "Fredoka", { fill: p.color, maxW: 1100 });
+    },
+  },
+  {
+    id: "idea-big-number",
+    cat: "ideas",
+    name: "מספר גדול (גיל) עם שם",
+    color: "#3e3029",
+    accent: "#d9b898",
+    draw(c, p) {
+      // the line under the title is the big number (e.g. 1); without a number the first letter is used
+      const num = /\d/.test(p.sub) ? p.sub.replace(/[^\d]/g, "").slice(0, 3) : Array.from(p.title)[0] ?? "";
+      text(c, num, CX, CY - 20, 900, 1100, "Playfair Display", { fill: p.accent, alpha: 0.55 });
+      const f = handFont(p.title, "Sacramento");
+      text(c, p.title, CX, CY + 40, f.weight, 260, f.family, { fill: p.color, maxW: 1800 });
+    },
+  },
+  {
+    id: "idea-magazine",
+    cat: "ideas",
+    name: "כותרת של מגזין",
+    color: "#2b2b2b",
+    accent: "#a18266",
+    draw(c, p) {
+      text(c, ((p.en ?? "") || "THE STORY OF").toUpperCase(), CX, CY - 330, 400, 64, "Montserrat", { fill: p.accent, spacing: 40 });
+      text(c, p.title, CX, CY - 80, 700, 400, hasHe(p.title) ? "Frank Ruhl Libre" : "Playfair Display", { fill: p.color, maxW: 2700 });
+      line(c, CX - 900, CY + 160, CX + 900, CY + 160, p.color, 4);
+      line(c, CX - 900, CY + 176, CX + 900, CY + 176, p.color, 2);
+      text(c, p.sub, CX, CY + 260, 400, 64, "Heebo", { fill: p.color, spacing: 16 });
+      text(c, "VOL. 01", CX + 820, CY + 260, 600, 44, "Montserrat", { fill: p.accent, spacing: 10 });
+      text(c, "№ 1", CX - 820, CY + 260, 600, 44, "Montserrat", { fill: p.accent, spacing: 10 });
+    },
+  },
+  {
+    id: "idea-outline-word",
+    cat: "ideas",
+    name: "מילה גדולה במתאר מאחורי השם",
+    color: "#3e3029",
+    accent: "#c49a6c",
+    draw(c, p) {
+      const word = ((p.en ?? "") || "LOVE").toUpperCase();
+      text(c, word, CX, CY - 20, 900, 560, "Montserrat", { stroke: p.accent, strokeW: 6, spacing: 30, alpha: 0.7 });
+      const f = handFont(p.title, "Sacramento");
+      text(c, p.title, CX, CY + 20, f.weight, 300, f.family, { fill: p.color, maxW: 2000 });
+      text(c, p.sub, CX, CY + 330, 400, 60, "Heebo", { fill: p.color, spacing: 16 });
+    },
+  },
+  {
+    id: "idea-wavy-ribbon",
+    cat: "ideas",
+    name: "סרט גלי מתנופף",
+    color: "#ffffff",
+    accent: "#b98a8a",
+    draw(c, p) {
+      const w = 2000;
+      const h = 230;
+      const x0 = CX - w / 2;
+      const wave = (x: number) => Math.sin(((x - x0) / w) * Math.PI * 2) * 50;
+      c.save();
+      // folded ends
+      c.fillStyle = shade(p.accent, -0.25);
+      for (const side of [-1, 1]) {
+        const ex = side < 0 ? x0 : x0 + w;
+        const ey = CY - 60 + wave(ex) + 50;
+        c.beginPath();
+        c.moveTo(ex, ey - h / 2);
+        c.lineTo(ex + side * 180, ey - h / 2);
+        c.lineTo(ex + side * 120, ey);
+        c.lineTo(ex + side * 180, ey + h / 2);
+        c.lineTo(ex, ey + h / 2);
+        c.closePath();
+        c.fill();
+      }
+      c.fillStyle = p.accent;
+      c.beginPath();
+      for (let x = x0; x <= x0 + w; x += 20) c.lineTo(x, CY - 60 - h / 2 + wave(x));
+      for (let x = x0 + w; x >= x0; x -= 20) c.lineTo(x, CY - 60 + h / 2 + wave(x));
+      c.closePath();
+      c.fill();
+      c.restore();
+      text(c, p.title, CX, CY - 60, 700, 150, hasHe(p.title) ? "Suez One" : "Playfair Display", { fill: p.color, maxW: w - 300 });
+      text(c, p.sub, CX, CY + 160, 400, 66, "Heebo", { fill: p.accent, spacing: 16 });
+    },
+  },
+];
+
+CAPTION_STYLES.push(...IDEA_STYLES);
