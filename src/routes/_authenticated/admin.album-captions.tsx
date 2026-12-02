@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { AdminPageHeader, AdminCard, AdminChips } from "@/components/admin/AdminUI";
 import { requireAdminOption } from "@/lib/require-admin-option";
 import {
+  captionHebrewDate,
   CAPTION_CATEGORIES,
   CAPTION_FONTS_URL,
   CAPTION_FONT_FACES,
@@ -82,7 +83,7 @@ function useCaptionFonts() {
   return ready;
 }
 
-function loadStoredText(): { title: string; sub: string; en?: string; birth?: { time: string; weight: string; place: string }; poem?: string } {
+function loadStoredText(): { title: string; sub: string; en?: string; birth?: { time: string; weight: string; place: string; date?: string; nameEn?: string }; poem?: string } {
   try {
     const raw = localStorage.getItem(STORE_KEY);
     if (raw) {
@@ -117,7 +118,7 @@ function AlbumCaptionsPage() {
   const [title, setTitle] = useState("הצילום הראשון");
   const [sub, setSub] = useState("כסלו תשפ״ז");
   const [en, setEn] = useState("Welcome Baby");
-  const [birth, setBirth] = useState({ time: "07:45", weight: "3.220", place: "תל השומר" });
+  const [birth, setBirth] = useState({ time: "07:45", weight: "3.220", place: "תל השומר", date: "", nameEn: "" });
   const [sizes, setSizes] = useState({ title: 1, sub: 1 });
   const [photo, setPhoto] = useState<HTMLImageElement | null>(null);
   const [letterCase, setLetterCase] = useState<"as" | "upper" | "lower">("as");
@@ -139,7 +140,7 @@ function AlbumCaptionsPage() {
     setTitle(v.title);
     setSub(v.sub);
     if (typeof v.en === "string") setEn(v.en);
-    if (v.birth && typeof v.birth.time === "string") setBirth(v.birth);
+    if (v.birth && typeof v.birth.time === "string") setBirth({ date: "", nameEn: "", ...v.birth });
     if (typeof v.poem === "string") setPoem(v.poem);
     setLocalFonts(loadStoredFonts());
   }, []);
@@ -196,6 +197,8 @@ function AlbumCaptionsPage() {
     birthTime: birth.time,
     birthWeight: birth.weight,
     birthPlace: birth.place,
+    birthDate: birth.date,
+    birthNameEn: birth.nameEn,
     poem,
     titleScale: sizes.title,
     subScale: sizes.sub,
@@ -355,7 +358,20 @@ function AlbumCaptionsPage() {
                   <Input className="mt-1 text-base" value={birth.place} maxLength={30} onChange={(e) => setBirth((b) => ({ ...b, place: e.target.value }))} />
                 </label>
               </div>
-              <p className="mt-1 text-[11px] text-muted-foreground">בפרטי לידה: הכותרת = השם, השורה מתחת = התאריך. שדה ריק לא מוצג.</p>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <label className="text-xs">
+                  שם באנגלית
+                  <Input className="mt-1 text-base" dir="ltr" placeholder="Meir" value={birth.nameEn} maxLength={40} onChange={(e) => setBirth((b) => ({ ...b, nameEn: e.target.value }))} />
+                </label>
+                <label className="text-xs">
+                  תאריך לידה
+                  <Input className="mt-1 text-base" type="date" value={birth.date} onChange={(e) => setBirth((b) => ({ ...b, date: e.target.value }))} />
+                </label>
+              </div>
+              {birth.date && <p className="mt-1 text-xs text-primary">התאריך העברי: {captionHebrewDate(birth.date) || "—"}</p>}
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                בפרטי לידה: הכותרת = השם בעברית. כשבוחרים תאריך לידה מופיעים התאריך העברי והלועזי (במקום השורה מתחת). שדה ריק לא מוצג.
+              </p>
             </div>
             <p className="mt-2 text-xs text-muted-foreground">בעיצובי "תאריכים" השורה השנייה היא התאריך הגדול. השורה באנגלית מופיעה רק בשילובי עברית ואנגלית.</p>
           </AdminCard>

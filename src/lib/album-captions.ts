@@ -10,7 +10,7 @@ const CX = W / 2;
 const CY = H / 2;
 const MAX_W = 2900;
 
-export type CaptionParams = { title: string; sub: string; color: string; accent: string; /** English line used by the Hebrew + English combinations */ en?: string; /** birth details (פרטי לידה) */ birthTime?: string; birthWeight?: string; birthPlace?: string; /** long text, one line per row (poem / blessing) */ poem?: string; /** letter size: title / everything else (1 = as designed) */ titleScale?: number; subScale?: number; /** English letters: as typed, ALL CAPS or all small */ letterCase?: "as" | "upper" | "lower"; /** photo placed in the style's photo window (Polaroid); stays in the browser */ photo?: HTMLImageElement | null };
+export type CaptionParams = { title: string; sub: string; color: string; accent: string; /** English line used by the Hebrew + English combinations */ en?: string; /** birth details (פרטי לידה) */ birthTime?: string; birthWeight?: string; birthPlace?: string; /** birth date yyyy-mm-dd: shown as Hebrew date in letters + Gregorian date */ birthDate?: string; /** English name shown under the Hebrew name */ birthNameEn?: string; /** long text, one line per row (poem / blessing) */ poem?: string; /** letter size: title / everything else (1 = as designed) */ titleScale?: number; subScale?: number; /** English letters: as typed, ALL CAPS or all small */ letterCase?: "as" | "upper" | "lower"; /** photo placed in the style's photo window (Polaroid); stays in the browser */ photo?: HTMLImageElement | null };
 
 export type CaptionCategory = { id: string; label: string };
 
@@ -1217,7 +1217,13 @@ function arcText(c: CanvasRenderingContext2D, s: string, cx: number, cy: number,
   size = scaled(s, size);
   const rtl = /[֐-׿]/.test(s);
   // Visual order left to right: Hebrew is drawn reversed so it still reads right to left.
-  const chars = rtl ? Array.from(s).reverse() : Array.from(s);
+  // Visual order: in Hebrew text the runs go right to left and Hebrew letters are reversed,
+  // but numbers / English inside it keep their own left-to-right order (18.08.2026 stays readable).
+  const chars = rtl
+    ? (s.match(/[0-9A-Za-z.:/]+|[^0-9A-Za-z.:/]+/g) ?? [])
+        .reverse()
+        .flatMap((run) => (/^[0-9A-Za-z.:/]+$/.test(run) ? Array.from(run) : Array.from(run).reverse()))
+    : Array.from(s);
   c.save();
   c.font = font(weight, size, family);
   setSpacing(c, 0);
@@ -1695,6 +1701,55 @@ function birthIcon(c: CanvasRenderingContext2D, kind: BirthIcon, x: number, y: n
   c.restore();
 }
 
+const HE_ONES = ["", "א", "ב", "ג", "ד", "ה", "ו", "ז", "ח", "ט"];
+const HE_TENS = ["", "י", "כ", "ל", "מ", "נ", "ס", "ע", "פ", "צ"];
+const HE_HUNDREDS = ["", "ק", "ר", "ש", "ת", "תק", "תר", "תש", "תת", "תתק"];
+function gematria(n: number) {
+  let rest = Math.floor(n);
+  if (!(rest > 0)) return "";
+  let out = HE_HUNDREDS[Math.floor(rest / 100)] ?? "";
+  rest %= 100;
+  if (rest === 15) out += "טו";
+  else if (rest === 16) out += "טז";
+  else out += HE_TENS[Math.floor(rest / 10)] + HE_ONES[rest % 10];
+  return out.length === 1 ? `${out}׳` : `${out.slice(0, -1)}״${out.slice(-1)}`;
+}
+
+/** "2026-08-18" -> "ה׳ באלול תשפ״ו" (Hebrew date in letters, year without thousands). Empty when it cannot be computed. */
+export function captionHebrewDate(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((iso ?? "").trim());
+  if (!m) return "";
+  try {
+    const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12);
+    const parts = new Intl.DateTimeFormat("he-u-ca-hebrew", { day: "numeric", month: "long", year: "numeric" }).formatToParts(d);
+    const get = (t: string) => parts.find((x) => x.type === t)?.value ?? "";
+    const day = Number(get("day"));
+    const year = Number(get("year"));
+    let month = get("month");
+    if (!day || !year || !month) return "";
+    if (month === "חשון") month = "חשוון";
+    if (month === "סיון") month = "סיוון";
+    return `${gematria(day)} ב${month} ${gematria(year % 1000)}`;
+  } catch {
+    return "";
+  }
+}
+
+/** "2026-08-18" -> "18.08.2026" */
+function gregorianDots(iso: string) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((iso ?? "").trim());
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : "";
+}
+
+/** The date line of the birth styles: Hebrew date · Gregorian date when a birth date was chosen, else the line under the title. */
+function birthDateLine(p: CaptionParams) {
+  const iso = (p.birthDate ?? "").trim();
+  if (!iso) return p.sub;
+  const he = captionHebrewDate(iso);
+  const g = gregorianDots(iso);
+  return [he, g].filter(Boolean).join("  ·  ");
+}
+
 function birthItems(p: CaptionParams): Array<{ icon: BirthIcon; value: string }> {
   return [
     // Same order as the reference: place on the right, weight in the middle, time on the left.
@@ -1704,13 +1759,26 @@ function birthItems(p: CaptionParams): Array<{ icon: BirthIcon; value: string }>
   ].filter((i) => i.value);
 }
 
-function birthHeader(c: CanvasRenderingContext2D, p: CaptionParams, y: number, color: string, accent: string, script = "Sacramento", size = 300) {
+/** Name (+ English name) between sprigs and the date line. Returns the y just under the header. */
+function birthHeader(c: CanvasRenderingContext2D, p: CaptionParams, y: number, color: string, accent: string, script = "Sacramento", size = 300): number {
   const nf = nameFont(p.title, script);
   const t = text(c, p.title, CX, y, nf.weight, size, nf.family, { fill: color, maxW: 1700 });
   const tsz = t.size || size;
   leafSprig(c, CX - t.w / 2 - tsz * 0.12, y + tsz * 0.13, -1, accent, tsz * 0.55);
   leafSprig(c, CX + t.w / 2 + tsz * 0.12, y + tsz * 0.13, 1, accent, tsz * 0.55);
-  text(c, p.sub, CX, y + size * (hasHe(p.title) ? 0.5 : 0.8), 400, 58, "Heebo", { fill: color, spacing: 10 });
+  let yy = y + tsz * (hasHe(p.title) ? 0.5 : 0.8);
+  const en = (p.birthNameEn ?? "").trim();
+  if (en) {
+    yy += 40;
+    text(c, en, CX, yy, 400, 150, "Sacramento", { fill: color, maxW: 1500 });
+    yy += 120;
+  }
+  const dl = birthDateLine(p);
+  if (dl) {
+    text(c, dl, CX, yy, 400, 58, "Heebo", { fill: color, spacing: 8, maxW: 2200 });
+    yy += 50;
+  }
+  return yy;
 }
 
 const BIRTH_STYLES: CaptionStyle[] = [
@@ -1721,12 +1789,12 @@ const BIRTH_STYLES: CaptionStyle[] = [
     color: "#4a3a33",
     accent: "#4a3a33",
     draw(c, p) {
-      birthHeader(c, p, CY - 360, p.color, p.accent);
+      const bottom = birthHeader(c, p, CY - 380, p.color, p.accent);
       const items = birthItems(p);
       if (!items.length) return;
       const colW = 330;
       const w = colW * items.length;
-      const top = CY - 70;
+      const top = Math.max(CY - 70, bottom + 50);
       line(c, CX - w / 2 - 20, top, CX + w / 2 + 20, top, p.accent, 5);
       items.forEach((it, i) => {
         // first item on the right (Hebrew reading order)
@@ -1754,12 +1822,12 @@ const BIRTH_STYLES: CaptionStyle[] = [
     color: "#3e3029",
     accent: "#b89a7a",
     draw(c, p) {
-      birthHeader(c, p, CY - 180, p.color, p.accent, "Great Vibes", 280);
+      const bottom = birthHeader(c, p, CY - 260, p.color, p.accent, "Great Vibes", 280);
       const items = birthItems(p);
       if (!items.length) return;
       const values = items.map((i) => i.value);
       const joined = values.join("   •   ");
-      text(c, joined, CX, CY + 130, 400, 66, "Heebo", { fill: p.color, spacing: 6 });
+      text(c, joined, CX, Math.max(CY + 130, bottom + 70), 400, 66, "Heebo", { fill: p.color, spacing: 6 });
     },
   },
   {
@@ -1769,19 +1837,20 @@ const BIRTH_STYLES: CaptionStyle[] = [
     color: "#ffffff",
     accent: "#c9a99a",
     draw(c, p) {
-      birthHeader(c, p, CY - 330, shade(p.accent, -0.45), p.accent, "Dancing Script", 260);
+      const bottom = birthHeader(c, p, CY - 420, shade(p.accent, -0.45), p.accent, "Dancing Script", 260);
       const items = birthItems(p);
       const gap = 380;
+      const cyb = Math.max(CY + 90, bottom + 200);
       items.forEach((it, i) => {
         const x = CX + ((items.length - 1) / 2) * gap - i * gap;
         c.save();
         c.fillStyle = p.accent;
         c.beginPath();
-        c.arc(x, CY + 90, 160, 0, Math.PI * 2);
+        c.arc(x, cyb, 160, 0, Math.PI * 2);
         c.fill();
         c.restore();
-        birthIcon(c, it.icon, x, CY + 40, 54, p.color);
-        text(c, it.value, x, CY + 135, 600, 52, "Heebo", { fill: p.color, maxW: 260 });
+        birthIcon(c, it.icon, x, cyb - 50, 54, p.color);
+        text(c, it.value, x, cyb + 45, 600, 52, "Heebo", { fill: p.color, maxW: 260 });
       });
     },
   },
@@ -1793,11 +1862,13 @@ const BIRTH_STYLES: CaptionStyle[] = [
     accent: "#a18266",
     draw(c, p) {
       const nf = nameFont(p.title, "Great Vibes");
-      text(c, p.title, CX, CY - 330, nf.weight, 280, nf.family, { fill: p.color });
-      text(c, p.sub, CX, CY - 140, 400, 60, "Heebo", { fill: p.accent, spacing: 14 });
+      text(c, p.title, CX, CY - 400, nf.weight, 280, nf.family, { fill: p.color });
+      const en = (p.birthNameEn ?? "").trim();
+      if (en) text(c, en, CX, CY - 220, 400, 140, "Sacramento", { fill: p.color, maxW: 1500 });
+      text(c, birthDateLine(p), CX, en ? CY - 100 : CY - 200, 400, 60, "Heebo", { fill: p.accent, spacing: 10, maxW: 2200 });
       const items = birthItems(p);
       items.forEach((it, i) => {
-        const y = CY - 30 + i * 130;
+        const y = CY + 20 + i * 130;
         birthIcon(c, it.icon, CX + 170, y, 56, p.accent);
         text(c, it.value, CX + 100, y, 400, 64, "Heebo", { fill: p.color, align: "right" });
       });
@@ -1860,9 +1931,11 @@ const BIRTH_STYLES: CaptionStyle[] = [
       c.stroke();
       c.restore();
       arcText(c, p.title, CX, CY, 490, true, hasHe(p.title) ? 700 : 400, 150, hasHe(p.title) ? "Frank Ruhl Libre" : "Allura", p.color, 4);
-      arcText(c, p.sub, CX, CY, 480, false, 400, 64, "Heebo", p.accent, 14);
+      arcText(c, birthDateLine(p), CX, CY, 480, false, 400, 56, "Heebo", p.accent, 8);
+      const en = (p.birthNameEn ?? "").trim();
+      if (en) text(c, en, CX, CY - 250, 400, 110, "Sacramento", { fill: p.color, maxW: 600 });
       items.forEach((it, i) => {
-        const y = CY - 130 + i * 130;
+        const y = CY - 110 + i * 120;
         birthIcon(c, it.icon, CX + 150, y, 50, p.accent);
         text(c, it.value, CX + 90, y, 400, 58, "Heebo", { fill: p.color, align: "right", maxW: 420 });
       });
