@@ -3,7 +3,8 @@
 // on the server (the last texts are kept in this browser for convenience).
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { Download, Type, RotateCcw, Shuffle, MonitorSmartphone, ImagePlus, X } from "lucide-react";
+import { Download, Type, RotateCcw, Shuffle, MonitorSmartphone, ImagePlus, X, FileUp, Lightbulb } from "lucide-react";
+import { CAPTION_PHRASES } from "@/lib/caption-phrases";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +12,8 @@ import { AdminPageHeader, AdminCard, AdminChips } from "@/components/admin/Admin
 import { requireAdminOption } from "@/lib/require-admin-option";
 import {
   captionHebrewDate,
+  addFontFiles,
+  restoreSavedFontFiles,
   CAPTION_CATEGORIES,
   CAPTION_FONTS_URL,
   CAPTION_FONT_FACES,
@@ -121,6 +124,10 @@ function AlbumCaptionsPage() {
   const [birth, setBirth] = useState({ time: "07:45", weight: "3.220", place: "תל השומר", date: "", nameEn: "" });
   const [sizes, setSizes] = useState({ title: 1, sub: 1 });
   const [photo, setPhoto] = useState<HTMLImageElement | null>(null);
+  const [fileFonts, setFileFonts] = useState<FontEntry[]>([]);
+  const [heHand, setHeHand] = useState("");
+  const [phraseCat, setPhraseCat] = useState(CAPTION_PHRASES[0].id);
+  const [fontsTick, setFontsTick] = useState(0);
   const [letterCase, setLetterCase] = useState<"as" | "upper" | "lower">("as");
   const [poem, setPoem] = useState("ויום אחד הוא הגיע…\nהנסיך הקטן שלנו\nשחיכינו לו כל כך\nבא להגדיל את המשפחה\nולמלא את חיינו במתיקות");
   const [localFonts, setLocalFonts] = useState<FontEntry[]>([]);
@@ -143,7 +150,26 @@ function AlbumCaptionsPage() {
     if (v.birth && typeof v.birth.time === "string") setBirth({ date: "", nameEn: "", ...v.birth });
     if (typeof v.poem === "string") setPoem(v.poem);
     setLocalFonts(loadStoredFonts());
+    try {
+      setHeHand(localStorage.getItem("sb_album_captions_hehand") ?? "");
+    } catch {
+      // ignore
+    }
+    // font files loaded earlier from the computer (kept in this browser)
+    restoreSavedFontFiles().then((list) => {
+      if (list.length) {
+        setFileFonts(list);
+        setFontsTick((n) => n + 1);
+      }
+    });
   }, []);
+  useEffect(() => {
+    try {
+      localStorage.setItem("sb_album_captions_hehand", heHand);
+    } catch {
+      // ignore
+    }
+  }, [heHand]);
   useEffect(() => {
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify({ title, sub, en, birth, poem }));
@@ -152,7 +178,17 @@ function AlbumCaptionsPage() {
     }
   }, [title, sub, en, birth, poem]);
 
-  const combos = useMemo(() => buildComboStyles([...BUILTIN_FONTS, ...localFonts], seed), [localFonts, seed]);
+  const allFonts = useMemo(() => {
+    const seen = new Set<string>();
+    return [...fileFonts, ...localFonts].filter((f) => {
+      const k = f.family.toLowerCase();
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  }, [fileFonts, localFonts]);
+  const heHandOptions = useMemo(() => allFonts.filter((f) => f.he).sort((a, b) => Number(b.script) - Number(a.script)), [allFonts]);
+  const combos = useMemo(() => buildComboStyles([...BUILTIN_FONTS, ...allFonts], seed), [allFonts, seed]);
   const allStyles = useMemo(() => [...combos, ...CAPTION_STYLES], [combos]);
   const style = allStyles.find((s) => s.id === selectedId) ?? CAPTION_STYLES[0];
 
@@ -204,6 +240,7 @@ function AlbumCaptionsPage() {
     subScale: sizes.sub,
     letterCase,
     photo,
+    heHandFont: heHand,
     color: colors[s.id]?.color ?? s.color,
     accent: colors[s.id]?.accent ?? s.accent,
   });
@@ -226,7 +263,7 @@ function AlbumCaptionsPage() {
     }, 250);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fontsReady, visible, title, sub, en, birth, poem, sizes, letterCase, photo, colors]);
+  }, [fontsReady, visible, title, sub, en, birth, poem, sizes, letterCase, photo, heHand, fontsTick, colors]);
 
   // Large preview of the chosen style.
   useEffect(() => {
@@ -237,7 +274,7 @@ function AlbumCaptionsPage() {
     }, 150);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fontsReady, selectedId, allStyles, title, sub, en, birth, poem, sizes, letterCase, photo, colors]);
+  }, [fontsReady, selectedId, allStyles, title, sub, en, birth, poem, sizes, letterCase, photo, heHand, fontsTick, colors]);
 
   const download = () => {
     if (!title.trim()) {
@@ -319,6 +356,43 @@ function AlbumCaptionsPage() {
         </div>
 
         <div className="space-y-5 lg:sticky lg:top-4 lg:self-start">
+          <AdminCard title="רעיונות לכיתובים">
+            <p className="text-sm text-muted-foreground">
+              <Lightbulb className="ml-1 inline h-4 w-4" />
+              לחיצה על רעיון ממלאת את הכותרת בעברית ואת השורה באנגלית.
+            </p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {CAPTION_PHRASES.map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => setPhraseCat(g.id)}
+                  className={`rounded-full border px-2.5 py-0.5 text-xs ${phraseCat === g.id ? "border-primary bg-primary text-primary-foreground" : "border-primary/10 bg-card"}`}
+                >
+                  {g.label}
+                </button>
+              ))}
+            </div>
+            <div className="mt-2 max-h-56 space-y-1 overflow-y-auto">
+              {CAPTION_PHRASES.find((g) => g.id === phraseCat)?.items.map((it) => (
+                <button
+                  key={it.he}
+                  type="button"
+                  onClick={() => {
+                    setTitle(it.he);
+                    setEn(it.en);
+                  }}
+                  className="flex w-full items-center justify-between gap-2 rounded-lg border border-primary/10 px-3 py-1.5 text-right text-sm hover:bg-cream"
+                >
+                  <span>{it.he}</span>
+                  <span dir="ltr" className="text-xs text-muted-foreground">
+                    {it.en}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </AdminCard>
+
           <AdminCard title="הטקסט">
             <label className="block text-sm">
               כותרת
@@ -470,6 +544,48 @@ function AlbumCaptionsPage() {
               <Input className="text-base" dir="ltr" placeholder="שם גופן להוספה" value={manualFont} onChange={(e) => setManualFont(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addManualFont()} />
               <Button variant="outline" onClick={addManualFont}>הוספה</Button>
             </div>
+            <label className="mt-3 flex cursor-pointer items-center justify-center gap-2 rounded-md border border-primary/20 px-3 py-2 text-sm hover:bg-cream">
+              <FileUp className="h-4 w-4" /> טעינת קובצי גופנים מהמחשב (TTF / OTF)
+              <input
+                type="file"
+                multiple
+                accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2"
+                className="hidden"
+                onChange={async (e) => {
+                  const files = Array.from(e.target.files ?? []);
+                  e.target.value = "";
+                  if (!files.length) return;
+                  const r = await addFontFiles(files);
+                  setFileFonts((prev) => {
+                    const names = new Set(r.added.map((f) => f.family.toLowerCase()));
+                    return [...prev.filter((f) => !names.has(f.family.toLowerCase())), ...r.added];
+                  });
+                  setFontsTick((n) => n + 1);
+                  setCat("combos");
+                  const heCount = r.added.filter((f) => f.he).length;
+                  if (r.added.length) toast.success(`נטענו ${r.added.length} גופנים (${heCount} עם עברית). הם נשמרים רק בדפדפן הזה.`);
+                  if (r.failed.length) toast.error(`לא נטענו: ${r.failed.slice(0, 4).join(", ")}`);
+                }}
+              />
+            </label>
+            {fileFonts.length > 0 && <p className="mt-1 text-xs text-muted-foreground">{fileFonts.length} גופנים נטענו מקבצים</p>}
+            <label className="mt-3 block text-sm">
+              גופן כתב יד בעברית
+              <select
+                className="mt-1 w-full rounded-md border border-primary/10 bg-background px-3 py-2 text-base"
+                value={heHand}
+                onChange={(e) => setHeHand(e.target.value)}
+              >
+                <option value="">ברירת מחדל (Amatic SC)</option>
+                {heHandOptions.map((f) => (
+                  <option key={f.family} value={f.family}>
+                    {f.family}
+                    {f.script ? " · כתב יד" : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="mt-1 text-[11px] text-muted-foreground">משמש בכל עיצוב שיש בו כתב יד בעברית (שיר, כתב יד חוצה, שם מעל מילה עבה ועוד).</p>
             <p className="mt-2 text-[11px] text-muted-foreground">בכרום ובאדג׳ הדפדפן יבקש אישור לראות את הגופנים. בדפדפנים אחרים נבדקים גופנים נפוצים, ואפשר להוסיף גופן לפי שם.</p>
           </AdminCard>
 

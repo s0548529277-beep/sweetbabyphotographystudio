@@ -1,0 +1,141 @@
+// Caption ideas for the album-captions page: Hebrew + English pairs by topic, plus album-cover titles.
+// Written for this site (inspired by the kinds of phrases photographers share; no list was copied).
+// A click on a phrase fills the title (Hebrew) and the English line.
+
+export type CaptionPhrase = { he: string; en: string };
+export type PhraseGroup = { id: string; label: string; items: CaptionPhrase[] };
+
+export const CAPTION_PHRASES: PhraseGroup[] = [
+  {
+    id: "cover",
+    label: "כותרות לכריכה",
+    items: [
+      { he: "הסיפור שלנו", en: "Our Story" },
+      { he: "הפרק הראשון", en: "Chapter One" },
+      { he: "השנה הראשונה שלי", en: "My First Year" },
+      { he: "נולדת ונולדה אהבה", en: "Born With Love" },
+      { he: "רגעים ששומרים בלב", en: "Moments to Keep" },
+      { he: "ככה התחלנו", en: "How It All Began" },
+      { he: "האלבום של המשפחה", en: "Family Album" },
+      { he: "יום החלאקה שלי", en: "My Upsherin Day" },
+      { he: "קטן ומושלם", en: "Little & Perfect" },
+      { he: "מתוק שלנו", en: "Our Sweetheart" },
+      { he: "זיכרונות של אור", en: "Memories of Light" },
+      { he: "בית מלא אהבה", en: "A Home Full of Love" },
+    ],
+  },
+  {
+    id: "newborn",
+    label: "ניו בורן",
+    items: [
+      { he: "חיכינו לך כל כך", en: "So Worth the Wait" },
+      { he: "הנס הקטן שלנו", en: "Our Little Miracle" },
+      { he: "ברוך הבא הביתה", en: "Welcome Home" },
+      { he: "מתנה מן השמיים", en: "Heaven Sent" },
+      { he: "אצבעות קטנטנות", en: "Tiny Fingers" },
+      { he: "רגליים קטנות, לב גדול", en: "Tiny Toes, Big Heart" },
+      { he: "השקט הכי מתוק", en: "The Sweetest Calm" },
+      { he: "נשימות ראשונות", en: "First Breaths" },
+      { he: "אהבה ממבט ראשון", en: "Love at First Sight" },
+      { he: "קטנטן ומושלם", en: "Tiny & Perfect" },
+      { he: "כל העולם בעיניים קטנות", en: "A Whole World in Little Eyes" },
+      { he: "הלב שלנו גדל", en: "Our Hearts Grew Bigger" },
+    ],
+  },
+  {
+    id: "firstyear",
+    label: "שנה ראשונה וגיל שנה",
+    items: [
+      { he: "שנה של חיוכים", en: "A Year of Smiles" },
+      { he: "הצעד הראשון", en: "First Steps" },
+      { he: "גדל לנו מתוק", en: "Growing Up Sweet" },
+      { he: "יום הולדת ראשון", en: "My First Birthday" },
+      { he: "עוגה ראשונה", en: "First Cake" },
+      { he: "שנה אחת של קסם", en: "One Magical Year" },
+      { he: "לאט לאט גדלים", en: "Little by Little" },
+      { he: "חוגגים אותך", en: "Celebrating You" },
+    ],
+  },
+  {
+    id: "halaka",
+    label: "חלאקה וגיל שלוש",
+    items: [
+      { he: "גדל בתורה", en: "Growing in Torah" },
+      { he: "התספורת הראשונה", en: "My First Haircut" },
+      { he: "פאות ראשונות", en: "My First Peyos" },
+      { he: "מתחילים ללמוד", en: "Starting to Learn" },
+      { he: "אותיות מתוקות כדבש", en: "Letters Sweet as Honey" },
+      { he: "ילד של ברכה", en: "A Child of Blessing" },
+      { he: "צעד קטן גדול", en: "A Small Big Step" },
+      { he: "שלוש שנים של אור", en: "Three Years of Light" },
+      { he: "חובש כיפה בגאווה", en: "Proudly Wearing My Kippah" },
+      { he: "גדלים באמונה", en: "Growing in Faith" },
+    ],
+  },
+  {
+    id: "siblings",
+    label: "אחים ואחיות",
+    items: [
+      { he: "חברים לכל החיים", en: "Friends for Life" },
+      { he: "יד ביד", en: "Hand in Hand" },
+      { he: "האח הגדול שומר", en: "Big Brother, Big Love" },
+      { he: "אחות זה לנצח", en: "Sisters Forever" },
+      { he: "ביחד זה הכי טוב", en: "Better Together" },
+      { he: "צוחקים ביחד", en: "Laughing Together" },
+    ],
+  },
+  {
+    id: "family",
+    label: "משפחה",
+    items: [
+      { he: "משפחה זה הכל", en: "Family Is Everything" },
+      { he: "השורשים והכנפיים", en: "Roots & Wings" },
+      { he: "הבית שלנו", en: "Our Home" },
+      { he: "סבא, סבתא ואנחנו", en: "Grandparents & Us" },
+      { he: "לנצור כל רגע", en: "Cherish Every Moment" },
+      { he: "אוצר משפחתי", en: "Family Treasure" },
+      { he: "צומחים יחד", en: "Growing Together" },
+      { he: "נחת", en: "Pure Joy" },
+    ],
+  },
+  {
+    id: "outdoor",
+    label: "טבע וחוץ",
+    items: [
+      { he: "שדות של זהב", en: "Golden Fields" },
+      { he: "בין הפרחים", en: "Among the Flowers" },
+      { he: "אור של שקיעה", en: "Sunset Glow" },
+      { he: "הרפתקה קטנה", en: "A Little Adventure" },
+      { he: "רוח של קיץ", en: "Summer Breeze" },
+      { he: "פשוט להיות", en: "Just Being" },
+    ],
+  },
+  {
+    id: "short",
+    label: "מילה או שתיים",
+    items: [
+      { he: "אהבה", en: "Love" },
+      { he: "נס", en: "Miracle" },
+      { he: "תמימות", en: "Innocence" },
+      { he: "שמחה", en: "Joy" },
+      { he: "אוצר", en: "Treasure" },
+      { he: "שלווה", en: "Serenity" },
+      { he: "ביחד", en: "Together" },
+      { he: "חלום", en: "Dream" },
+      { he: "אור", en: "Light" },
+      { he: "תודה", en: "Grateful" },
+    ],
+  },
+  {
+    id: "inspire",
+    label: "משפטי השראה",
+    items: [
+      { he: "הדברים הקטנים הם הגדולים", en: "Little Things Are the Big Things" },
+      { he: "הזמן עובר, הרגע נשאר", en: "Time Flies, Moments Stay" },
+      { he: "לחלום בגדול", en: "Dream Big, Little One" },
+      { he: "יש סיבה לחייך", en: "Always a Reason to Smile" },
+      { he: "הכי טוב עוד לפניך", en: "The Best Is Yet to Come" },
+      { he: "גדל באהבה", en: "Grown With Love" },
+    ],
+  },
+];

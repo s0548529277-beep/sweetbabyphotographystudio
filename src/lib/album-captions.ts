@@ -10,7 +10,7 @@ const CX = W / 2;
 const CY = H / 2;
 const MAX_W = 2900;
 
-export type CaptionParams = { title: string; sub: string; color: string; accent: string; /** English line used by the Hebrew + English combinations */ en?: string; /** birth details (פרטי לידה) */ birthTime?: string; birthWeight?: string; birthPlace?: string; /** birth date yyyy-mm-dd: shown as Hebrew date in letters + Gregorian date */ birthDate?: string; /** English name shown under the Hebrew name */ birthNameEn?: string; /** long text, one line per row (poem / blessing) */ poem?: string; /** letter size: title / everything else (1 = as designed) */ titleScale?: number; subScale?: number; /** English letters: as typed, ALL CAPS or all small */ letterCase?: "as" | "upper" | "lower"; /** photo placed in the style's photo window (Polaroid); stays in the browser */ photo?: HTMLImageElement | null };
+export type CaptionParams = { title: string; sub: string; color: string; accent: string; /** English line used by the Hebrew + English combinations */ en?: string; /** birth details (פרטי לידה) */ birthTime?: string; birthWeight?: string; birthPlace?: string; /** birth date yyyy-mm-dd: shown as Hebrew date in letters + Gregorian date */ birthDate?: string; /** English name shown under the Hebrew name */ birthNameEn?: string; /** long text, one line per row (poem / blessing) */ poem?: string; /** letter size: title / everything else (1 = as designed) */ titleScale?: number; subScale?: number; /** English letters: as typed, ALL CAPS or all small */ letterCase?: "as" | "upper" | "lower"; /** photo placed in the style's photo window (Polaroid); stays in the browser */ photo?: HTMLImageElement | null; /** Hebrew handwriting font chosen by the owner (e.g. a font from her computer); replaces Amatic SC */ heHandFont?: string };
 
 export type CaptionCategory = { id: string; label: string };
 
@@ -19,6 +19,7 @@ export const CAPTION_CATEGORIES: CaptionCategory[] = [
   { id: "birth", label: "פרטי לידה" },
   { id: "inspo", label: "בהשראת הדוגמאות" },
   { id: "ideas", label: "רעיונות מיוחדים" },
+  { id: "covers", label: "כריכות אלבום" },
   { id: "leafheart", label: "עלים ולבבות בצורות" },
   { id: "circle", label: "עיגולים וכיתוב מעגלי" },
   { id: "elegant", label: "אלגנטי" },
@@ -123,6 +124,8 @@ function fit(c: CanvasRenderingContext2D, s: string, weight: number | string, si
 
 // Letter-size choice of the current render: the title gets titleScale, every other text subScale.
 let curTitle = "";
+/** Hebrew handwriting font for this render (owner's choice), empty = Amatic SC */
+let curHeHand = "";
 let curTitleScale = 1;
 let curSubScale = 1;
 function scaled(s: string, size: number) {
@@ -893,6 +896,7 @@ export function renderCaption(style: CaptionStyle, p0: CaptionParams, scale = 1)
   const m = p0.letterCase;
   const p: CaptionParams = { ...p0, title: applyCase(p0.title, m) ?? "", sub: applyCase(p0.sub, m) ?? "", en: applyCase(p0.en, m), poem: applyCase(p0.poem, m) };
   curTitle = p.title;
+  curHeHand = (p.heHandFont ?? "").trim();
   curTitleScale = Math.min(2, Math.max(0.4, p.titleScale ?? 1));
   curSubScale = Math.min(2, Math.max(0.4, p.subScale ?? 1));
   const big = document.createElement("canvas");
@@ -923,7 +927,7 @@ export function captionFileName(style: CaptionStyle, p: CaptionParams) {
 
 export type FontEntry = { family: string; he: boolean; en: boolean; script: boolean; local?: boolean };
 
-const SCRIPT_RE = /script|hand|brush|vibes|callig|signature|allura|dancing|corsiva|vladimir|edwardian|kunstler|pacifico|satisfy|tangerine|ballet|lucida handwriting|mistral|freestyle|french script|parisienne|sacramento|cookie|alex brush|pinyon/i;
+const SCRIPT_RE = /כתב|יד|yad|ktav|ktiva|script|hand|brush|vibes|callig|signature|allura|dancing|corsiva|vladimir|edwardian|kunstler|pacifico|satisfy|tangerine|ballet|lucida handwriting|mistral|freestyle|french script|parisienne|sacramento|cookie|alex brush|pinyon/i;
 
 /** Fonts that come with the site (Google Fonts loaded on the captions page). */
 export const BUILTIN_FONTS: FontEntry[] = [
@@ -1953,7 +1957,8 @@ CAPTION_STYLES.push(...BIRTH_STYLES);
 
 /** Handwriting-like font for the text: Amatic SC for Hebrew, a script font for English. */
 function handFont(s: string, script = "Allura") {
-  return hasHe(s) ? { family: "Amatic SC", weight: 700 as number | string } : { family: script, weight: 400 as number | string };
+  if (hasHe(s)) return curHeHand ? { family: curHeHand, weight: 400 as number | string } : { family: "Amatic SC", weight: 700 as number | string };
+  return { family: script, weight: 400 as number | string };
 }
 function thinFont(s: string) {
   return hasHe(s) ? { family: "Heebo", weight: 200 as number | string } : { family: "Josefin Sans", weight: 300 as number | string };
@@ -2586,3 +2591,244 @@ const IDEA_STYLES: CaptionStyle[] = [
 ];
 
 CAPTION_STYLES.push(...IDEA_STYLES);
+
+// ---------- extra: two-line capitals ("NOA / NEW BORN") and album covers ----------
+
+const EXTRA_STYLES: CaptionStyle[] = [
+  {
+    id: "insp-two-line-caps",
+    cat: "inspo",
+    name: "שתי שורות: שם עדין ומילה עבה",
+    color: "#f3e6d6",
+    accent: "#f3e6d6",
+    draw(c, p) {
+      // owner's example: "NOA" light and see-through, "NEW BORN" bold under it, clean capitals
+      const top = p.title;
+      const bottom = p.sub || (p.en ?? "");
+      const sansTop = hasHe(top) ? "Heebo" : "Montserrat";
+      const sansBottom = hasHe(bottom) ? "Heebo" : "Montserrat";
+      text(c, hasHe(top) ? top : top.toUpperCase(), CX, CY - 120, hasHe(top) ? 400 : 600, 230, sansTop, { fill: p.color, alpha: 0.6, spacing: 14 });
+      text(c, hasHe(bottom) ? bottom : bottom.toUpperCase(), CX, CY + 110, hasHe(bottom) ? 800 : 600, 250, sansBottom, { fill: p.accent, spacing: 10 });
+    },
+  },
+  {
+    id: "insp-script-over-caps",
+    cat: "inspo",
+    name: "שם בכתב יד מעל מילה עבה",
+    color: "#f3e6d6",
+    accent: "#4a3b40",
+    draw(c, p) {
+      // owner's example: "Ari" in a thin script overlapping the top-left of bold capitals "NEW BORN"
+      const word = p.sub || (p.en ?? "");
+      const fam = hasHe(word) ? "Heebo" : "Montserrat";
+      const t = text(c, hasHe(word) ? word : word.toUpperCase(), CX, CY + 60, hasHe(word) ? 800 : 600, 300, fam, { fill: p.color, spacing: 12 });
+      const f = handFont(p.title, "Sacramento");
+      // the script name starts over the reading-start corner of the name: right for a Hebrew name ("שירה"), left for English ("Ari")
+      const he = hasHe(p.title);
+      if (he) {
+        // large Hebrew handwriting crossing the middle of the word, like the "שירה" example
+        text(c, p.title, CX + t.w * 0.08, CY - 70, f.weight, 480, f.family, { fill: p.accent, alpha: 0.85, rotate: 0.02, maxW: t.w * 0.9 });
+      } else {
+        text(c, p.title, CX - t.w / 2 + 60, CY - 120, f.weight, 260, f.family, { fill: p.accent, align: "left", alpha: 0.85, rotate: -0.04, maxW: 2200 });
+      }
+    },
+  },
+  {
+    id: "cover-minimal",
+    cat: "covers",
+    name: "כריכה מינימליסטית",
+    color: "#3e3029",
+    accent: "#a18266",
+    draw(c, p) {
+      text(c, (p.en ?? "").toUpperCase(), CX, CY - 250, 400, 60, "Montserrat", { fill: p.accent, spacing: 40 });
+      text(c, p.title, CX, CY - 40, 300, 280, hasHe(p.title) ? "Frank Ruhl Libre" : "Cormorant Garamond", { fill: p.color, spacing: 20 });
+      line(c, CX - 120, CY + 140, CX + 120, CY + 140, p.accent, 3);
+      text(c, p.sub, CX, CY + 230, 400, 60, "Heebo", { fill: p.color, spacing: 20 });
+    },
+  },
+  {
+    id: "cover-emboss",
+    cat: "covers",
+    name: "כריכה בהטבעה",
+    color: "#c9b8a6",
+    accent: "#c9b8a6",
+    draw(c, p) {
+      // embossed look: a dark lower edge and a light upper edge around the letters
+      const fam = hasHe(p.title) ? "Frank Ruhl Libre" : "Playfair Display";
+      text(c, p.title, CX + 3, CY - 30 + 4, 500, 300, fam, { fill: "rgba(60,40,30,0.45)" });
+      text(c, p.title, CX - 2, CY - 30 - 3, 500, 300, fam, { fill: "rgba(255,255,255,0.7)" });
+      text(c, p.title, CX, CY - 30, 500, 300, fam, { fill: p.color });
+      text(c, p.sub, CX + 2, CY + 172, 400, 70, "Heebo", { fill: "rgba(60,40,30,0.4)", spacing: 18 });
+      text(c, p.sub, CX, CY + 170, 400, 70, "Heebo", { fill: p.color, spacing: 18 });
+    },
+  },
+  {
+    id: "cover-gold-foil",
+    cat: "covers",
+    name: "כריכה בהטבעת זהב",
+    color: "#b8893a",
+    accent: "#b8893a",
+    fixedColors: true,
+    draw(c, p) {
+      const fam = hasHe(p.title) ? "Frank Ruhl Libre" : "Cinzel";
+      text(c, p.title, CX, CY - 40, 400, 290, fam, { fill: goldGrad(c, CY - 40, 290), spacing: 16 });
+      text(c, (p.en ?? "").toUpperCase(), CX, CY + 130, 400, 64, "Cinzel", { fill: goldGrad(c, CY + 130, 64), spacing: 30 });
+      text(c, p.sub, CX, CY + 230, 400, 56, "Heebo", { fill: goldGrad(c, CY + 230, 56), spacing: 20 });
+    },
+  },
+  {
+    id: "cover-frame-year",
+    cat: "covers",
+    name: "כריכה עם מסגרת ושנה",
+    color: "#3e3029",
+    accent: "#8a6f58",
+    draw(c, p) {
+      const w = 1500;
+      const h = 1000;
+      c.save();
+      c.strokeStyle = p.accent;
+      c.lineWidth = 6;
+      c.strokeRect(CX - w / 2, CY - h / 2, w, h);
+      c.lineWidth = 2;
+      c.strokeRect(CX - w / 2 + 30, CY - h / 2 + 30, w - 60, h - 60);
+      c.restore();
+      text(c, (p.en ?? "").toUpperCase(), CX, CY - 300, 400, 54, "Montserrat", { fill: p.accent, spacing: 30, maxW: w - 200 });
+      const f = handFont(p.title, "Sacramento");
+      text(c, p.title, CX, CY - 60, hasHe(p.title) ? 400 : f.weight, 260, hasHe(p.title) ? "Frank Ruhl Libre" : f.family, { fill: p.color, maxW: w - 220 });
+      diamond(c, CX, CY + 130, 14, p.accent);
+      line(c, CX - 240, CY + 130, CX - 40, CY + 130, p.accent, 3);
+      line(c, CX + 40, CY + 130, CX + 240, CY + 130, p.accent, 3);
+      text(c, p.sub, CX, CY + 250, 400, 70, "Heebo", { fill: p.color, spacing: 18, maxW: w - 220 });
+    },
+  },
+  {
+    id: "cover-script-over",
+    cat: "covers",
+    name: "כריכה: כתב יד על אותיות דקות",
+    color: "#3e3029",
+    accent: "#b98a8a",
+    draw(c, p) {
+      const word = ((p.en ?? "") || "ALBUM").toUpperCase();
+      text(c, word, CX, CY - 40, 200, 380, "Josefin Sans", { fill: p.color, spacing: 60, alpha: 0.85 });
+      const f = handFont(p.title, "Sacramento");
+      text(c, p.title, CX + 40, CY + 60, f.weight, hasHe(p.title) ? 380 : 260, f.family, { fill: p.accent, rotate: -0.06 });
+      text(c, p.sub, CX, CY + 300, 400, 60, "Heebo", { fill: p.color, spacing: 20 });
+    },
+  },
+  {
+    id: "cover-vertical-name",
+    cat: "covers",
+    name: "כריכה: שם גדול ושורה מתחת",
+    color: "#2b2b2b",
+    accent: "#a18266",
+    draw(c, p) {
+      const fam = hasHe(p.title) ? "Heebo" : "Montserrat";
+      text(c, hasHe(p.title) ? p.title : p.title.toUpperCase(), CX, CY - 60, 800, 360, fam, { fill: p.color, spacing: 24 });
+      text(c, p.sub, CX, CY + 160, 300, 80, hasHe(p.sub) ? "Heebo" : "Josefin Sans", { fill: p.accent, spacing: 30 });
+      text(c, (p.en ?? "").toUpperCase(), CX, CY + 270, 400, 50, "Montserrat", { fill: p.accent, spacing: 30 });
+    },
+  },
+];
+
+CAPTION_STYLES.push(...EXTRA_STYLES);
+
+// ---------- font files loaded from the owner's computer (kept in this browser only) ----------
+
+const FONT_DB = "sb-caption-fonts";
+function openFontDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(FONT_DB, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore("files");
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+/** Family name from a font file name: "Ploni-Yad Bold.ttf" -> "Ploni Yad Bold". */
+export function familyFromFileName(name: string) {
+  return name.replace(/\.(ttf|otf|woff2?|ttc)$/i, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+}
+
+async function registerFontData(family: string, data: ArrayBuffer): Promise<FontEntry | null> {
+  try {
+    const face = new FontFace(family, data);
+    await face.load();
+    document.fonts.add(face);
+    const d = detectFont(family);
+    if (!d) return null;
+    return { ...d, script: d.script || SCRIPT_RE.test(family) };
+  } catch {
+    return null;
+  }
+}
+
+/** Loads font files the owner picked (TTF / OTF / WOFF), registers them and keeps them in IndexedDB for next time. */
+export async function addFontFiles(files: File[]): Promise<{ added: FontEntry[]; failed: string[] }> {
+  const added: FontEntry[] = [];
+  const failed: string[] = [];
+  let db: IDBDatabase | null = null;
+  try {
+    db = await openFontDb();
+  } catch {
+    db = null;
+  }
+  for (const f of files) {
+    const family = familyFromFileName(f.name);
+    if (!family) continue;
+    const data = await f.arrayBuffer();
+    const entry = await registerFontData(family, data);
+    if (!entry) {
+      failed.push(f.name);
+      continue;
+    }
+    added.push(entry);
+    if (db) {
+      try {
+        db.transaction("files", "readwrite").objectStore("files").put(data, family);
+      } catch {
+        // storage full or blocked: the font still works until the page is closed
+      }
+    }
+  }
+  return { added, failed };
+}
+
+/** Registers again the font files saved in this browser (call once when the page opens). */
+export async function restoreSavedFontFiles(): Promise<FontEntry[]> {
+  let db: IDBDatabase;
+  try {
+    db = await openFontDb();
+  } catch {
+    return [];
+  }
+  const entries: Array<[string, ArrayBuffer]> = await new Promise((resolve) => {
+    const out: Array<[string, ArrayBuffer]> = [];
+    try {
+      const req = db.transaction("files").objectStore("files").openCursor();
+      req.onsuccess = () => {
+        const cur = req.result;
+        if (!cur) return resolve(out);
+        out.push([String(cur.key), cur.value as ArrayBuffer]);
+        cur.continue();
+      };
+      req.onerror = () => resolve(out);
+    } catch {
+      resolve(out);
+    }
+  });
+  const res: FontEntry[] = [];
+  for (const [family, data] of entries) {
+    const e = await registerFontData(family, data);
+    if (e) res.push(e);
+  }
+  return res;
+}
+
+export async function removeSavedFontFile(family: string) {
+  try {
+    const db = await openFontDb();
+    db.transaction("files", "readwrite").objectStore("files").delete(family);
+  } catch {
+    // ignore
+  }
+}
