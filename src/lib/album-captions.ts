@@ -48,7 +48,7 @@ export type CaptionStyle = {
 
 /** Google Fonts with Hebrew used by the styles (loaded only on the captions page). */
 export const CAPTION_FONTS_URL =
-  "https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@300;500;700&family=Bellefair&family=Heebo:wght@200;400;800;900&family=Rubik:wght@400;700;900&family=Suez+One&family=Secular+One&family=Amatic+SC:wght@700&family=Karantina:wght@400;700&family=Varela+Round&family=Fredoka:wght@500;700&family=David+Libre:wght@400;700&family=Great+Vibes&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@300;600&family=Dancing+Script:wght@500;700&family=Cinzel:wght@400;600&family=Allura&family=Sacramento&family=Josefin+Sans:wght@300;600&family=Cormorant+Garamond:ital,wght@0,400;1,400&display=swap";
+  "https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@300;500;700&family=Bellefair&family=Heebo:wght@200;400;800;900&family=Rubik:wght@400;700;900&family=Suez+One&family=Secular+One&family=Amatic+SC:wght@700&family=Karantina:wght@400;700&family=Varela+Round&family=Fredoka:wght@500;700&family=David+Libre:wght@400;700&family=Great+Vibes&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@300;600&family=Dancing+Script:wght@500;700&family=Cinzel:wght@400;600&family=Allura&family=Sacramento&family=Monsieur+La+Doulaise&family=Josefin+Sans:wght@300;600&family=Cormorant+Garamond:ital,wght@0,400;1,400&display=swap";
 
 export const CAPTION_FONT_FACES = [
   "300 40px 'Frank Ruhl Libre'",
@@ -81,6 +81,7 @@ export const CAPTION_FONT_FACES = [
   "400 40px 'Cinzel'",
   "400 40px 'Allura'",
   "400 40px 'Sacramento'",
+  "400 40px 'Monsieur La Doulaise'",
   "300 40px 'Josefin Sans'",
   "400 40px 'Cormorant Garamond'",
 ];
@@ -1663,7 +1664,7 @@ function berrySprig(c: CanvasRenderingContext2D, x: number, y: number, dir: 1 | 
   c.scale(dir * k, k);
   c.strokeStyle = color;
   c.fillStyle = color;
-  c.lineWidth = 5.5;
+  c.lineWidth = 3.6;
   c.lineCap = "round";
   // main stem: a soft curve rising slightly toward the tip
   c.beginPath();
@@ -1684,11 +1685,11 @@ function berrySprig(c: CanvasRenderingContext2D, x: number, y: number, dir: 1 | 
     c.quadraticCurveTo(bx + len * 0.05, by + side * -len * 0.6, ex, ey);
     c.stroke();
     c.beginPath();
-    c.ellipse(ex + 3, ey + side * -2, 10, 9, 0, 0, Math.PI * 2);
+    c.ellipse(ex + 2, ey + side * -1.5, 7.5, 7, 0, 0, Math.PI * 2);
     c.fill();
   }
   c.beginPath();
-  c.ellipse(158, -26, 11, 10, 0, 0, Math.PI * 2);
+  c.ellipse(156, -25, 8.5, 8, 0, 0, Math.PI * 2);
   c.fill();
   c.restore();
 }
@@ -1908,13 +1909,14 @@ function birthItems(p: CaptionParams): Array<{ icon: BirthIcon; value: string }>
 
 /** Name (+ English name) between sprigs and the date line. Returns the y just under the header. */
 function birthHeader(c: CanvasRenderingContext2D, p: CaptionParams, y: number, color: string, accent: string, script = "Sacramento", size = 300, berries = false): number {
-  const nf = nameFont(p.title, script);
-  const t = text(c, p.title, CX, y, nf.weight, size, nf.family, { fill: color, maxW: 1700 });
+  const nf = nameFont(p.title, berries ? "Sacramento" : script);
+  const thick = berries && !hasHe(p.title);
+  const t = text(c, p.title, CX, y, nf.weight, size, nf.family, { fill: color, stroke: thick ? color : undefined, strokeW: 6, maxW: 1700 });
   const tsz = t.size || size;
   const sprigFn = berries ? berrySprig : leafSprig;
   sprigFn(c, CX - t.w / 2 - tsz * 0.12, y + tsz * 0.13, -1, accent, tsz * 0.55);
   sprigFn(c, CX + t.w / 2 + tsz * 0.12, y + tsz * 0.13, 1, accent, tsz * 0.55);
-  let yy = y + tsz * (hasHe(p.title) ? 0.5 : 0.8);
+  let yy = y + tsz * (hasHe(p.title) ? 0.5 : berries ? 0.52 : 0.8);
   const en = (p.birthNameEn ?? "").trim();
   if (en) {
     yy += 40;
@@ -2996,12 +2998,13 @@ const BATCH2_STYLES: CaptionStyle[] = [
     color: "#8a6f5c",
     accent: "#8a6f5c",
     draw(c, p) {
-      const nf = nameFont(p.title, "Great Vibes");
-      const t = text(c, p.title, CX, CY - 60, hasHe(p.title) ? 300 : nf.weight, 330, hasHe(p.title) ? (curHeHand || "Frank Ruhl Libre") : nf.family, { fill: p.color, maxW: 1800 });
-      const sz = t.size || 330;
-      berrySprig(c, CX - t.w / 2 - sz * 0.1, CY - 60 + sz * 0.1, -1, p.accent, sz * 0.5);
-      berrySprig(c, CX + t.w / 2 + sz * 0.1, CY - 60 + sz * 0.1, 1, p.accent, sz * 0.5);
-      text(c, birthDateLine(p), CX, CY - 60 + sz * 0.58, 500, 70, "Varela Round", { fill: p.color, spacing: 8, maxW: 2200 });
+      // like the example: an even (monoline) medium-weight script = Sacramento thickened with a stroke of the same colour
+      const he = hasHe(p.title);
+      const t = text(c, p.title, CX, CY - 60, he ? 300 : 400, 360, he ? (curHeHand || "Frank Ruhl Libre") : "Sacramento", { fill: p.color, stroke: he ? undefined : p.color, strokeW: 7, maxW: 1800 });
+      const sz = t.size || 360;
+      berrySprig(c, CX - t.w / 2 - sz * 0.08, CY - 60 + sz * 0.08, -1, p.accent, sz * 0.42);
+      berrySprig(c, CX + t.w / 2 + sz * 0.08, CY - 60 + sz * 0.08, 1, p.accent, sz * 0.42);
+      text(c, birthDateLine(p), CX, CY - 60 + sz * 0.5, 500, 68, "Varela Round", { fill: p.color, spacing: 4, maxW: 2200 });
     },
   },
   {
@@ -3034,7 +3037,7 @@ const BATCH2_STYLES: CaptionStyle[] = [
       c.rotate(-0.9);
       leafSprig(c, 0, 0, 1, p.accent, sz * 0.38);
       c.restore();
-      text(c, dualDateLine(p), CX, CY - 60 + sz * 0.62, 400, 62, "Heebo", { fill: p.color, spacing: 6, maxW: 2400 });
+      text(c, dualDateLine(p), CX, CY - 60 + sz * 0.62, 400, 64, "Heebo", { fill: p.color, maxW: 2400 });
     },
   },
   {
@@ -3068,8 +3071,8 @@ const BATCH2_STYLES: CaptionStyle[] = [
       const lh = Math.min(140, 680 / Math.max(rows.length, 1));
       let yy = CY - 470 + lh / 2;
       for (const row of rows) {
-        const f = handFont(row, "Allura");
-        text(c, row, CX, yy, f.weight, lh * 0.85, f.family, { fill: p.color, maxW: 1000 });
+        const f = handFont(row, "Monsieur La Doulaise");
+        text(c, row, CX, yy, f.weight, lh * (hasHe(row) ? 0.85 : 1.05), f.family, { fill: p.color, maxW: 1000 });
         yy += lh;
       }
       lavender(c, CX, CY + 560, p.accent, 220);
