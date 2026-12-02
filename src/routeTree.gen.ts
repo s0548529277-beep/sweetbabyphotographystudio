@@ -73,6 +73,7 @@ import { Route as AuthenticatedAdminBirthBasketTextRouteImport } from './routes/
 import { Route as AuthenticatedAdminBotKnowledgeRouteImport } from './routes/_authenticated/admin.bot-knowledge'
 import { Route as AuthenticatedAdminCalendarRouteImport } from './routes/_authenticated/admin.calendar'
 import { Route as AuthenticatedAdminCatalogRouteImport } from './routes/_authenticated/admin.catalog'
+import { Route as AuthenticatedAdminAlbumCaptionsRouteImport } from './routes/_authenticated/admin.album-captions'
 import { Route as AuthenticatedAdminChatLogsRouteImport } from './routes/_authenticated/admin.chat-logs'
 import { Route as AuthenticatedAdminClientManagementRouteImport } from './routes/_authenticated/admin.client-management'
 import { Route as AuthenticatedAdminClientsRouteImport } from './routes/_authenticated/admin.clients'
@@ -458,6 +459,12 @@ const AuthenticatedAdminCatalogRoute =
     path: '/catalog',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminAlbumCaptionsRoute =
+  AuthenticatedAdminAlbumCaptionsRouteImport.update({
+    id: '/album-captions',
+    path: '/album-captions',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminChatLogsRoute =
   AuthenticatedAdminChatLogsRouteImport.update({
     id: '/chat-logs',
@@ -834,6 +841,7 @@ export interface FileRoutesByFullPath {
   '/admin/bot-knowledge': typeof AuthenticatedAdminBotKnowledgeRoute
   '/admin/calendar': typeof AuthenticatedAdminCalendarRoute
   '/admin/catalog': typeof AuthenticatedAdminCatalogRoute
+  '/admin/album-captions': typeof AuthenticatedAdminAlbumCaptionsRoute
   '/admin/chat-logs': typeof AuthenticatedAdminChatLogsRoute
   '/admin/client-management': typeof AuthenticatedAdminClientManagementRoute
   '/admin/clients': typeof AuthenticatedAdminClientsRoute
@@ -952,6 +960,7 @@ export interface FileRoutesByTo {
   '/admin/bot-knowledge': typeof AuthenticatedAdminBotKnowledgeRoute
   '/admin/calendar': typeof AuthenticatedAdminCalendarRoute
   '/admin/catalog': typeof AuthenticatedAdminCatalogRoute
+  '/admin/album-captions': typeof AuthenticatedAdminAlbumCaptionsRoute
   '/admin/chat-logs': typeof AuthenticatedAdminChatLogsRoute
   '/admin/client-management': typeof AuthenticatedAdminClientManagementRoute
   '/admin/clients': typeof AuthenticatedAdminClientsRoute
@@ -1073,6 +1082,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/bot-knowledge': typeof AuthenticatedAdminBotKnowledgeRoute
   '/_authenticated/admin/calendar': typeof AuthenticatedAdminCalendarRoute
   '/_authenticated/admin/catalog': typeof AuthenticatedAdminCatalogRoute
+  '/_authenticated/admin/album-captions': typeof AuthenticatedAdminAlbumCaptionsRoute
   '/_authenticated/admin/chat-logs': typeof AuthenticatedAdminChatLogsRoute
   '/_authenticated/admin/client-management': typeof AuthenticatedAdminClientManagementRoute
   '/_authenticated/admin/clients': typeof AuthenticatedAdminClientsRoute
@@ -1194,6 +1204,7 @@ export interface FileRouteTypes {
     | '/admin/bot-knowledge'
     | '/admin/calendar'
     | '/admin/catalog'
+    | '/admin/album-captions'
     | '/admin/chat-logs'
     | '/admin/client-management'
     | '/admin/clients'
@@ -1312,6 +1323,7 @@ export interface FileRouteTypes {
     | '/admin/bot-knowledge'
     | '/admin/calendar'
     | '/admin/catalog'
+    | '/admin/album-captions'
     | '/admin/chat-logs'
     | '/admin/client-management'
     | '/admin/clients'
@@ -1432,6 +1444,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/bot-knowledge'
     | '/_authenticated/admin/calendar'
     | '/_authenticated/admin/catalog'
+    | '/_authenticated/admin/album-captions'
     | '/_authenticated/admin/chat-logs'
     | '/_authenticated/admin/client-management'
     | '/_authenticated/admin/clients'
@@ -2003,6 +2016,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminCatalogRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/album-captions': {
+      id: '/_authenticated/admin/album-captions'
+      path: '/album-captions'
+      fullPath: '/admin/album-captions'
+      preLoaderRoute: typeof AuthenticatedAdminAlbumCaptionsRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/chat-logs': {
       id: '/_authenticated/admin/chat-logs'
       path: '/chat-logs'
@@ -2437,6 +2457,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminBotKnowledgeRoute: typeof AuthenticatedAdminBotKnowledgeRoute
   AuthenticatedAdminCalendarRoute: typeof AuthenticatedAdminCalendarRoute
   AuthenticatedAdminCatalogRoute: typeof AuthenticatedAdminCatalogRoute
+  AuthenticatedAdminAlbumCaptionsRoute: typeof AuthenticatedAdminAlbumCaptionsRoute
   AuthenticatedAdminChatLogsRoute: typeof AuthenticatedAdminChatLogsRoute
   AuthenticatedAdminClientManagementRoute: typeof AuthenticatedAdminClientManagementRoute
   AuthenticatedAdminClientsRoute: typeof AuthenticatedAdminClientsRoute
@@ -2488,6 +2509,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminBotKnowledgeRoute: AuthenticatedAdminBotKnowledgeRoute,
   AuthenticatedAdminCalendarRoute: AuthenticatedAdminCalendarRoute,
   AuthenticatedAdminCatalogRoute: AuthenticatedAdminCatalogRoute,
+  AuthenticatedAdminAlbumCaptionsRoute: AuthenticatedAdminAlbumCaptionsRoute,
   AuthenticatedAdminChatLogsRoute: AuthenticatedAdminChatLogsRoute,
   AuthenticatedAdminClientManagementRoute:
     AuthenticatedAdminClientManagementRoute,
