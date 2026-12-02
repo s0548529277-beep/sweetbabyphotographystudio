@@ -1655,6 +1655,149 @@ function leafSprig(c: CanvasRenderingContext2D, x: number, y: number, dir: 1 | -
   c.restore();
 }
 
+/** Sprig with round berries on short curved twigs, like the owner's photographed sprig (Tamar example). dir 1 = grows right. */
+function berrySprig(c: CanvasRenderingContext2D, x: number, y: number, dir: 1 | -1, color: string, size = 150) {
+  const k = size / 150;
+  c.save();
+  c.translate(x, y);
+  c.scale(dir * k, k);
+  c.strokeStyle = color;
+  c.fillStyle = color;
+  c.lineWidth = 5.5;
+  c.lineCap = "round";
+  // main stem: a soft curve rising slightly toward the tip
+  c.beginPath();
+  c.moveTo(0, 0);
+  c.bezierCurveTo(50, 2, 100, -6, 150, -22);
+  c.stroke();
+  const stemY = (t: number) => -22 * t * t;
+  // alternating twigs, each curling forward and ending in a round berry
+  const twigs: Array<[number, number, number]> = [
+    [34, -1, 30], [58, 1, 28], [84, -1, 32], [108, 1, 26], [128, -1, 24],
+  ];
+  for (const [bx, side, len] of twigs) {
+    const by = stemY(bx / 150);
+    const ex = bx + len * 0.7;
+    const ey = by + side * -len * 0.75;
+    c.beginPath();
+    c.moveTo(bx, by);
+    c.quadraticCurveTo(bx + len * 0.05, by + side * -len * 0.6, ex, ey);
+    c.stroke();
+    c.beginPath();
+    c.ellipse(ex + 3, ey + side * -2, 10, 9, 0, 0, Math.PI * 2);
+    c.fill();
+  }
+  c.beginPath();
+  c.ellipse(158, -26, 11, 10, 0, 0, Math.PI * 2);
+  c.fill();
+  c.restore();
+}
+
+/** Symmetric ornament: two berry sprigs growing out of a small centre (the "משה דניאל" example). */
+function berryOrnament(c: CanvasRenderingContext2D, x: number, y: number, color: string, size = 160) {
+  berrySprig(c, x + 8, y, 1, color, size);
+  berrySprig(c, x - 8, y, -1, color, size);
+  c.save();
+  c.fillStyle = color;
+  c.beginPath();
+  c.arc(x, y, size * 0.05, 0, Math.PI * 2);
+  c.fill();
+  c.restore();
+}
+
+/** One daisy: white petals, yellow centre. */
+function daisy(c: CanvasRenderingContext2D, x: number, y: number, r: number, tilt = 0) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(tilt);
+  c.scale(1, 0.8);
+  const n = 16;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    c.save();
+    c.rotate(a);
+    c.fillStyle = "#ffffff";
+    c.strokeStyle = "rgba(120,120,110,0.35)";
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.ellipse(r * 0.58, 0, r * 0.46, r * 0.13, 0, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+    c.restore();
+  }
+  const g = c.createRadialGradient(-r * 0.05, -r * 0.05, 1, 0, 0, r * 0.26);
+  g.addColorStop(0, "#f8d75a");
+  g.addColorStop(1, "#d9a521");
+  c.fillStyle = g;
+  c.beginPath();
+  c.arc(0, 0, r * 0.24, 0, Math.PI * 2);
+  c.fill();
+  c.restore();
+}
+
+/** A curved green stem with daisies and a few leaves; dir 1 = grows to the right. */
+function daisyBranch(c: CanvasRenderingContext2D, x: number, y: number, dir: 1 | -1, len = 900) {
+  c.save();
+  c.translate(x, y);
+  c.scale(dir, 1);
+  c.strokeStyle = "#7f9a5e";
+  c.lineWidth = 7;
+  c.lineCap = "round";
+  c.beginPath();
+  c.moveTo(0, 0);
+  c.quadraticCurveTo(len * 0.5, -len * 0.18, len, -len * 0.05);
+  c.stroke();
+  c.lineWidth = 5;
+  c.beginPath();
+  c.moveTo(len * 0.45, -len * 0.11);
+  c.quadraticCurveTo(len * 0.52, -len * 0.25, len * 0.56, -len * 0.3);
+  c.stroke();
+  c.beginPath();
+  c.moveTo(len * 0.3, -len * 0.07);
+  c.quadraticCurveTo(len * 0.3, len * 0.02, len * 0.26, len * 0.08);
+  c.stroke();
+  naturalLeaf(c, len * 0.62, -len * 0.12, 90, 0.9, "#8aa36a");
+  naturalLeaf(c, len * 0.2, -len * 0.04, 70, -0.9, "#8aa36a");
+  daisy(c, len, -len * 0.05, 150, 0.1);
+  daisy(c, len * 0.56, -len * 0.3, 105, -0.2);
+  daisy(c, len * 0.26, len * 0.08, 85, 0.3);
+  c.restore();
+}
+
+/** Lavender sprig: two crossing stems with small leaves and dotted buds at the top. */
+function lavender(c: CanvasRenderingContext2D, x: number, y: number, color: string, h = 300) {
+  c.save();
+  c.translate(x, y);
+  c.strokeStyle = color;
+  c.fillStyle = color;
+  c.lineWidth = 3;
+  c.lineCap = "round";
+  for (const [dx, lean] of [[-20, -0.12], [20, 0.1]] as const) {
+    c.save();
+    c.rotate(lean);
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.quadraticCurveTo(dx * 0.3, -h * 0.5, dx, -h);
+    c.stroke();
+    for (let i = 0; i < 9; i++) {
+      const t = 0.72 + i * 0.035;
+      const bx = dx * t + (i % 2 ? 7 : -7);
+      const by = -h * t;
+      c.beginPath();
+      c.arc(bx, by, 5.5, 0, Math.PI * 2);
+      c.fill();
+    }
+    for (const [t, side] of [[0.35, -1], [0.5, 1], [0.6, -1]] as const) {
+      c.beginPath();
+      c.moveTo(dx * t, -h * t);
+      c.quadraticCurveTo(dx * t + side * 26, -h * t - 10, dx * t + side * 38, -h * t - 34);
+      c.stroke();
+    }
+    c.restore();
+  }
+  c.restore();
+}
+
 type BirthIcon = "time" | "weight" | "place";
 function birthIcon(c: CanvasRenderingContext2D, kind: BirthIcon, x: number, y: number, s: number, color: string) {
   c.save();
@@ -1764,12 +1907,13 @@ function birthItems(p: CaptionParams): Array<{ icon: BirthIcon; value: string }>
 }
 
 /** Name (+ English name) between sprigs and the date line. Returns the y just under the header. */
-function birthHeader(c: CanvasRenderingContext2D, p: CaptionParams, y: number, color: string, accent: string, script = "Sacramento", size = 300): number {
+function birthHeader(c: CanvasRenderingContext2D, p: CaptionParams, y: number, color: string, accent: string, script = "Sacramento", size = 300, berries = false): number {
   const nf = nameFont(p.title, script);
   const t = text(c, p.title, CX, y, nf.weight, size, nf.family, { fill: color, maxW: 1700 });
   const tsz = t.size || size;
-  leafSprig(c, CX - t.w / 2 - tsz * 0.12, y + tsz * 0.13, -1, accent, tsz * 0.55);
-  leafSprig(c, CX + t.w / 2 + tsz * 0.12, y + tsz * 0.13, 1, accent, tsz * 0.55);
+  const sprigFn = berries ? berrySprig : leafSprig;
+  sprigFn(c, CX - t.w / 2 - tsz * 0.12, y + tsz * 0.13, -1, accent, tsz * 0.55);
+  sprigFn(c, CX + t.w / 2 + tsz * 0.12, y + tsz * 0.13, 1, accent, tsz * 0.55);
   let yy = y + tsz * (hasHe(p.title) ? 0.5 : 0.8);
   const en = (p.birthNameEn ?? "").trim();
   if (en) {
@@ -1779,7 +1923,7 @@ function birthHeader(c: CanvasRenderingContext2D, p: CaptionParams, y: number, c
   }
   const dl = birthDateLine(p);
   if (dl) {
-    text(c, dl, CX, yy, 400, 58, "Heebo", { fill: color, spacing: 8, maxW: 2200 });
+    text(c, dl, CX, yy, berries ? 500 : 400, berries ? 66 : 58, berries ? "Varela Round" : "Heebo", { fill: color, spacing: 8, maxW: 2200 });
     yy += 50;
   }
   return yy;
@@ -2832,3 +2976,127 @@ export async function removeSavedFontFile(family: string) {
     // ignore
   }
 }
+
+// ---------- more from the owner's examples (2026-12-02, second batch) ----------
+// "Tamar 11.09.2026": script name between berry sprigs, date in round letters; pink birth card with the same header;
+// "משה דניאל": handwritten name with a symmetric berry ornament under it; "Miri": script name, small leaf, "כ׳ תשרי תשפ״ז | 01/10/2026";
+// daisies on a stem; a thin-script English poem with a lavender sprig in a thin double frame.
+
+function dualDateLine(p: CaptionParams) {
+  const iso = (p.birthDate ?? "").trim();
+  if (!iso) return p.sub;
+  return [captionHebrewDate(iso), gregorianDots(iso).replace(/\./g, "/")].filter(Boolean).join("  |  ");
+}
+
+const BATCH2_STYLES: CaptionStyle[] = [
+  {
+    id: "insp-name-date-berries",
+    cat: "inspo",
+    name: "שם עם ענפי פירות ותאריך (Tamar)",
+    color: "#8a6f5c",
+    accent: "#8a6f5c",
+    draw(c, p) {
+      const nf = nameFont(p.title, "Great Vibes");
+      const t = text(c, p.title, CX, CY - 60, hasHe(p.title) ? 300 : nf.weight, 330, hasHe(p.title) ? (curHeHand || "Frank Ruhl Libre") : nf.family, { fill: p.color, maxW: 1800 });
+      const sz = t.size || 330;
+      berrySprig(c, CX - t.w / 2 - sz * 0.1, CY - 60 + sz * 0.1, -1, p.accent, sz * 0.5);
+      berrySprig(c, CX + t.w / 2 + sz * 0.1, CY - 60 + sz * 0.1, 1, p.accent, sz * 0.5);
+      text(c, birthDateLine(p), CX, CY - 60 + sz * 0.58, 500, 70, "Varela Round", { fill: p.color, spacing: 8, maxW: 2200 });
+    },
+  },
+  {
+    id: "insp-name-ornament-below",
+    cat: "inspo",
+    name: "שם בכתב יד וקישוט פירות מתחת",
+    color: "#ffffff",
+    accent: "#ffffff",
+    draw(c, p) {
+      const f = handFont(p.title, "Sacramento");
+      const t = text(c, p.title, CX, CY - 80, f.weight, 300, f.family, { fill: p.color, maxW: 2000 });
+      berryOrnament(c, CX, CY - 80 + (t.size || 300) * 0.62, p.accent, 170);
+      text(c, p.sub, CX, CY + 230, 400, 56, "Heebo", { fill: p.color, spacing: 12 });
+    },
+  },
+  {
+    id: "insp-name-leaf-dualdate",
+    cat: "inspo",
+    name: "שם, עלה קטן ותאריך עברי | לועזי (Miri)",
+    color: "#ffffff",
+    accent: "#ffffff",
+    draw(c, p) {
+      const nf = nameFont(p.title, "Great Vibes");
+      const fam = hasHe(p.title) ? (curHeHand || nf.family) : nf.family;
+      const t = text(c, p.title, CX, CY - 60, hasHe(p.title) ? 300 : nf.weight, 380, fam, { fill: p.color, maxW: 1800 });
+      const sz = t.size || 380;
+      // a small leafy sprig rising from the top corner where the name ends
+      c.save();
+      c.translate(CX + t.w / 2 + 10, CY - 60 - sz * 0.25);
+      c.rotate(-0.9);
+      leafSprig(c, 0, 0, 1, p.accent, sz * 0.38);
+      c.restore();
+      text(c, dualDateLine(p), CX, CY - 60 + sz * 0.62, 400, 62, "Heebo", { fill: p.color, spacing: 6, maxW: 2400 });
+    },
+  },
+  {
+    id: "insp-daisies",
+    cat: "leafheart",
+    name: "ענף חרציות",
+    color: "#4a4a40",
+    accent: "#7f9a5e",
+    draw(c, p) {
+      daisyBranch(c, CX - 1380, CY + 120, 1, 1000);
+      text(c, p.title, CX + 300, CY - 40, 400, 220, hasHe(p.title) ? "Frank Ruhl Libre" : "Sacramento", { fill: p.color, maxW: 1500 });
+      text(c, p.sub, CX + 300, CY + 130, 400, 64, "Heebo", { fill: p.color, spacing: 14, maxW: 1400 });
+    },
+  },
+  {
+    id: "insp-poem-lavender",
+    cat: "inspo",
+    name: "שיר בכתב יד דק עם לבנדר ומסגרת",
+    color: "#2f2f2f",
+    accent: "#2f2f2f",
+    draw(c, p) {
+      // thin double frame (two offset rectangles), poem lines in a thin script, lavender under them
+      c.save();
+      c.strokeStyle = p.accent;
+      c.lineWidth = 3;
+      c.strokeRect(CX - 720, CY - 560, 1440, 1180);
+      c.strokeRect(CX - 560, CY - 660, 1120, 1280);
+      c.restore();
+      const lines = poemLines(p);
+      const rows = lines.length ? lines : [p.title].filter(Boolean);
+      const lh = Math.min(140, 680 / Math.max(rows.length, 1));
+      let yy = CY - 470 + lh / 2;
+      for (const row of rows) {
+        const f = handFont(row, "Allura");
+        text(c, row, CX, yy, f.weight, lh * 0.85, f.family, { fill: p.color, maxW: 1000 });
+        yy += lh;
+      }
+      lavender(c, CX, CY + 560, p.accent, 220);
+    },
+  },
+  {
+    id: "birth-columns-berries",
+    cat: "birth",
+    name: "פרטי לידה עם ענפי פירות (Tamar)",
+    color: "#fbf3ea",
+    accent: "#fbf3ea",
+    draw(c, p) {
+      const bottom = birthHeader(c, p, CY - 400, p.color, p.accent, "Great Vibes", 300, true);
+      const items = birthItems(p);
+      if (!items.length) return;
+      const colW = 360;
+      const w = colW * items.length;
+      const top = Math.max(CY - 50, bottom + 60);
+      line(c, CX - w / 2 - 20, top, CX + w / 2 + 20, top, p.accent, 6);
+      items.forEach((it, i) => {
+        const x = CX + w / 2 - colW / 2 - i * colW;
+        birthIcon(c, it.icon, x, top + 120, 70, p.accent);
+        text(c, it.value, x, top + 240, 500, 66, "Varela Round", { fill: p.color, maxW: colW - 30 });
+        if (i < items.length - 1) line(c, x - colW / 2, top, x - colW / 2, top + 320, p.accent, 6);
+      });
+    },
+  },
+];
+
+CAPTION_STYLES.push(...BATCH2_STYLES);
