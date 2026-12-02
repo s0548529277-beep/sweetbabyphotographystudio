@@ -43,6 +43,41 @@ export const Route = createFileRoute("/feedback")({
   component: FeedbackPage,
 });
 
+/* The ONLY photos this quiz shows: the six Michal chose (2 Dec 2026), a baby and a small girl under 6, kept in /images/feedback/.
+   Nine screens, six photos: holding / feeding / footprints each appear twice, never on neighbouring screens. */
+const F = "/images/feedback/";
+const IMG = {
+  holding: F + "sister-holding-baby.jpg",
+  feeding: F + "sister-feeding-baby.jpg",
+  footprints: F + "footprints-flatlay.jpg",
+  shelf: F + "girl-at-shelf.jpg",
+  upsideDown: F + "sister-upside-down.jpg",
+  sleeping: F + "sisters-sleeping.jpg",
+} as const;
+const PHOTO = {
+  hero: IMG.holding,
+  rating: IMG.feeding,
+  liked: IMG.footprints,
+  missing: IMG.shelf,
+  addon: IMG.upsideDown,
+  price: IMG.sleeping,
+  found: IMG.feeding,
+  final: IMG.footprints,
+  done: IMG.holding,
+} as const;
+/** Where each photo is cropped inside the wide banner (object-position), tuned so faces and the baby stay in view. */
+const POS = {
+  hero: "center 54%",
+  rating: "center 37%",
+  liked: "center 58%",
+  missing: "center 50%",
+  addon: "center 65%",
+  price: "center 43%",
+  found: "center 37%",
+  final: "center 58%",
+  done: "center 54%",
+} as const;
+
 type StepId = "intro" | "rating" | "liked" | "missing" | "addon" | "price" | "priceTarget" | "found" | "final" | "done";
 const QUESTIONS: StepId[] = ["rating", "liked", "missing", "addon", "price", "found", "final"];
 
@@ -105,6 +140,15 @@ const fieldClass =
 
 const primaryBtn =
   "w-full rounded-full bg-primary px-8 py-4 text-lg text-primary-foreground shadow-md transition active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60";
+
+/** A whole photo as a wide banner above a question (one of the six photos only). */
+function Banner({ src, position = "center 40%" }: { src: string; position?: string }) {
+  return (
+    <div className="mb-6 overflow-hidden rounded-3xl bg-card shadow-sm">
+      <img src={src} alt="" loading="lazy" className="h-32 w-full object-cover sm:h-44" style={{ objectPosition: position }} />
+    </div>
+  );
+}
 
 function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
   return (
@@ -275,9 +319,12 @@ function FeedbackPage() {
   // ---------- intro ----------
   if (current === "intro") {
     return shell(
-      <section className="px-5 py-12 md:py-20">
+      <section className="px-5 py-8 md:py-14">
         <div className="mx-auto max-w-xl text-center">
-          <p className="text-sm tracking-widest text-forest">SWEETBABY</p>
+          <div className="overflow-hidden rounded-[2rem] shadow-lg">
+            <img src={PHOTO.hero} alt="" className="h-72 w-full object-cover sm:h-[26rem]" style={{ objectPosition: POS.hero }} />
+          </div>
+          <p className="mt-8 text-sm tracking-widest text-forest">SWEETBABY</p>
           <h1 className="mt-3 font-display text-4xl leading-snug text-primary md:text-5xl">{n ? `שלום ${n}, איך היה אצלנו?` : "איך היה אצלנו?"}</h1>
           <p className="mx-auto mt-4 max-w-md text-lg leading-relaxed text-muted-foreground">
             כמה לחיצות קצרות על החוויה שלכם בסטודיו. אנחנו לומדים מהן המון, ואפשר לדלג על כל שאלה.
@@ -295,12 +342,15 @@ function FeedbackPage() {
   if (current === "done") {
     const first = ans.name.trim().split(/\s+/)[0];
     return shell(
-      <section className="px-5 py-12 md:py-20">
+      <section className="px-5 py-8 md:py-14">
         <div className="mx-auto max-w-xl text-center">
-          <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-forest/10">
-            <Check className="size-8 text-forest" aria-hidden="true" />
+          <div className="overflow-hidden rounded-[2rem] shadow-lg">
+            <img src={PHOTO.done} alt="" className="h-64 w-full object-cover sm:h-96" style={{ objectPosition: POS.done }} />
           </div>
-          <h1 ref={headingRef} tabIndex={-1} className="mt-5 font-display text-4xl leading-snug text-primary outline-none">
+          <div className="mx-auto -mt-7 flex size-14 items-center justify-center rounded-full bg-background shadow-md">
+            <Check className="size-7 text-forest" aria-hidden="true" />
+          </div>
+          <h1 ref={headingRef} tabIndex={-1} className="mt-4 font-display text-4xl leading-snug text-primary outline-none">
             {first ? `תודה רבה, ${first}` : "תודה רבה"}
           </h1>
           <p className="mx-auto mt-3 max-w-sm text-lg leading-relaxed text-muted-foreground">על הזמן ועל המילים. זה עוזר לנו להשתפר.</p>
@@ -323,6 +373,7 @@ function FeedbackPage() {
     const shown = ans.rating;
     body = (
       <>
+        <Banner src={PHOTO.rating} position={POS.rating} />
         {title("איך היה לכם אצלנו?")}
         <div role="group" aria-label="דירוג מ-1 עד 5" className="mt-2 flex items-center justify-center gap-1.5 sm:gap-3">
           {[1, 2, 3, 4, 5].map((v) => (
@@ -351,6 +402,7 @@ function FeedbackPage() {
   } else if (current === "liked") {
     body = (
       <>
+        <Banner src={PHOTO.liked} position={POS.liked} />
         {title(low ? "מה כן הרגיש טוב?" : "מה הרגיש טוב?", "אפשר לבחור כמה")}
         <div className="flex flex-wrap gap-2.5">
           {LIKED_OPTIONS.map((o) => (
@@ -373,6 +425,7 @@ function FeedbackPage() {
   } else if (current === "missing") {
     body = (
       <>
+        <Banner src={PHOTO.missing} position={POS.missing} />
         {title(low ? "מה הכי הפריע או חסר?" : "מה היה חסר?", "אפשר לבחור כמה")}
         <div className="flex flex-wrap gap-2.5">
           {MISSING_OPTIONS.map((o) => (
@@ -395,6 +448,7 @@ function FeedbackPage() {
   } else if (current === "addon") {
     body = (
       <>
+        <Banner src={PHOTO.addon} position={POS.addon} />
         {title("איזה תוסף היה משדרג את החוויה?", "אפשר לבחור כמה")}
         <div className="flex flex-wrap gap-2.5">
           {ADDON_OPTIONS.map((o) => (
@@ -417,6 +471,7 @@ function FeedbackPage() {
   } else if (current === "price") {
     body = (
       <>
+        <Banner src={PHOTO.price} position={POS.price} />
         {title("והמחיר?")}
         <div role="group" aria-label="מה דעתכם על המחיר" className="flex flex-col gap-3">
           {PRICE_OPTIONS.map((o) => (
@@ -431,6 +486,7 @@ function FeedbackPage() {
   } else if (current === "priceTarget") {
     body = (
       <>
+        <Banner src={PHOTO.price} position={POS.price} />
         {title("איזה מחיר היה מרגיש לכם נכון?", "תשובה קצרה, למשל סכום או טווח")}
         <input
           value={ans.priceTarget}
@@ -446,6 +502,7 @@ function FeedbackPage() {
   } else if (current === "found") {
     body = (
       <>
+        <Banner src={PHOTO.found} position={POS.found} />
         {title("איך הגעתם אלינו?")}
         <div role="group" aria-label="איך הגעתם" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {FOUND_OPTIONS.map((o) => (
@@ -474,6 +531,7 @@ function FeedbackPage() {
   } else if (current === "final") {
     body = (
       <>
+        <Banner src={PHOTO.final} position={POS.final} />
         {title("הערה או תגובה", "הצעד האחרון")}
         {/* honeypot: real visitors never see or fill it */}
         <input

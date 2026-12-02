@@ -90,6 +90,15 @@ export const submitClientFeedback = createServerFn({ method: "POST" })
         .from("app_settings")
         .insert({ key: feedbackKey(id), value: JSON.stringify(toStored(checked.value, id, nowIso)), updated_at: nowIso });
       if (error) throw error;
+
+      // Best effort: Michal gets a mail about who answered. A mail problem never loses the saved answer.
+      try {
+        const { sendFeedbackMail } = await import("./client-feedback-mail.server");
+        const sent = await sendFeedbackMail(checked.value);
+        if (!sent) console.error("[SWEETBABY] client feedback mail was not sent");
+      } catch (mailErr) {
+        console.error("[SWEETBABY] client feedback mail failed", (mailErr as { message?: string } | null)?.message ?? "");
+      }
       return { ok: true };
     } catch (e) {
       // No answers or personal data in the log.
