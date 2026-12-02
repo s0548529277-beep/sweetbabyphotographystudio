@@ -10,7 +10,7 @@ const CX = W / 2;
 const CY = H / 2;
 const MAX_W = 2900;
 
-export type CaptionParams = { title: string; sub: string; color: string; accent: string; /** English line used by the Hebrew + English combinations */ en?: string; /** birth details (פרטי לידה) */ birthTime?: string; birthWeight?: string; birthPlace?: string; /** birth date yyyy-mm-dd: shown as Hebrew date in letters + Gregorian date */ birthDate?: string; /** English name shown under the Hebrew name */ birthNameEn?: string; /** long text, one line per row (poem / blessing) */ poem?: string; /** letter size: title / everything else (1 = as designed) */ titleScale?: number; subScale?: number; /** English letters: as typed, ALL CAPS or all small */ letterCase?: "as" | "upper" | "lower"; /** photo placed in the style's photo window (Polaroid); stays in the browser */ photo?: HTMLImageElement | null; /** Hebrew handwriting font chosen by the owner (e.g. a font from her computer); replaces Amatic SC */ heHandFont?: string };
+export type CaptionParams = { title: string; sub: string; color: string; accent: string; /** English line used by the Hebrew + English combinations */ en?: string; /** birth details (פרטי לידה) */ birthTime?: string; birthWeight?: string; birthPlace?: string; /** birth date yyyy-mm-dd: shown as Hebrew date in letters + Gregorian date */ birthDate?: string; /** English name shown under the Hebrew name */ birthNameEn?: string; /** long text, one line per row (poem / blessing) */ poem?: string; /** letter size: title / everything else (1 = as designed) */ titleScale?: number; subScale?: number; /** English letters: as typed, ALL CAPS or all small */ letterCase?: "as" | "upper" | "lower"; /** photo placed in the style's photo window (Polaroid); stays in the browser */ photo?: HTMLImageElement | null; /** Hebrew handwriting font chosen by the owner (e.g. a font from her computer); replaces Amatic SC */ heHandFont?: string; /** font chosen for the title in every style (empty = as designed) */ titleFont?: string; /** font chosen for the line under the title in every style */ subFont?: string };
 
 export type CaptionCategory = { id: string; label: string };
 
@@ -128,6 +128,15 @@ let curTitle = "";
 /** Hebrew handwriting font for this render (owner's choice), empty = Amatic SC */
 let curHeHand = "";
 let curTitleScale = 1;
+/** Fonts chosen by the owner for the title / the line under it (empty = the style's own font) */
+let curTitleFont = "";
+let curSub = "";
+let curSubFont = "";
+function famFor(s: string, family: string) {
+  if (curTitleFont && s === curTitle) return curTitleFont;
+  if (curSubFont && curSub && s === curSub) return curSubFont;
+  return family;
+}
 let curSubScale = 1;
 function scaled(s: string, size: number) {
   return size * (s === curTitle ? curTitleScale : curSubScale);
@@ -135,6 +144,7 @@ function scaled(s: string, size: number) {
 
 function text(c: CanvasRenderingContext2D, s: string, x: number, y: number, weight: number | string, size: number, family: string, o: TextOpts = {}) {
   if (!s) return { w: 0, size };
+  family = famFor(s, family);
   size = scaled(s, size);
   const sp = o.spacing ?? 0;
   const sz = fit(c, s, weight, size, family, sp, o.maxW);
@@ -175,6 +185,7 @@ function text(c: CanvasRenderingContext2D, s: string, x: number, y: number, weig
 }
 
 function measure(c: CanvasRenderingContext2D, s: string, weight: number | string, size: number, family: string, spacing = 0) {
+  family = famFor(s, family);
   size = scaled(s, size);
   const sz = fit(c, s, weight, size, family, spacing);
   c.save();
@@ -534,9 +545,10 @@ export const CAPTION_STYLES: CaptionStyle[] = [
     draw(c, p) {
       const palette = ["#f28b82", "#fbbc04", "#81c995", "#78d9ec", "#c58af9", "#f6aea9"];
       const chars = Array.from(p.title);
-      const size = fit(c, p.title, 700, 300, "Fredoka", 10);
+      const fam = famFor(p.title, "Fredoka");
+      const size = fit(c, p.title, 700, 300, fam, 10);
       c.save();
-      c.font = font(700, size, "Fredoka");
+      c.font = font(700, size, fam);
       setSpacing(c, 10 * (size / 300));
       const total = c.measureText(p.title).width;
       c.restore();
@@ -544,12 +556,12 @@ export const CAPTION_STYLES: CaptionStyle[] = [
       let x = CX + total / 2;
       chars.forEach((ch, i) => {
         c.save();
-        c.font = font(700, size, "Fredoka");
+        c.font = font(700, size, fam);
         setSpacing(c, 10 * (size / 300));
         const cw = c.measureText(ch).width;
         c.restore();
         const y = CY - 40 + (i % 2 === 0 ? -10 : 12);
-        text(c, ch, x - cw / 2, y, 700, size, "Fredoka", {
+        text(c, ch, x - cw / 2, y, 700, size, fam, {
           fill: palette[i % palette.length],
           stroke: p.color,
           strokeW: 22,
@@ -557,7 +569,7 @@ export const CAPTION_STYLES: CaptionStyle[] = [
         });
         x -= cw;
       });
-      text(c, p.sub, CX, CY + 180, 700, 90, "Fredoka", { fill: "#7a6a8a", stroke: p.accent, strokeW: 14, spacing: 8 });
+      text(c, p.sub, CX, CY + 180, 700, 90, fam, { fill: "#7a6a8a", stroke: p.accent, strokeW: 14, spacing: 8 });
     },
   },
   {
@@ -898,6 +910,9 @@ export function renderCaption(style: CaptionStyle, p0: CaptionParams, scale = 1)
   const p: CaptionParams = { ...p0, title: applyCase(p0.title, m) ?? "", sub: applyCase(p0.sub, m) ?? "", en: applyCase(p0.en, m), poem: applyCase(p0.poem, m) };
   curTitle = p.title;
   curHeHand = (p.heHandFont ?? "").trim();
+  curTitleFont = (p.titleFont ?? "").trim();
+  curSubFont = (p.subFont ?? "").trim();
+  curSub = p.sub;
   curTitleScale = Math.min(2, Math.max(0.4, p.titleScale ?? 1));
   curSubScale = Math.min(2, Math.max(0.4, p.subScale ?? 1));
   const big = document.createElement("canvas");
@@ -1219,6 +1234,7 @@ function heartPath(c: CanvasRenderingContext2D, cx: number, cy: number, w: numbe
 /** Text along a circle: on the top arc (reads left to right over the top) or the bottom arc (upright, under). */
 function arcText(c: CanvasRenderingContext2D, s: string, cx: number, cy: number, r: number, top: boolean, weight: number | string, size: number, family: string, fill: string, spacing = 8) {
   if (!s) return;
+  family = famFor(s, family);
   size = scaled(s, size);
   const rtl = /[֐-׿]/.test(s);
   // Visual order left to right: Hebrew is drawn reversed so it still reads right to left.

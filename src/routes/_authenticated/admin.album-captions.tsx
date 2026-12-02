@@ -126,6 +126,8 @@ function AlbumCaptionsPage() {
   const [photo, setPhoto] = useState<HTMLImageElement | null>(null);
   const [fileFonts, setFileFonts] = useState<FontEntry[]>([]);
   const [heHand, setHeHand] = useState("");
+  const [titleFont, setTitleFont] = useState("");
+  const [subFont, setSubFont] = useState("");
   const [phraseCat, setPhraseCat] = useState(CAPTION_PHRASES[0].id);
   const [fontsTick, setFontsTick] = useState(0);
   const [letterCase, setLetterCase] = useState<"as" | "upper" | "lower">("as");
@@ -152,6 +154,8 @@ function AlbumCaptionsPage() {
     setLocalFonts(loadStoredFonts());
     try {
       setHeHand(localStorage.getItem("sb_album_captions_hehand") ?? "");
+      setTitleFont(localStorage.getItem("sb_album_captions_titlefont") ?? "");
+      setSubFont(localStorage.getItem("sb_album_captions_subfont") ?? "");
     } catch {
       // ignore
     }
@@ -166,10 +170,12 @@ function AlbumCaptionsPage() {
   useEffect(() => {
     try {
       localStorage.setItem("sb_album_captions_hehand", heHand);
+      localStorage.setItem("sb_album_captions_titlefont", titleFont);
+      localStorage.setItem("sb_album_captions_subfont", subFont);
     } catch {
       // ignore
     }
-  }, [heHand]);
+  }, [heHand, titleFont, subFont]);
   useEffect(() => {
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify({ title, sub, en, birth, poem }));
@@ -187,6 +193,15 @@ function AlbumCaptionsPage() {
       return true;
     });
   }, [fileFonts, localFonts]);
+  const fontOptions = useMemo(() => {
+    const seen = new Set<string>();
+    return [...allFonts, ...BUILTIN_FONTS].filter((f) => {
+      const k = f.family.toLowerCase();
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  }, [allFonts]);
   const heHandOptions = useMemo(() => allFonts.filter((f) => f.he).sort((a, b) => Number(b.script) - Number(a.script)), [allFonts]);
   const combos = useMemo(() => buildComboStyles([...BUILTIN_FONTS, ...allFonts], seed), [allFonts, seed]);
   const allStyles = useMemo(() => [...combos, ...CAPTION_STYLES], [combos]);
@@ -241,6 +256,8 @@ function AlbumCaptionsPage() {
     letterCase,
     photo,
     heHandFont: heHand,
+    titleFont,
+    subFont,
     color: colors[s.id]?.color ?? s.color,
     accent: colors[s.id]?.accent ?? s.accent,
   });
@@ -263,7 +280,7 @@ function AlbumCaptionsPage() {
     }, 250);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fontsReady, visible, title, sub, en, birth, poem, sizes, letterCase, photo, heHand, fontsTick, colors]);
+  }, [fontsReady, visible, title, sub, en, birth, poem, sizes, letterCase, photo, heHand, titleFont, subFont, fontsTick, colors]);
 
   // Large preview of the chosen style.
   useEffect(() => {
@@ -274,7 +291,7 @@ function AlbumCaptionsPage() {
     }, 150);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fontsReady, selectedId, allStyles, title, sub, en, birth, poem, sizes, letterCase, photo, heHand, fontsTick, colors]);
+  }, [fontsReady, selectedId, allStyles, title, sub, en, birth, poem, sizes, letterCase, photo, heHand, titleFont, subFont, fontsTick, colors]);
 
   const download = () => {
     if (!title.trim()) {
@@ -307,12 +324,12 @@ function AlbumCaptionsPage() {
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-5">
-          <AdminCard title="התצוגה">
-            <div className={`grid min-h-[220px] place-items-center overflow-hidden rounded-2xl border border-primary/10 p-4 ${BG_CLASS[bg]}`} style={bgStyle}>
+          <AdminCard title={`התצוגה · ${style.name}`} className="lg:sticky lg:top-2 lg:z-20 lg:shadow-md">
+            <div className={`grid min-h-[180px] place-items-center overflow-hidden rounded-2xl border border-primary/10 p-4 ${BG_CLASS[bg]}`} style={bgStyle}>
               {!fontsReady ? (
                 <p className="text-sm text-muted-foreground">טוענת גופנים…</p>
               ) : preview ? (
-                <img src={preview.url} alt={title} className="max-h-[320px] w-auto max-w-full" />
+                <img src={preview.url} alt={title} className="max-h-[240px] w-auto max-w-full" />
               ) : null}
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -328,6 +345,83 @@ function AlbumCaptionsPage() {
                 </button>
               ))}
             </div>
+
+            {/* Everything the owner changes often, right under the live caption */}
+            <div className="mt-3 grid gap-3 border-t border-primary/10 pt-3 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="text-sm">
+                <span className="mb-1 block text-xs text-muted-foreground">צבעים</span>
+                {style.fixedColors ? (
+                  <p className="text-xs text-muted-foreground">בעיצוב הזה הצבעים קבועים (זהב).</p>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <input type="color" title="צבע ראשי" aria-label="צבע ראשי" className="h-9 w-11 cursor-pointer rounded border border-primary/10" value={paramsFor(style).color} onChange={(e) => setColor("color", e.target.value)} />
+                    <input type="color" title="צבע משני" aria-label="צבע משני" className="h-9 w-11 cursor-pointer rounded border border-primary/10" value={paramsFor(style).accent} onChange={(e) => setColor("accent", e.target.value)} />
+                    {colors[style.id] && (
+                      <button
+                        type="button"
+                        title="צבעי ברירת מחדל"
+                        aria-label="צבעי ברירת מחדל"
+                        className="rounded-full border border-primary/10 p-2 hover:bg-muted"
+                        onClick={() =>
+                          setColors((prev) => {
+                            const n = { ...prev };
+                            delete n[style.id];
+                            return n;
+                          })
+                        }
+                      >
+                        <RotateCcw className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+              <label className="text-sm">
+                <span className="mb-1 block text-xs text-muted-foreground">גופן הכותרת</span>
+                <select className="w-full rounded-md border border-primary/10 bg-background px-2 py-2 text-base" value={titleFont} onChange={(e) => setTitleFont(e.target.value)}>
+                  <option value="">כמו בעיצוב</option>
+                  {fontOptions.map((f) => (
+                    <option key={f.family} value={f.family} style={{ fontFamily: `'${f.family}'` }}>
+                      {f.family}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-sm">
+                <span className="mb-1 block text-xs text-muted-foreground">גופן השורה השנייה</span>
+                <select className="w-full rounded-md border border-primary/10 bg-background px-2 py-2 text-base" value={subFont} onChange={(e) => setSubFont(e.target.value)}>
+                  <option value="">כמו בעיצוב</option>
+                  {fontOptions.map((f) => (
+                    <option key={f.family} value={f.family} style={{ fontFamily: `'${f.family}'` }}>
+                      {f.family}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="text-sm">
+                <span className="mb-1 block text-xs text-muted-foreground">
+                  הורדה{preview ? ` · ${Math.round(preview.w * scale)}×${Math.round(preview.h * scale)}` : ""}
+                </span>
+                <div className="flex gap-2">
+                  <select className="rounded-md border border-primary/10 bg-background px-2 py-2 text-base" value={scale} onChange={(e) => setScale(Number(e.target.value))} aria-label="גודל">
+                    <option value={0.75}>בינוני</option>
+                    <option value={1}>גדול</option>
+                    <option value={1.5}>גדול מאוד</option>
+                  </select>
+                  <Button className="flex-1" onClick={download} disabled={!fontsReady}>
+                    <Download className="ml-1 h-4 w-4" /> PNG
+                  </Button>
+                </div>
+              </div>
+            </div>
+            {(titleFont || subFont) && (
+              <p className="mt-2 text-[11px] text-muted-foreground">
+                הגופן שנבחר מחליף את גופן העיצוב בכל הסגנונות.{" "}
+                <button type="button" className="underline" onClick={() => { setTitleFont(""); setSubFont(""); }}>
+                  חזרה לגופני העיצוב
+                </button>
+              </p>
+            )}
           </AdminCard>
 
           <AdminCard title="ספריית העיצובים">
@@ -355,44 +449,7 @@ function AlbumCaptionsPage() {
           </AdminCard>
         </div>
 
-        <div className="space-y-5 lg:sticky lg:top-4 lg:self-start">
-          <AdminCard title="רעיונות לכיתובים">
-            <p className="text-sm text-muted-foreground">
-              <Lightbulb className="ml-1 inline h-4 w-4" />
-              לחיצה על רעיון ממלאת את הכותרת בעברית ואת השורה באנגלית.
-            </p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {CAPTION_PHRASES.map((g) => (
-                <button
-                  key={g.id}
-                  type="button"
-                  onClick={() => setPhraseCat(g.id)}
-                  className={`rounded-full border px-2.5 py-0.5 text-xs ${phraseCat === g.id ? "border-primary bg-primary text-primary-foreground" : "border-primary/10 bg-card"}`}
-                >
-                  {g.label}
-                </button>
-              ))}
-            </div>
-            <div className="mt-2 max-h-56 space-y-1 overflow-y-auto">
-              {CAPTION_PHRASES.find((g) => g.id === phraseCat)?.items.map((it) => (
-                <button
-                  key={it.he}
-                  type="button"
-                  onClick={() => {
-                    setTitle(it.he);
-                    setEn(it.en);
-                  }}
-                  className="flex w-full items-center justify-between gap-2 rounded-lg border border-primary/10 px-3 py-1.5 text-right text-sm hover:bg-cream"
-                >
-                  <span>{it.he}</span>
-                  <span dir="ltr" className="text-xs text-muted-foreground">
-                    {it.en}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </AdminCard>
-
+        <div className="space-y-5 lg:sticky lg:top-2 lg:max-h-[calc(100vh-1rem)] lg:self-start lg:overflow-y-auto lg:pl-1">
           <AdminCard title="הטקסט">
             <label className="block text-sm">
               כותרת
@@ -525,6 +582,43 @@ function AlbumCaptionsPage() {
             )}
           </AdminCard>
 
+          <AdminCard title="רעיונות לכיתובים">
+            <p className="text-sm text-muted-foreground">
+              <Lightbulb className="ml-1 inline h-4 w-4" />
+              לחיצה על רעיון ממלאת את הכותרת בעברית ואת השורה באנגלית.
+            </p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {CAPTION_PHRASES.map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => setPhraseCat(g.id)}
+                  className={`rounded-full border px-2.5 py-0.5 text-xs ${phraseCat === g.id ? "border-primary bg-primary text-primary-foreground" : "border-primary/10 bg-card"}`}
+                >
+                  {g.label}
+                </button>
+              ))}
+            </div>
+            <div className="mt-2 max-h-56 space-y-1 overflow-y-auto">
+              {CAPTION_PHRASES.find((g) => g.id === phraseCat)?.items.map((it) => (
+                <button
+                  key={it.he}
+                  type="button"
+                  onClick={() => {
+                    setTitle(it.he);
+                    setEn(it.en);
+                  }}
+                  className="flex w-full items-center justify-between gap-2 rounded-lg border border-primary/10 px-3 py-1.5 text-right text-sm hover:bg-cream"
+                >
+                  <span>{it.he}</span>
+                  <span dir="ltr" className="text-xs text-muted-foreground">
+                    {it.en}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </AdminCard>
+
           <AdminCard title="הגופנים במחשב שלי">
             <p className="text-sm text-muted-foreground">
               סורקים את הגופנים שמותקנים במחשב, והאתר בונה מהם שילובים של עברית ואנגלית. הגופנים לא עולים לשום מקום, הם רק משמשים לציור במחשב הזה.
@@ -570,7 +664,7 @@ function AlbumCaptionsPage() {
             </label>
             {fileFonts.length > 0 && <p className="mt-1 text-xs text-muted-foreground">{fileFonts.length} גופנים נטענו מקבצים</p>}
             <label className="mt-3 block text-sm">
-              גופן כתב יד בעברית
+              גופן כתב יד בעברית (רק בעיצובי כתב יד)
               <select
                 className="mt-1 w-full rounded-md border border-primary/10 bg-background px-3 py-2 text-base"
                 value={heHand}
@@ -589,64 +683,6 @@ function AlbumCaptionsPage() {
             <p className="mt-2 text-[11px] text-muted-foreground">בכרום ובאדג׳ הדפדפן יבקש אישור לראות את הגופנים. בדפדפנים אחרים נבדקים גופנים נפוצים, ואפשר להוסיף גופן לפי שם.</p>
           </AdminCard>
 
-          <AdminCard title={`צבעים · ${style.name}`}>
-            {style.fixedColors ? (
-              <p className="text-sm text-muted-foreground">בעיצוב הזה הצבעים קבועים (גוון זהב).</p>
-            ) : (
-              <div className="flex flex-wrap gap-4">
-                <label className="flex items-center gap-2 text-sm">
-                  <input type="color" className="h-9 w-12 cursor-pointer rounded border border-primary/10" value={paramsFor(style).color} onChange={(e) => setColor("color", e.target.value)} />
-                  צבע ראשי
-                </label>
-                <label className="flex items-center gap-2 text-sm">
-                  <input type="color" className="h-9 w-12 cursor-pointer rounded border border-primary/10" value={paramsFor(style).accent} onChange={(e) => setColor("accent", e.target.value)} />
-                  צבע משני
-                </label>
-                {colors[style.id] && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() =>
-                      setColors((prev) => {
-                        const n = { ...prev };
-                        delete n[style.id];
-                        return n;
-                      })
-                    }
-                  >
-                    <RotateCcw className="ml-1 h-4 w-4" /> צבעי ברירת מחדל
-                  </Button>
-                )}
-              </div>
-            )}
-          </AdminCard>
-
-          <AdminCard title="הורדה">
-            <div className="flex flex-wrap gap-2 text-sm">
-              {[
-                { v: 0.75, l: "בינוני" },
-                { v: 1, l: "גדול" },
-                { v: 1.5, l: "גדול מאוד" },
-              ].map((o) => (
-                <button
-                  key={o.v}
-                  type="button"
-                  onClick={() => setScale(o.v)}
-                  className={`rounded-full border px-3 py-1 ${scale === o.v ? "border-primary bg-primary text-primary-foreground" : "border-primary/10 bg-card"}`}
-                >
-                  {o.l}
-                </button>
-              ))}
-            </div>
-            {preview && (
-              <p className="mt-2 text-xs text-muted-foreground">
-                בערך {Math.round(preview.w * scale)}×{Math.round(preview.h * scale)} פיקסלים, רקע שקוף.
-              </p>
-            )}
-            <Button className="mt-3 w-full" onClick={download} disabled={!fontsReady}>
-              <Download className="ml-2 h-4 w-4" /> הורדת PNG
-            </Button>
-          </AdminCard>
         </div>
       </div>
     </div>
