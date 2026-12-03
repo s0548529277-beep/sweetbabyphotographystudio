@@ -6,6 +6,13 @@
 // no wheel, no discount. An already-logged-in visitor who hasn't
 // subscribed yet skips straight to the checkbox+wheel (no need to
 // re-collect her name/phone/password).
+//
+// 2026-12-03: the AUTOMATIC popup now opens only after a real visitor action
+// (scroll / tap / key press) following the delay. Page scanners and screenshot
+// services load the page and never interact, so they no longer see a
+// registration form with a password field on first load — Google Safe Browsing
+// flagged the site in Chrome (a password form on a new domain looks like
+// phishing). The on-demand openSignupWheel() path is unchanged.
 import { ColorHeart } from "@/components/Heart";
 import { useEffect, useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -33,6 +40,20 @@ export function openSignupWheel() {
   window.dispatchEvent(new Event(OPEN_SIGNUP_EVENT));
 }
 const DELAY_MS = 4000;
+// After the first real visitor action, a short pause so the popup doesn't jump in mid-scroll.
+const AFTER_INTERACTION_MS = 1200;
+const INTERACTION_EVENTS = ["scroll", "pointerdown", "keydown", "touchstart"] as const;
+
+/** Calls `cb` once, on the visitor's first scroll / tap / key press. Returns a function that cancels the wait. */
+function onFirstInteraction(cb: () => void): () => void {
+  const handler = () => {
+    cancel();
+    cb();
+  };
+  const cancel = () => INTERACTION_EVENTS.forEach((ev) => window.removeEventListener(ev, handler));
+  INTERACTION_EVENTS.forEach((ev) => window.addEventListener(ev, handler, { passive: true }));
+  return cancel;
+}
 // Skip on transactional/private flows — a marketing popup there is just
 // noise (or actively unwanted, e.g. mid-checkout).
 const SKIP_PREFIXES = ["/admin", "/auth", "/checkout", "/cart", "/account", "/reset-password"];
@@ -79,6 +100,8 @@ export function NewsletterPopup({ autoOpen = true }: { autoOpen?: boolean } = {}
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let stopWaiting: (() => void) | undefined;
+    let stopInteraction: (() => void) | undefined;
+    let afterTimer: ReturnType<typeof setTimeout> | undefined;
 
     const schedule = (delay: number = DELAY_MS) => {
       timer = setTimeout(() => {
@@ -93,8 +116,15 @@ export function NewsletterPopup({ autoOpen = true }: { autoOpen?: boolean } = {}
           });
           return;
         }
-        // Never pop up over a lead funnel the visitor is in the middle of (FunnelDialog sets this flag).
-        if (document.body.dataset.funnelOpen !== "1") setOpen(true);
+        // Open only after a real visitor action (see the file header): a page that nobody touches
+        // never shows the registration form.
+        stopInteraction = onFirstInteraction(() => {
+          afterTimer = setTimeout(() => {
+            if (cancelled) return;
+            // Never pop up over a lead funnel the visitor is in the middle of (FunnelDialog sets this flag).
+            if (document.body.dataset.funnelOpen !== "1") setOpen(true);
+          }, AFTER_INTERACTION_MS);
+        });
       }, delay);
     };
 
@@ -126,7 +156,9 @@ export function NewsletterPopup({ autoOpen = true }: { autoOpen?: boolean } = {}
     return () => {
       cancelled = true;
       if (timer) clearTimeout(timer);
+      if (afterTimer) clearTimeout(afterTimer);
       stopWaiting?.();
+      stopInteraction?.();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname, isRegistered, autoOpen]);
