@@ -9,13 +9,104 @@ import { useCart } from "@/lib/cart";
 import { absoluteImageUrl, normalizeImageUrl } from "@/lib/images";
 import { toast } from "sonner";
 import { ChevronRight, ShoppingBag, Plus, Minus, Heart } from "lucide-react";
-import { useMemo } from "react";
 import { InspirationStrip } from "@/components/InspirationStrip";
 import { OptionGate } from "@/components/OptionGate";
 import { inspirationFor } from "@/lib/inspiration";
 import { useWishlist } from "@/lib/wishlist";
 
+const SITE = "https://sweetbabyphoto.shop";
+
+// Short text for the search-result snippet (about 150 characters at most).
+function snippet(text: string, max: number) {
+  const clean = text.replace(/\s+/g, " ").trim();
+  return clean.length <= max ? clean : `${clean.slice(0, max - 1).trimEnd()}…`;
+}
+
 export const Route = createFileRoute("/items/$id")({
+  // The item is read on the SERVER so the page has its own title, description and structured data in the first HTML
+  // (before this, all ~350 product pages shared the home page title and Google saw an empty skeleton).
+  loader: async ({ params }) => {
+    const { data, error } = await supabase
+      .from("items")
+      .select("*, categories(name)")
+      .eq("id", params.id)
+      .maybeSingle();
+    if (error) {
+      // A malformed id (not a uuid) is simply "not found"; any other error leaves the page to load it in the browser.
+      if (error.code === "22P02") throw notFound();
+      return { item: null };
+    }
+    if (!data) throw notFound();
+    return { item: data };
+  },
+  head: ({ loaderData, params }) => {
+    const canonical = `${SITE}/items/${params.id}`;
+    const item = loaderData?.item;
+    if (!item) {
+      return { meta: [{ title: "אביזר להשכרה | סוויט בייבי" }], links: [{ rel: "canonical", href: canonical }] };
+    }
+    const image = absoluteImageUrl(item.image_url);
+    const title = `${item.name} — להשכרה לצילום בבית שמש | סוויט בייבי`;
+    const base = item.description?.trim();
+    const description = snippet(
+      `${base ? `${item.name}: ${base}` : `${item.name} — אביזר להשכרה לצילומי ניו-בורן, גיל שנה וחלאקה`}. ₪${Number(item.price).toFixed(0)} ל-24 שעות, איסוף מהסטודיו בבית שמש.`,
+      155,
+    );
+    const meta: Array<Record<string, string>> = [
+      { title },
+      { name: "description", content: description },
+      { property: "og:title", content: title },
+      { property: "og:description", content: description },
+      { property: "og:type", content: "product" },
+      { property: "og:url", content: canonical },
+      { name: "twitter:title", content: title },
+      { name: "twitter:description", content: description },
+    ];
+    if (image) {
+      meta.push({ property: "og:image", content: image }, { name: "twitter:image", content: image });
+    }
+    // A hidden item is not for search results.
+    if (!item.active) meta.push({ name: "robots", content: "noindex, follow" });
+    return {
+      meta,
+      links: [{ rel: "canonical", href: canonical }],
+      scripts: [
+        {
+          type: "application/ld+json",
+          children: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Product",
+            name: item.name,
+            sku: item.sku,
+            image,
+            description: base || `${item.name} — אביזר להשכרה לצילומי ניו-בורן, גיל שנה וחלאקה בסטודיו Sweetbaby בבית שמש.`,
+            category: item.categories?.name ?? undefined,
+            url: canonical,
+            offers: {
+              "@type": "Offer",
+              url: canonical,
+              price: item.price,
+              priceCurrency: "ILS",
+              availability: item.active ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+              seller: { "@type": "Organization", name: "Sweetbaby", url: SITE },
+            },
+          }),
+        },
+        {
+          type: "application/ld+json",
+          children: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: "בית", item: `${SITE}/` },
+              { "@type": "ListItem", position: 2, name: "קטלוג אביזרים", item: `${SITE}/rental-catalog` },
+              { "@type": "ListItem", position: 3, name: item.name, item: canonical },
+            ],
+          }),
+        },
+      ],
+    };
+  },
   component: ItemPage,
   errorComponent: ({ error }) => (
     <div className="min-h-screen flex items-center justify-center" dir="rtl">
@@ -40,12 +131,15 @@ export const Route = createFileRoute("/items/$id")({
 
 function ItemPage() {
   const { id } = Route.useParams();
+  const loaded = Route.useLoaderData();
   const navigate = useNavigate();
   const { lines, add, remove, setQty } = useCart();
   const { has: isWished, toggle: toggleWishlist } = useWishlist();
 
   const item = useQuery({
     queryKey: ["item", id],
+    // The server already read it: the first HTML carries the real content instead of a loading skeleton.
+    initialData: loaded?.item ?? undefined,
     queryFn: async () => {
       const { data, error } = await supabase.from("items").select("*, categories(name)").eq("id", id).maybeSingle();
       if (error) throw error;
@@ -72,24 +166,6 @@ function ItemPage() {
     },
   });
 
-  const ld = useMemo(() => {
-    if (!item.data) return null;
-    return {
-      "@context": "https://schema.org",
-      "@type": "Product",
-      name: item.data.name,
-      sku: item.data.sku,
-      image: absoluteImageUrl(item.data.image_url),
-      description: item.data.description ?? undefined,
-      offers: {
-        "@type": "Offer",
-        price: item.data.price,
-        priceCurrency: "ILS",
-        availability: "https://schema.org/InStock",
-      },
-    };
-  }, [item.data]);
-
   if (item.isLoading) {
     return (
       <div className="min-h-screen flex flex-col bg-[#f6f1ec]" dir="rtl">
@@ -113,7 +189,6 @@ function ItemPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#f6f1ec]" dir="rtl">
-      {ld && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />}
       <Header />
 
       <section className="container-page pt-8 pb-16 flex-1">

@@ -381,7 +381,7 @@ function StudioRentalPage() {
               <span className="text-[15px] tracking-[0.18em] uppercase text-[#2d3d2b]/70 font-medium">Studio Rental · בית שמש</span>
             </div>
             <h1 className="mt-4 text-[2.4rem] leading-[1.05] md:text-[3.6rem] md:leading-[1] text-[#2d3d2b]" style={{ fontFamily: "'DM Serif Display', serif" }}>
-              השכרת <em className="not-italic text-[#6b8a63]">הסטודיו</em>
+              השכרת <em className="not-italic text-[#6b8a63]">סטודיו</em> לצילום בבית שמש
             </h1>
             <p className="mt-3 text-base text-[#2d3d2b]/75 max-w-2xl leading-relaxed">
               חלל בוטיק שקט ומאובזר לצלמות — תאורה מקצועית, רקעים ואווירה שמזמינה יצירה. מחירון שקוף, יומן פתוח.

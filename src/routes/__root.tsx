@@ -130,8 +130,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "@context": "https://schema.org",
           "@type": ["Organization", "LocalBusiness"],
           name: "Sweetbaby",
+          // The Hebrew brand name, so Google can match searches for "סוויט בייבי" (the Latin name collides with US shops).
+          alternateName: ["סוויט בייבי", "סוויט בייבי סטודיו"],
           url: "https://sweetbabyphoto.shop",
-          logo: "https://sweetbabyphoto.shop/favicon.ico",
+          logo: "https://sweetbabyphoto.shop/icon-512.png",
           image: `https://sweetbabyphoto.shop${defaultOgImage.url}`,
           areaServed: { "@type": "City", name: "בית שמש" },
           knowsAbout: ["סטודיו לצילום להשכרה", "השכרת אביזרים לצילומי ניו בורן", "צילומי חלאקה", "סמאש קייק"],
@@ -144,7 +146,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
             addressLocality: "בית שמש",
             addressCountry: "IL",
           },
-          sameAs: [],
+          sameAs: ["https://michalsiboni.co.il"],
         }),
       },
       {
@@ -153,6 +155,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "@context": "https://schema.org",
           "@type": "WebSite",
           name: "Sweetbaby",
+          alternateName: "סוויט בייבי",
           url: "https://sweetbabyphoto.shop",
           inLanguage: "he-IL",
         }),

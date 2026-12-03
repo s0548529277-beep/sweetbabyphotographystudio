@@ -9,16 +9,21 @@ interface SitemapEntry {
   path: string;
   changefreq?: "always" | "hourly" | "daily" | "weekly" | "monthly" | "yearly" | "never";
   priority?: string;
+  /** Only a real last-change date (YYYY-MM-DD). A guessed date is worse than none, so static pages carry none. */
+  lastmod?: string;
 }
 
+// NOTE: there is deliberately NO public/sitemap.xml: a static file there hides this route (the live sitemap used to be
+// that file, which is why the ~350 product pages were never in it). Pages that are noindex or thin (/track, /start,
+// /sleep-consultant, checkout and account pages) are not listed.
 const staticEntries: SitemapEntry[] = [
   { path: "/", changefreq: "weekly", priority: "1.0" },
   { path: "/rental-catalog", changefreq: "weekly", priority: "0.9" },
   { path: "/studio-photography", changefreq: "weekly", priority: "0.9" },
   { path: "/studio-rental", changefreq: "weekly", priority: "0.9" },
+  { path: "/newborn", changefreq: "weekly", priority: "0.9" },
   { path: "/booking", changefreq: "weekly", priority: "0.8" },
   { path: "/photo-retouch", changefreq: "monthly", priority: "0.7" },
-  { path: "/track", changefreq: "weekly", priority: "0.8" },
   { path: "/about", changefreq: "monthly", priority: "0.7" },
   { path: "/contact", changefreq: "monthly", priority: "0.7" },
   { path: "/terms", changefreq: "monthly", priority: "0.7" },
@@ -86,7 +91,7 @@ export const Route = createFileRoute("/sitemap.xml")({
             });
             const { data: items } = await supabase
               .from("items")
-              .select("id, sku, active")
+              .select("id, sku, active, updated_at")
               .eq("active", true)
               .limit(1000);
             (items ?? []).forEach((item) => {
@@ -94,6 +99,7 @@ export const Route = createFileRoute("/sitemap.xml")({
                 path: `/items/${item.id}`,
                 changefreq: "weekly",
                 priority: "0.6",
+                lastmod: item.updated_at ? String(item.updated_at).slice(0, 10) : undefined,
               });
             });
           }
@@ -105,6 +111,7 @@ export const Route = createFileRoute("/sitemap.xml")({
           [
             `  <url>`,
             `    <loc>${BASE_URL}${e.path}</loc>`,
+            e.lastmod ? `    <lastmod>${e.lastmod}</lastmod>` : null,
             e.changefreq ? `    <changefreq>${e.changefreq}</changefreq>` : null,
             e.priority ? `    <priority>${e.priority}</priority>` : null,
             `  </url>`,
