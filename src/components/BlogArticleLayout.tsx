@@ -33,6 +33,8 @@ export function blogHead(opts: {
   image: string;
   faq: { q: string; a: string }[];
   datePublished: string;
+  /** Last real content update (YYYY-MM-DD); defaults to the publish date. */
+  dateModified?: string;
 }) {
   const canonical = `${SITE}/blog/${opts.slug}`;
   const og = opts.image.startsWith("http") ? opts.image : `${SITE}${opts.image}`;
@@ -66,7 +68,7 @@ export function blogHead(opts: {
           description: opts.description,
           inLanguage: "he",
           datePublished: opts.datePublished,
-          dateModified: opts.datePublished,
+          dateModified: opts.dateModified ?? opts.datePublished,
           image: og,
           mainEntityOfPage: canonical,
           author: { "@type": "Organization", name: "Sweetbaby" },

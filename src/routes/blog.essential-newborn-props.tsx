@@ -227,6 +227,11 @@ function EssentialNewbornPropsGuide() {
               השכרת הסטודיו בבית שמש — מחירון, ציוד ושאלות נפוצות
             </Link>
           </p>
+          <p className="mt-3 text-sm flex flex-wrap gap-x-5 gap-y-2 justify-center">
+            <Link to="/props/$slug" params={{ slug: "newborn-props" }} className="text-primary underline underline-offset-4 hover:opacity-80">אביזרי ניו בורן להשכרה</Link>
+            <Link to="/props/$slug" params={{ slug: "hats" }} className="text-primary underline underline-offset-4 hover:opacity-80">כובעים להשכרה לצילום</Link>
+            <Link to="/blog/newborn-photo-safety" className="text-primary underline underline-offset-4 hover:opacity-80">בטיחות בצילומי ניו בורן</Link>
+          </p>
         </section>
       </article>
 

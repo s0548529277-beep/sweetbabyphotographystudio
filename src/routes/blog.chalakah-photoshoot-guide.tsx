@@ -198,6 +198,11 @@ function ChalakahPhotoshootGuide() {
               השכרת הסטודיו בבית שמש — מחירון, ציוד ושאלות נפוצות
             </Link>
           </p>
+          <p className="mt-3 text-sm flex flex-wrap gap-x-5 gap-y-2 justify-center">
+            <Link to="/chalaka-photography" className="text-primary underline underline-offset-4 hover:opacity-80">צילומי חלאקה בבית שמש</Link>
+            <Link to="/props/$slug" params={{ slug: "age-3-props" }} className="text-primary underline underline-offset-4 hover:opacity-80">אביזרים לצילומי חלאקה וגיל 3</Link>
+            <Link to="/props/$slug" params={{ slug: "hats" }} className="text-primary underline underline-offset-4 hover:opacity-80">כובעים להשכרה לצילום</Link>
+          </p>
         </section>
       </article>
 

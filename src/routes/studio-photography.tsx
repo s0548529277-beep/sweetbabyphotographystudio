@@ -232,7 +232,7 @@ function StudioPhotographyPage() {
         >
           <div className="relative">
             <div className="inline-flex items-center gap-2 bg-white/80 backdrop-blur px-5 py-2 rounded-full text-sm text-[#2d3d2b] mb-7 border border-[#2d3d2b]/10 shadow-sm">
-              <Camera size={14} /> צילום מקצועי · מיכל סיבוני
+              <Camera size={14} /> צילום ילדים ומשפחה בבית שמש · מיכל סיבוני
             </div>
             <h1
               className="text-4xl sm:text-5xl md:text-7xl mb-5 leading-[1.15] text-[#2d3d2b]"

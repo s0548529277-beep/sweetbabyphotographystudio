@@ -17,6 +17,7 @@ import { Route as AlbumBuilderRouteImport } from './routes/album-builder'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BookingRouteImport } from './routes/booking'
 import { Route as CartRouteImport } from './routes/cart'
+import { Route as ChalakaPhotographyRouteImport } from './routes/chalaka-photography'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as CollageCanvasRouteImport } from './routes/collage-canvas'
 import { Route as CollageMakerRouteImport } from './routes/collage-maker'
@@ -24,6 +25,7 @@ import { Route as CollageTextRouteImport } from './routes/collage-text'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as FeedbackRouteImport } from './routes/feedback'
 import { Route as NewbornRouteImport } from './routes/newborn'
+import { Route as OneYearPhotographyRouteImport } from './routes/one-year-photography'
 import { Route as PaymentFailedRouteImport } from './routes/payment-failed'
 import { Route as PhotoRetouchRouteImport } from './routes/photo-retouch'
 import { Route as RentalCatalogRouteImport } from './routes/rental-catalog'
@@ -31,6 +33,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SetBuilderRouteImport } from './routes/set-builder'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SleepConsultantRouteImport } from './routes/sleep-consultant'
+import { Route as SmashCakePhotographyRouteImport } from './routes/smash-cake-photography'
 import { Route as StartRouteImport } from './routes/start'
 import { Route as StudioPhotographyRouteImport } from './routes/studio-photography'
 import { Route as StudioRentalRouteImport } from './routes/studio-rental'
@@ -64,8 +67,10 @@ import { Route as GoFunnelRouteImport } from './routes/go.$funnel'
 import { Route as ItemsIdRouteImport } from './routes/items.$id'
 import { Route as MediaSplatRouteImport } from './routes/media.$'
 import { Route as PhotoThanksIdRouteImport } from './routes/photo-thanks.$id'
+import { Route as PropsSlugRouteImport } from './routes/props.$slug'
 import { Route as UnsubscribeTokenRouteImport } from './routes/unsubscribe.$token'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
+import { Route as AuthenticatedAdminAlbumCaptionsRouteImport } from './routes/_authenticated/admin.album-captions'
 import { Route as AuthenticatedAdminAlbumsRouteImport } from './routes/_authenticated/admin.albums'
 import { Route as AuthenticatedAdminAnalyticsRouteImport } from './routes/_authenticated/admin.analytics'
 import { Route as AuthenticatedAdminBackupRouteImport } from './routes/_authenticated/admin.backup'
@@ -73,7 +78,6 @@ import { Route as AuthenticatedAdminBirthBasketTextRouteImport } from './routes/
 import { Route as AuthenticatedAdminBotKnowledgeRouteImport } from './routes/_authenticated/admin.bot-knowledge'
 import { Route as AuthenticatedAdminCalendarRouteImport } from './routes/_authenticated/admin.calendar'
 import { Route as AuthenticatedAdminCatalogRouteImport } from './routes/_authenticated/admin.catalog'
-import { Route as AuthenticatedAdminAlbumCaptionsRouteImport } from './routes/_authenticated/admin.album-captions'
 import { Route as AuthenticatedAdminChatLogsRouteImport } from './routes/_authenticated/admin.chat-logs'
 import { Route as AuthenticatedAdminClientManagementRouteImport } from './routes/_authenticated/admin.client-management'
 import { Route as AuthenticatedAdminClientsRouteImport } from './routes/_authenticated/admin.clients'
@@ -168,6 +172,11 @@ const CartRoute = CartRouteImport.update({
   path: '/cart',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ChalakaPhotographyRoute = ChalakaPhotographyRouteImport.update({
+  id: '/chalaka-photography',
+  path: '/chalaka-photography',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CheckoutRoute = CheckoutRouteImport.update({
   id: '/checkout',
   path: '/checkout',
@@ -203,6 +212,11 @@ const NewbornRoute = NewbornRouteImport.update({
   path: '/newborn',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OneYearPhotographyRoute = OneYearPhotographyRouteImport.update({
+  id: '/one-year-photography',
+  path: '/one-year-photography',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PaymentFailedRoute = PaymentFailedRouteImport.update({
   id: '/payment-failed',
   path: '/payment-failed',
@@ -236,6 +250,11 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
 const SleepConsultantRoute = SleepConsultantRouteImport.update({
   id: '/sleep-consultant',
   path: '/sleep-consultant',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SmashCakePhotographyRoute = SmashCakePhotographyRouteImport.update({
+  id: '/smash-cake-photography',
+  path: '/smash-cake-photography',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StartRoute = StartRouteImport.update({
@@ -407,6 +426,11 @@ const PhotoThanksIdRoute = PhotoThanksIdRouteImport.update({
   path: '/photo-thanks/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PropsSlugRoute = PropsSlugRouteImport.update({
+  id: '/props/$slug',
+  path: '/props/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const UnsubscribeTokenRoute = UnsubscribeTokenRouteImport.update({
   id: '/unsubscribe/$token',
   path: '/unsubscribe/$token',
@@ -417,6 +441,12 @@ const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
+const AuthenticatedAdminAlbumCaptionsRoute =
+  AuthenticatedAdminAlbumCaptionsRouteImport.update({
+    id: '/album-captions',
+    path: '/album-captions',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminAlbumsRoute =
   AuthenticatedAdminAlbumsRouteImport.update({
     id: '/albums',
@@ -457,12 +487,6 @@ const AuthenticatedAdminCatalogRoute =
   AuthenticatedAdminCatalogRouteImport.update({
     id: '/catalog',
     path: '/catalog',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
-const AuthenticatedAdminAlbumCaptionsRoute =
-  AuthenticatedAdminAlbumCaptionsRouteImport.update({
-    id: '/album-captions',
-    path: '/album-captions',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminChatLogsRoute =
@@ -786,6 +810,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/booking': typeof BookingRoute
   '/cart': typeof CartRoute
+  '/chalaka-photography': typeof ChalakaPhotographyRoute
   '/checkout': typeof CheckoutRoute
   '/collage-canvas': typeof CollageCanvasRoute
   '/collage-maker': typeof CollageMakerRoute
@@ -793,6 +818,7 @@ export interface FileRoutesByFullPath {
   '/contact': typeof ContactRoute
   '/feedback': typeof FeedbackRoute
   '/newborn': typeof NewbornRouteWithChildren
+  '/one-year-photography': typeof OneYearPhotographyRoute
   '/payment-failed': typeof PaymentFailedRoute
   '/photo-retouch': typeof PhotoRetouchRoute
   '/rental-catalog': typeof RentalCatalogRoute
@@ -800,6 +826,7 @@ export interface FileRoutesByFullPath {
   '/set-builder': typeof SetBuilderRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sleep-consultant': typeof SleepConsultantRoute
+  '/smash-cake-photography': typeof SmashCakePhotographyRoute
   '/start': typeof StartRoute
   '/studio-photography': typeof StudioPhotographyRoute
   '/studio-rental': typeof StudioRentalRoute
@@ -831,9 +858,11 @@ export interface FileRoutesByFullPath {
   '/items/$id': typeof ItemsIdRoute
   '/media/$': typeof MediaSplatRoute
   '/photo-thanks/$id': typeof PhotoThanksIdRoute
+  '/props/$slug': typeof PropsSlugRoute
   '/unsubscribe/$token': typeof UnsubscribeTokenRoute
   '/blog/': typeof BlogIndexRoute
   '/collage-studio/': typeof CollageStudioIndexRoute
+  '/admin/album-captions': typeof AuthenticatedAdminAlbumCaptionsRoute
   '/admin/albums': typeof AuthenticatedAdminAlbumsRoute
   '/admin/analytics': typeof AuthenticatedAdminAnalyticsRoute
   '/admin/backup': typeof AuthenticatedAdminBackupRoute
@@ -841,7 +870,6 @@ export interface FileRoutesByFullPath {
   '/admin/bot-knowledge': typeof AuthenticatedAdminBotKnowledgeRoute
   '/admin/calendar': typeof AuthenticatedAdminCalendarRoute
   '/admin/catalog': typeof AuthenticatedAdminCatalogRoute
-  '/admin/album-captions': typeof AuthenticatedAdminAlbumCaptionsRoute
   '/admin/chat-logs': typeof AuthenticatedAdminChatLogsRoute
   '/admin/client-management': typeof AuthenticatedAdminClientManagementRoute
   '/admin/clients': typeof AuthenticatedAdminClientsRoute
@@ -906,6 +934,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/booking': typeof BookingRoute
   '/cart': typeof CartRoute
+  '/chalaka-photography': typeof ChalakaPhotographyRoute
   '/checkout': typeof CheckoutRoute
   '/collage-canvas': typeof CollageCanvasRoute
   '/collage-maker': typeof CollageMakerRoute
@@ -913,6 +942,7 @@ export interface FileRoutesByTo {
   '/contact': typeof ContactRoute
   '/feedback': typeof FeedbackRoute
   '/newborn': typeof NewbornRouteWithChildren
+  '/one-year-photography': typeof OneYearPhotographyRoute
   '/payment-failed': typeof PaymentFailedRoute
   '/photo-retouch': typeof PhotoRetouchRoute
   '/rental-catalog': typeof RentalCatalogRoute
@@ -920,6 +950,7 @@ export interface FileRoutesByTo {
   '/set-builder': typeof SetBuilderRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sleep-consultant': typeof SleepConsultantRoute
+  '/smash-cake-photography': typeof SmashCakePhotographyRoute
   '/start': typeof StartRoute
   '/studio-photography': typeof StudioPhotographyRoute
   '/studio-rental': typeof StudioRentalRoute
@@ -950,9 +981,11 @@ export interface FileRoutesByTo {
   '/items/$id': typeof ItemsIdRoute
   '/media/$': typeof MediaSplatRoute
   '/photo-thanks/$id': typeof PhotoThanksIdRoute
+  '/props/$slug': typeof PropsSlugRoute
   '/unsubscribe/$token': typeof UnsubscribeTokenRoute
   '/blog': typeof BlogIndexRoute
   '/collage-studio': typeof CollageStudioIndexRoute
+  '/admin/album-captions': typeof AuthenticatedAdminAlbumCaptionsRoute
   '/admin/albums': typeof AuthenticatedAdminAlbumsRoute
   '/admin/analytics': typeof AuthenticatedAdminAnalyticsRoute
   '/admin/backup': typeof AuthenticatedAdminBackupRoute
@@ -960,7 +993,6 @@ export interface FileRoutesByTo {
   '/admin/bot-knowledge': typeof AuthenticatedAdminBotKnowledgeRoute
   '/admin/calendar': typeof AuthenticatedAdminCalendarRoute
   '/admin/catalog': typeof AuthenticatedAdminCatalogRoute
-  '/admin/album-captions': typeof AuthenticatedAdminAlbumCaptionsRoute
   '/admin/chat-logs': typeof AuthenticatedAdminChatLogsRoute
   '/admin/client-management': typeof AuthenticatedAdminClientManagementRoute
   '/admin/clients': typeof AuthenticatedAdminClientsRoute
@@ -1027,6 +1059,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/booking': typeof BookingRoute
   '/cart': typeof CartRoute
+  '/chalaka-photography': typeof ChalakaPhotographyRoute
   '/checkout': typeof CheckoutRoute
   '/collage-canvas': typeof CollageCanvasRoute
   '/collage-maker': typeof CollageMakerRoute
@@ -1034,6 +1067,7 @@ export interface FileRoutesById {
   '/contact': typeof ContactRoute
   '/feedback': typeof FeedbackRoute
   '/newborn': typeof NewbornRouteWithChildren
+  '/one-year-photography': typeof OneYearPhotographyRoute
   '/payment-failed': typeof PaymentFailedRoute
   '/photo-retouch': typeof PhotoRetouchRoute
   '/rental-catalog': typeof RentalCatalogRoute
@@ -1041,6 +1075,7 @@ export interface FileRoutesById {
   '/set-builder': typeof SetBuilderRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sleep-consultant': typeof SleepConsultantRoute
+  '/smash-cake-photography': typeof SmashCakePhotographyRoute
   '/start': typeof StartRoute
   '/studio-photography': typeof StudioPhotographyRoute
   '/studio-rental': typeof StudioRentalRoute
@@ -1072,9 +1107,11 @@ export interface FileRoutesById {
   '/items/$id': typeof ItemsIdRoute
   '/media/$': typeof MediaSplatRoute
   '/photo-thanks/$id': typeof PhotoThanksIdRoute
+  '/props/$slug': typeof PropsSlugRoute
   '/unsubscribe/$token': typeof UnsubscribeTokenRoute
   '/blog/': typeof BlogIndexRoute
   '/collage-studio/': typeof CollageStudioIndexRoute
+  '/_authenticated/admin/album-captions': typeof AuthenticatedAdminAlbumCaptionsRoute
   '/_authenticated/admin/albums': typeof AuthenticatedAdminAlbumsRoute
   '/_authenticated/admin/analytics': typeof AuthenticatedAdminAnalyticsRoute
   '/_authenticated/admin/backup': typeof AuthenticatedAdminBackupRoute
@@ -1082,7 +1119,6 @@ export interface FileRoutesById {
   '/_authenticated/admin/bot-knowledge': typeof AuthenticatedAdminBotKnowledgeRoute
   '/_authenticated/admin/calendar': typeof AuthenticatedAdminCalendarRoute
   '/_authenticated/admin/catalog': typeof AuthenticatedAdminCatalogRoute
-  '/_authenticated/admin/album-captions': typeof AuthenticatedAdminAlbumCaptionsRoute
   '/_authenticated/admin/chat-logs': typeof AuthenticatedAdminChatLogsRoute
   '/_authenticated/admin/client-management': typeof AuthenticatedAdminClientManagementRoute
   '/_authenticated/admin/clients': typeof AuthenticatedAdminClientsRoute
@@ -1149,6 +1185,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/booking'
     | '/cart'
+    | '/chalaka-photography'
     | '/checkout'
     | '/collage-canvas'
     | '/collage-maker'
@@ -1156,6 +1193,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/feedback'
     | '/newborn'
+    | '/one-year-photography'
     | '/payment-failed'
     | '/photo-retouch'
     | '/rental-catalog'
@@ -1163,6 +1201,7 @@ export interface FileRouteTypes {
     | '/set-builder'
     | '/sitemap.xml'
     | '/sleep-consultant'
+    | '/smash-cake-photography'
     | '/start'
     | '/studio-photography'
     | '/studio-rental'
@@ -1194,9 +1233,11 @@ export interface FileRouteTypes {
     | '/items/$id'
     | '/media/$'
     | '/photo-thanks/$id'
+    | '/props/$slug'
     | '/unsubscribe/$token'
     | '/blog/'
     | '/collage-studio/'
+    | '/admin/album-captions'
     | '/admin/albums'
     | '/admin/analytics'
     | '/admin/backup'
@@ -1204,7 +1245,6 @@ export interface FileRouteTypes {
     | '/admin/bot-knowledge'
     | '/admin/calendar'
     | '/admin/catalog'
-    | '/admin/album-captions'
     | '/admin/chat-logs'
     | '/admin/client-management'
     | '/admin/clients'
@@ -1269,6 +1309,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/booking'
     | '/cart'
+    | '/chalaka-photography'
     | '/checkout'
     | '/collage-canvas'
     | '/collage-maker'
@@ -1276,6 +1317,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/feedback'
     | '/newborn'
+    | '/one-year-photography'
     | '/payment-failed'
     | '/photo-retouch'
     | '/rental-catalog'
@@ -1283,6 +1325,7 @@ export interface FileRouteTypes {
     | '/set-builder'
     | '/sitemap.xml'
     | '/sleep-consultant'
+    | '/smash-cake-photography'
     | '/start'
     | '/studio-photography'
     | '/studio-rental'
@@ -1313,9 +1356,11 @@ export interface FileRouteTypes {
     | '/items/$id'
     | '/media/$'
     | '/photo-thanks/$id'
+    | '/props/$slug'
     | '/unsubscribe/$token'
     | '/blog'
     | '/collage-studio'
+    | '/admin/album-captions'
     | '/admin/albums'
     | '/admin/analytics'
     | '/admin/backup'
@@ -1323,7 +1368,6 @@ export interface FileRouteTypes {
     | '/admin/bot-knowledge'
     | '/admin/calendar'
     | '/admin/catalog'
-    | '/admin/album-captions'
     | '/admin/chat-logs'
     | '/admin/client-management'
     | '/admin/clients'
@@ -1389,6 +1433,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/booking'
     | '/cart'
+    | '/chalaka-photography'
     | '/checkout'
     | '/collage-canvas'
     | '/collage-maker'
@@ -1396,6 +1441,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/feedback'
     | '/newborn'
+    | '/one-year-photography'
     | '/payment-failed'
     | '/photo-retouch'
     | '/rental-catalog'
@@ -1403,6 +1449,7 @@ export interface FileRouteTypes {
     | '/set-builder'
     | '/sitemap.xml'
     | '/sleep-consultant'
+    | '/smash-cake-photography'
     | '/start'
     | '/studio-photography'
     | '/studio-rental'
@@ -1434,9 +1481,11 @@ export interface FileRouteTypes {
     | '/items/$id'
     | '/media/$'
     | '/photo-thanks/$id'
+    | '/props/$slug'
     | '/unsubscribe/$token'
     | '/blog/'
     | '/collage-studio/'
+    | '/_authenticated/admin/album-captions'
     | '/_authenticated/admin/albums'
     | '/_authenticated/admin/analytics'
     | '/_authenticated/admin/backup'
@@ -1444,7 +1493,6 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/bot-knowledge'
     | '/_authenticated/admin/calendar'
     | '/_authenticated/admin/catalog'
-    | '/_authenticated/admin/album-captions'
     | '/_authenticated/admin/chat-logs'
     | '/_authenticated/admin/client-management'
     | '/_authenticated/admin/clients'
@@ -1511,6 +1559,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   BookingRoute: typeof BookingRoute
   CartRoute: typeof CartRoute
+  ChalakaPhotographyRoute: typeof ChalakaPhotographyRoute
   CheckoutRoute: typeof CheckoutRoute
   CollageCanvasRoute: typeof CollageCanvasRoute
   CollageMakerRoute: typeof CollageMakerRoute
@@ -1518,6 +1567,7 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   FeedbackRoute: typeof FeedbackRoute
   NewbornRoute: typeof NewbornRouteWithChildren
+  OneYearPhotographyRoute: typeof OneYearPhotographyRoute
   PaymentFailedRoute: typeof PaymentFailedRoute
   PhotoRetouchRoute: typeof PhotoRetouchRoute
   RentalCatalogRoute: typeof RentalCatalogRoute
@@ -1525,6 +1575,7 @@ export interface RootRouteChildren {
   SetBuilderRoute: typeof SetBuilderRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SleepConsultantRoute: typeof SleepConsultantRoute
+  SmashCakePhotographyRoute: typeof SmashCakePhotographyRoute
   StartRoute: typeof StartRoute
   StudioPhotographyRoute: typeof StudioPhotographyRoute
   StudioRentalRoute: typeof StudioRentalRoute
@@ -1552,6 +1603,7 @@ export interface RootRouteChildren {
   ItemsIdRoute: typeof ItemsIdRoute
   MediaSplatRoute: typeof MediaSplatRoute
   PhotoThanksIdRoute: typeof PhotoThanksIdRoute
+  PropsSlugRoute: typeof PropsSlugRoute
   UnsubscribeTokenRoute: typeof UnsubscribeTokenRoute
   BlogIndexRoute: typeof BlogIndexRoute
   CollageStudioIndexRoute: typeof CollageStudioIndexRoute
@@ -1624,6 +1676,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CartRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/chalaka-photography': {
+      id: '/chalaka-photography'
+      path: '/chalaka-photography'
+      fullPath: '/chalaka-photography'
+      preLoaderRoute: typeof ChalakaPhotographyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/checkout': {
       id: '/checkout'
       path: '/checkout'
@@ -1673,6 +1732,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NewbornRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/one-year-photography': {
+      id: '/one-year-photography'
+      path: '/one-year-photography'
+      fullPath: '/one-year-photography'
+      preLoaderRoute: typeof OneYearPhotographyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/payment-failed': {
       id: '/payment-failed'
       path: '/payment-failed'
@@ -1720,6 +1786,13 @@ declare module '@tanstack/react-router' {
       path: '/sleep-consultant'
       fullPath: '/sleep-consultant'
       preLoaderRoute: typeof SleepConsultantRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/smash-cake-photography': {
+      id: '/smash-cake-photography'
+      path: '/smash-cake-photography'
+      fullPath: '/smash-cake-photography'
+      preLoaderRoute: typeof SmashCakePhotographyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/start': {
@@ -1953,6 +2026,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PhotoThanksIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/props/$slug': {
+      id: '/props/$slug'
+      path: '/props/$slug'
+      fullPath: '/props/$slug'
+      preLoaderRoute: typeof PropsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/unsubscribe/$token': {
       id: '/unsubscribe/$token'
       path: '/unsubscribe/$token'
@@ -1965,6 +2045,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/admin/'
       preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/album-captions': {
+      id: '/_authenticated/admin/album-captions'
+      path: '/album-captions'
+      fullPath: '/admin/album-captions'
+      preLoaderRoute: typeof AuthenticatedAdminAlbumCaptionsRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/albums': {
@@ -2014,13 +2101,6 @@ declare module '@tanstack/react-router' {
       path: '/catalog'
       fullPath: '/admin/catalog'
       preLoaderRoute: typeof AuthenticatedAdminCatalogRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
-    '/_authenticated/admin/album-captions': {
-      id: '/_authenticated/admin/album-captions'
-      path: '/album-captions'
-      fullPath: '/admin/album-captions'
-      preLoaderRoute: typeof AuthenticatedAdminAlbumCaptionsRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/chat-logs': {
@@ -2450,6 +2530,7 @@ const AuthenticatedAdminPhotoClientsRouteWithChildren =
   )
 
 interface AuthenticatedAdminRouteChildren {
+  AuthenticatedAdminAlbumCaptionsRoute: typeof AuthenticatedAdminAlbumCaptionsRoute
   AuthenticatedAdminAlbumsRoute: typeof AuthenticatedAdminAlbumsRoute
   AuthenticatedAdminAnalyticsRoute: typeof AuthenticatedAdminAnalyticsRoute
   AuthenticatedAdminBackupRoute: typeof AuthenticatedAdminBackupRoute
@@ -2457,7 +2538,6 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminBotKnowledgeRoute: typeof AuthenticatedAdminBotKnowledgeRoute
   AuthenticatedAdminCalendarRoute: typeof AuthenticatedAdminCalendarRoute
   AuthenticatedAdminCatalogRoute: typeof AuthenticatedAdminCatalogRoute
-  AuthenticatedAdminAlbumCaptionsRoute: typeof AuthenticatedAdminAlbumCaptionsRoute
   AuthenticatedAdminChatLogsRoute: typeof AuthenticatedAdminChatLogsRoute
   AuthenticatedAdminClientManagementRoute: typeof AuthenticatedAdminClientManagementRoute
   AuthenticatedAdminClientsRoute: typeof AuthenticatedAdminClientsRoute
@@ -2501,6 +2581,7 @@ interface AuthenticatedAdminRouteChildren {
 }
 
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
+  AuthenticatedAdminAlbumCaptionsRoute: AuthenticatedAdminAlbumCaptionsRoute,
   AuthenticatedAdminAlbumsRoute: AuthenticatedAdminAlbumsRoute,
   AuthenticatedAdminAnalyticsRoute: AuthenticatedAdminAnalyticsRoute,
   AuthenticatedAdminBackupRoute: AuthenticatedAdminBackupRoute,
@@ -2509,7 +2590,6 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminBotKnowledgeRoute: AuthenticatedAdminBotKnowledgeRoute,
   AuthenticatedAdminCalendarRoute: AuthenticatedAdminCalendarRoute,
   AuthenticatedAdminCatalogRoute: AuthenticatedAdminCatalogRoute,
-  AuthenticatedAdminAlbumCaptionsRoute: AuthenticatedAdminAlbumCaptionsRoute,
   AuthenticatedAdminChatLogsRoute: AuthenticatedAdminChatLogsRoute,
   AuthenticatedAdminClientManagementRoute:
     AuthenticatedAdminClientManagementRoute,
@@ -2602,6 +2682,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   BookingRoute: BookingRoute,
   CartRoute: CartRoute,
+  ChalakaPhotographyRoute: ChalakaPhotographyRoute,
   CheckoutRoute: CheckoutRoute,
   CollageCanvasRoute: CollageCanvasRoute,
   CollageMakerRoute: CollageMakerRoute,
@@ -2609,6 +2690,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   FeedbackRoute: FeedbackRoute,
   NewbornRoute: NewbornRouteWithChildren,
+  OneYearPhotographyRoute: OneYearPhotographyRoute,
   PaymentFailedRoute: PaymentFailedRoute,
   PhotoRetouchRoute: PhotoRetouchRoute,
   RentalCatalogRoute: RentalCatalogRoute,
@@ -2616,6 +2698,7 @@ const rootRouteChildren: RootRouteChildren = {
   SetBuilderRoute: SetBuilderRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SleepConsultantRoute: SleepConsultantRoute,
+  SmashCakePhotographyRoute: SmashCakePhotographyRoute,
   StartRoute: StartRoute,
   StudioPhotographyRoute: StudioPhotographyRoute,
   StudioRentalRoute: StudioRentalRoute,
@@ -2643,6 +2726,7 @@ const rootRouteChildren: RootRouteChildren = {
   ItemsIdRoute: ItemsIdRoute,
   MediaSplatRoute: MediaSplatRoute,
   PhotoThanksIdRoute: PhotoThanksIdRoute,
+  PropsSlugRoute: PropsSlugRoute,
   UnsubscribeTokenRoute: UnsubscribeTokenRoute,
   BlogIndexRoute: BlogIndexRoute,
   CollageStudioIndexRoute: CollageStudioIndexRoute,

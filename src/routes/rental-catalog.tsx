@@ -1,5 +1,6 @@
 import { ColorHeart } from "@/components/Heart";
 import { MIN_PROPS_ORDER } from "@/lib/order-limits";
+import { PROP_CATEGORY_PAGES } from "@/lib/prop-category-pages";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { PROPS_HANDOFF_NOTE, PROPS_LATEST_HANDOFF } from "@/lib/props-hours";
 import { useServerFn } from "@tanstack/react-start";
@@ -333,7 +334,7 @@ function RentalCatalogPage() {
             <h1
               className={`font-display text-4xl sm:text-5xl md:text-6xl mb-3 ${inspirationImages.length > 0 ? "text-white" : "text-primary"}`}
             >
-              קטלוג אביזרים להשכרה
+              קטלוג אביזרים להשכרה לצילום
             </h1>
             <p
               className={`max-w-xl md:mx-0 mx-auto ${inspirationImages.length > 0 ? "text-white/85" : "text-muted-foreground"}`}
@@ -1276,6 +1277,24 @@ function RentalCatalogPage() {
           </div>
         </div>
       )}
+
+      {/* Plain links to the category pages (their own URLs, for people and for search engines). */}
+      <nav aria-label="קטגוריות אביזרים" className="container-page pb-10 -mt-2">
+        <h2 className="font-display text-xl text-primary mb-3">אביזרים לפי קטגוריה</h2>
+        <ul className="flex flex-wrap gap-2">
+          {PROP_CATEGORY_PAGES.map((p) => (
+            <li key={p.slug}>
+              <Link
+                to="/props/$slug"
+                params={{ slug: p.slug }}
+                className="inline-block rounded-full bg-white border border-black/5 px-4 py-2 text-sm hover:border-primary/40"
+              >
+                {p.title}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
 
       <Footer />
     </div>

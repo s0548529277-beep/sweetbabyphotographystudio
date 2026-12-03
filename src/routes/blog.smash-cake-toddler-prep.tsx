@@ -198,6 +198,11 @@ function SmashCakeTodlerPrep() {
               השכרת הסטודיו בבית שמש — מחירון, ציוד ושאלות נפוצות
             </Link>
           </p>
+          <p className="mt-3 text-sm flex flex-wrap gap-x-5 gap-y-2 justify-center">
+            <Link to="/smash-cake-photography" className="text-primary underline underline-offset-4 hover:opacity-80">צילומי סמאש קייק בבית שמש</Link>
+            <Link to="/one-year-photography" className="text-primary underline underline-offset-4 hover:opacity-80">צילומי גיל שנה בבית שמש</Link>
+            <Link to="/props/$slug" params={{ slug: "one-year-props" }} className="text-primary underline underline-offset-4 hover:opacity-80">אביזרים לצילומי גיל שנה וסמאש קייק</Link>
+          </p>
         </section>
       </article>
 

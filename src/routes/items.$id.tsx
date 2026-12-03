@@ -13,6 +13,7 @@ import { InspirationStrip } from "@/components/InspirationStrip";
 import { OptionGate } from "@/components/OptionGate";
 import { inspirationFor } from "@/lib/inspiration";
 import { useWishlist } from "@/lib/wishlist";
+import { propCategoryPageByName } from "@/lib/prop-category-pages";
 
 const SITE = "https://sweetbabyphoto.shop";
 
@@ -46,6 +47,7 @@ export const Route = createFileRoute("/items/$id")({
       return { meta: [{ title: "אביזר להשכרה | סוויט בייבי" }], links: [{ rel: "canonical", href: canonical }] };
     }
     const image = absoluteImageUrl(item.image_url);
+    const catPage = propCategoryPageByName(item.categories?.name);
     const title = `${item.name} — להשכרה לצילום בבית שמש | סוויט בייבי`;
     const base = item.description?.trim();
     const description = snippet(
@@ -100,7 +102,12 @@ export const Route = createFileRoute("/items/$id")({
             itemListElement: [
               { "@type": "ListItem", position: 1, name: "בית", item: `${SITE}/` },
               { "@type": "ListItem", position: 2, name: "קטלוג אביזרים", item: `${SITE}/rental-catalog` },
-              { "@type": "ListItem", position: 3, name: item.name, item: canonical },
+              ...(catPage
+                ? [
+                    { "@type": "ListItem", position: 3, name: catPage.short, item: `${SITE}/props/${catPage.slug}` },
+                    { "@type": "ListItem", position: 4, name: item.name, item: canonical },
+                  ]
+                : [{ "@type": "ListItem", position: 3, name: item.name, item: canonical }]),
             ],
           }),
         },
@@ -186,6 +193,7 @@ function ItemPage() {
   }
 
   const it = item.data!;
+  const itemCatPage = propCategoryPageByName((it as { categories?: { name: string } | null }).categories?.name);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#f6f1ec]" dir="rtl">
@@ -198,6 +206,12 @@ function ItemPage() {
           <ChevronRight className="h-3 w-3 rotate-180" />
           <Link to="/rental-catalog" className="hover:text-foreground">קטלוג</Link>
           <ChevronRight className="h-3 w-3 rotate-180" />
+          {itemCatPage && (
+            <>
+              <Link to="/props/$slug" params={{ slug: itemCatPage.slug }} className="hover:text-foreground">{itemCatPage.short}</Link>
+              <ChevronRight className="h-3 w-3 rotate-180" />
+            </>
+          )}
           <span className="text-foreground">{it.name}</span>
         </nav>
 

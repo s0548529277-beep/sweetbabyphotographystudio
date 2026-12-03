@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
+import { PROP_CATEGORY_PAGES } from "@/lib/prop-category-pages";
 
 const BASE_URL = "https://sweetbabyphoto.shop";
 
@@ -22,6 +23,12 @@ const staticEntries: SitemapEntry[] = [
   { path: "/studio-photography", changefreq: "weekly", priority: "0.9" },
   { path: "/studio-rental", changefreq: "weekly", priority: "0.9" },
   { path: "/newborn", changefreq: "weekly", priority: "0.9" },
+  // Keyword landing pages (what we offer for a halaka / smash cake / first-birthday shoot).
+  { path: "/chalaka-photography", changefreq: "monthly", priority: "0.8" },
+  { path: "/smash-cake-photography", changefreq: "monthly", priority: "0.8" },
+  { path: "/one-year-photography", changefreq: "monthly", priority: "0.8" },
+  // One page per props category (each lists its live items).
+  ...PROP_CATEGORY_PAGES.map((p): SitemapEntry => ({ path: `/props/${p.slug}`, changefreq: "weekly", priority: "0.8" })),
   { path: "/booking", changefreq: "weekly", priority: "0.8" },
   { path: "/photo-retouch", changefreq: "monthly", priority: "0.7" },
   { path: "/about", changefreq: "monthly", priority: "0.7" },
