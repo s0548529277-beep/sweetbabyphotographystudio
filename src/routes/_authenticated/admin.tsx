@@ -51,6 +51,7 @@ import {
   Smartphone,
   BookOpen,
   Type,
+  Aperture,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -139,6 +140,7 @@ const links: NavEntry[] = [
       { to: "/admin/albums", label: "אלבומים מותאמים אישית", icon: BookHeart, optionKey: "site_albums" },
       { to: "/admin/retouch-presets", label: "עיבוד AI ללקוחות (פריסטים)", icon: Sparkles, optionKey: "admin_photo_tools" },
       { to: "/admin/catalog", label: "קטלוג אביזרים להדפסה", icon: BookOpen, optionKey: "admin_catalog" },
+      { to: "/admin/frame", label: "פריים — לקוחות, בחירה ואלבומים", icon: Aperture, optionKey: "admin_frame" },
       { to: "/admin/album-captions", label: "כיתובים לאלבום (PNG)", icon: Type, optionKey: "admin_album_captions" },
     ],
   },

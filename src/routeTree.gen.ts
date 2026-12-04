@@ -24,6 +24,7 @@ import { Route as CollageMakerRouteImport } from './routes/collage-maker'
 import { Route as CollageTextRouteImport } from './routes/collage-text'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as FeedbackRouteImport } from './routes/feedback'
+import { Route as FrameAppRouteImport } from './routes/frame-app'
 import { Route as NewbornRouteImport } from './routes/newborn'
 import { Route as OneYearPhotographyRouteImport } from './routes/one-year-photography'
 import { Route as PaymentFailedRouteImport } from './routes/payment-failed'
@@ -87,6 +88,7 @@ import { Route as AuthenticatedAdminEmailAssistantRouteImport } from './routes/_
 import { Route as AuthenticatedAdminEmailDesignRouteImport } from './routes/_authenticated/admin.email-design'
 import { Route as AuthenticatedAdminFeedbackRouteImport } from './routes/_authenticated/admin.feedback'
 import { Route as AuthenticatedAdminFinanceRouteImport } from './routes/_authenticated/admin.finance'
+import { Route as AuthenticatedAdminFrameRouteImport } from './routes/_authenticated/admin.frame'
 import { Route as AuthenticatedAdminFunnelEditorRouteImport } from './routes/_authenticated/admin.funnel-editor'
 import { Route as AuthenticatedAdminFunnelLeadsRouteImport } from './routes/_authenticated/admin.funnel-leads'
 import { Route as AuthenticatedAdminGalleryRouteImport } from './routes/_authenticated/admin.gallery'
@@ -205,6 +207,11 @@ const ContactRoute = ContactRouteImport.update({
 const FeedbackRoute = FeedbackRouteImport.update({
   id: '/feedback',
   path: '/feedback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FrameAppRoute = FrameAppRouteImport.update({
+  id: '/frame-app',
+  path: '/frame-app',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NewbornRoute = NewbornRouteImport.update({
@@ -543,6 +550,11 @@ const AuthenticatedAdminFinanceRoute =
     path: '/finance',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminFrameRoute = AuthenticatedAdminFrameRouteImport.update({
+  id: '/frame',
+  path: '/frame',
+  getParentRoute: () => AuthenticatedAdminRoute,
+} as any)
 const AuthenticatedAdminFunnelEditorRoute =
   AuthenticatedAdminFunnelEditorRouteImport.update({
     id: '/funnel-editor',
@@ -817,6 +829,7 @@ export interface FileRoutesByFullPath {
   '/collage-text': typeof CollageTextRoute
   '/contact': typeof ContactRoute
   '/feedback': typeof FeedbackRoute
+  '/frame-app': typeof FrameAppRoute
   '/newborn': typeof NewbornRouteWithChildren
   '/one-year-photography': typeof OneYearPhotographyRoute
   '/payment-failed': typeof PaymentFailedRoute
@@ -879,6 +892,7 @@ export interface FileRoutesByFullPath {
   '/admin/email-design': typeof AuthenticatedAdminEmailDesignRoute
   '/admin/feedback': typeof AuthenticatedAdminFeedbackRoute
   '/admin/finance': typeof AuthenticatedAdminFinanceRoute
+  '/admin/frame': typeof AuthenticatedAdminFrameRoute
   '/admin/funnel-editor': typeof AuthenticatedAdminFunnelEditorRoute
   '/admin/funnel-leads': typeof AuthenticatedAdminFunnelLeadsRoute
   '/admin/gallery': typeof AuthenticatedAdminGalleryRoute
@@ -941,6 +955,7 @@ export interface FileRoutesByTo {
   '/collage-text': typeof CollageTextRoute
   '/contact': typeof ContactRoute
   '/feedback': typeof FeedbackRoute
+  '/frame-app': typeof FrameAppRoute
   '/newborn': typeof NewbornRouteWithChildren
   '/one-year-photography': typeof OneYearPhotographyRoute
   '/payment-failed': typeof PaymentFailedRoute
@@ -1002,6 +1017,7 @@ export interface FileRoutesByTo {
   '/admin/email-design': typeof AuthenticatedAdminEmailDesignRoute
   '/admin/feedback': typeof AuthenticatedAdminFeedbackRoute
   '/admin/finance': typeof AuthenticatedAdminFinanceRoute
+  '/admin/frame': typeof AuthenticatedAdminFrameRoute
   '/admin/funnel-editor': typeof AuthenticatedAdminFunnelEditorRoute
   '/admin/funnel-leads': typeof AuthenticatedAdminFunnelLeadsRoute
   '/admin/gallery': typeof AuthenticatedAdminGalleryRoute
@@ -1066,6 +1082,7 @@ export interface FileRoutesById {
   '/collage-text': typeof CollageTextRoute
   '/contact': typeof ContactRoute
   '/feedback': typeof FeedbackRoute
+  '/frame-app': typeof FrameAppRoute
   '/newborn': typeof NewbornRouteWithChildren
   '/one-year-photography': typeof OneYearPhotographyRoute
   '/payment-failed': typeof PaymentFailedRoute
@@ -1128,6 +1145,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/email-design': typeof AuthenticatedAdminEmailDesignRoute
   '/_authenticated/admin/feedback': typeof AuthenticatedAdminFeedbackRoute
   '/_authenticated/admin/finance': typeof AuthenticatedAdminFinanceRoute
+  '/_authenticated/admin/frame': typeof AuthenticatedAdminFrameRoute
   '/_authenticated/admin/funnel-editor': typeof AuthenticatedAdminFunnelEditorRoute
   '/_authenticated/admin/funnel-leads': typeof AuthenticatedAdminFunnelLeadsRoute
   '/_authenticated/admin/gallery': typeof AuthenticatedAdminGalleryRoute
@@ -1192,6 +1210,7 @@ export interface FileRouteTypes {
     | '/collage-text'
     | '/contact'
     | '/feedback'
+    | '/frame-app'
     | '/newborn'
     | '/one-year-photography'
     | '/payment-failed'
@@ -1254,6 +1273,7 @@ export interface FileRouteTypes {
     | '/admin/email-design'
     | '/admin/feedback'
     | '/admin/finance'
+    | '/admin/frame'
     | '/admin/funnel-editor'
     | '/admin/funnel-leads'
     | '/admin/gallery'
@@ -1316,6 +1336,7 @@ export interface FileRouteTypes {
     | '/collage-text'
     | '/contact'
     | '/feedback'
+    | '/frame-app'
     | '/newborn'
     | '/one-year-photography'
     | '/payment-failed'
@@ -1377,6 +1398,7 @@ export interface FileRouteTypes {
     | '/admin/email-design'
     | '/admin/feedback'
     | '/admin/finance'
+    | '/admin/frame'
     | '/admin/funnel-editor'
     | '/admin/funnel-leads'
     | '/admin/gallery'
@@ -1440,6 +1462,7 @@ export interface FileRouteTypes {
     | '/collage-text'
     | '/contact'
     | '/feedback'
+    | '/frame-app'
     | '/newborn'
     | '/one-year-photography'
     | '/payment-failed'
@@ -1502,6 +1525,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/email-design'
     | '/_authenticated/admin/feedback'
     | '/_authenticated/admin/finance'
+    | '/_authenticated/admin/frame'
     | '/_authenticated/admin/funnel-editor'
     | '/_authenticated/admin/funnel-leads'
     | '/_authenticated/admin/gallery'
@@ -1566,6 +1590,7 @@ export interface RootRouteChildren {
   CollageTextRoute: typeof CollageTextRoute
   ContactRoute: typeof ContactRoute
   FeedbackRoute: typeof FeedbackRoute
+  FrameAppRoute: typeof FrameAppRoute
   NewbornRoute: typeof NewbornRouteWithChildren
   OneYearPhotographyRoute: typeof OneYearPhotographyRoute
   PaymentFailedRoute: typeof PaymentFailedRoute
@@ -1723,6 +1748,13 @@ declare module '@tanstack/react-router' {
       path: '/feedback'
       fullPath: '/feedback'
       preLoaderRoute: typeof FeedbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/frame-app': {
+      id: '/frame-app'
+      path: '/frame-app'
+      fullPath: '/frame-app'
+      preLoaderRoute: typeof FrameAppRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/newborn': {
@@ -2166,6 +2198,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminFinanceRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/frame': {
+      id: '/_authenticated/admin/frame'
+      path: '/frame'
+      fullPath: '/admin/frame'
+      preLoaderRoute: typeof AuthenticatedAdminFrameRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/funnel-editor': {
       id: '/_authenticated/admin/funnel-editor'
       path: '/funnel-editor'
@@ -2547,6 +2586,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminEmailDesignRoute: typeof AuthenticatedAdminEmailDesignRoute
   AuthenticatedAdminFeedbackRoute: typeof AuthenticatedAdminFeedbackRoute
   AuthenticatedAdminFinanceRoute: typeof AuthenticatedAdminFinanceRoute
+  AuthenticatedAdminFrameRoute: typeof AuthenticatedAdminFrameRoute
   AuthenticatedAdminFunnelEditorRoute: typeof AuthenticatedAdminFunnelEditorRoute
   AuthenticatedAdminFunnelLeadsRoute: typeof AuthenticatedAdminFunnelLeadsRoute
   AuthenticatedAdminGalleryRoute: typeof AuthenticatedAdminGalleryRoute
@@ -2600,6 +2640,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminEmailDesignRoute: AuthenticatedAdminEmailDesignRoute,
   AuthenticatedAdminFeedbackRoute: AuthenticatedAdminFeedbackRoute,
   AuthenticatedAdminFinanceRoute: AuthenticatedAdminFinanceRoute,
+  AuthenticatedAdminFrameRoute: AuthenticatedAdminFrameRoute,
   AuthenticatedAdminFunnelEditorRoute: AuthenticatedAdminFunnelEditorRoute,
   AuthenticatedAdminFunnelLeadsRoute: AuthenticatedAdminFunnelLeadsRoute,
   AuthenticatedAdminGalleryRoute: AuthenticatedAdminGalleryRoute,
@@ -2689,6 +2730,7 @@ const rootRouteChildren: RootRouteChildren = {
   CollageTextRoute: CollageTextRoute,
   ContactRoute: ContactRoute,
   FeedbackRoute: FeedbackRoute,
+  FrameAppRoute: FrameAppRoute,
   NewbornRoute: NewbornRouteWithChildren,
   OneYearPhotographyRoute: OneYearPhotographyRoute,
   PaymentFailedRoute: PaymentFailedRoute,

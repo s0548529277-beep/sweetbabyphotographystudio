@@ -1,0 +1,92 @@
+@import '@fontsource/heebo/hebrew-400.css';
+@import '@fontsource/heebo/hebrew-500.css';
+@import '@fontsource/heebo/hebrew-700.css';
+@import '@fontsource/heebo/latin-400.css';
+@import '@fontsource/heebo/latin-500.css';
+@import '@fontsource/heebo/latin-700.css';
+@import '@fontsource/rubik/hebrew-500.css';
+@import '@fontsource/rubik/hebrew-600.css';
+@import '@fontsource/rubik/hebrew-700.css';
+@import '@fontsource/rubik/latin-500.css';
+@import '@fontsource/rubik/latin-600.css';
+@import '@fontsource/rubik/latin-700.css';
+
+@import '@fontsource/playpen-sans-hebrew/hebrew-400.css';
+@import '@fontsource/playpen-sans-hebrew/latin-400.css';
+@import '@fontsource/gveret-levin/hebrew-400.css';
+@import '@fontsource/gveret-levin/latin-400.css';
+@import '@fontsource/amatic-sc/hebrew-400.css';
+@import '@fontsource/amatic-sc/latin-400.css';
+@import '@fontsource/karantina/hebrew-400.css';
+@import '@fontsource/karantina/latin-400.css';
+@import '@fontsource/suez-one/hebrew-400.css';
+@import '@fontsource/suez-one/latin-400.css';
+@import '@fontsource/varela-round/hebrew-400.css';
+@import '@fontsource/varela-round/latin-400.css';
+@import '@fontsource/alef/hebrew-400.css';
+@import '@fontsource/alef/latin-400.css';
+@import '@fontsource/frank-ruhl-libre/hebrew-400.css';
+@import '@fontsource/frank-ruhl-libre/latin-400.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* ברירת מחדל: חום וקרם. כל צלמת משנה את זה בהגדרות */
+  --bg: 247 243 238;
+  --surface: 255 255 255;
+  --ink: 43 31 23;
+  --muted: 138 122 109;
+  --line: 231 222 211;
+  --brand: 91 70 54;
+  --brand-ink: 255 255 255;
+  --accent: 176 122 87;
+  --gold: 201 162 75;
+  --good: 94 140 106;
+  --warn: 201 144 52;
+  --bad: 196 103 95;
+  --font-body: 'Heebo';
+  --font-display: 'Rubik';
+}
+
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: rgb(var(--bg));
+  color: rgb(var(--ink));
+  font-family: var(--font-body), Heebo, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+* { -webkit-tap-highlight-color: transparent; }
+::selection { background: rgb(var(--accent) / .25); }
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition
+           active:scale-[.98] disabled:opacity-50 disabled:pointer-events-none select-none;
+  }
+  .btn-primary { @apply bg-brand text-brand-ink shadow-soft hover:brightness-110; }
+  .btn-accent { @apply bg-accent text-white shadow-soft hover:brightness-110; }
+  .btn-soft { @apply bg-brand/10 text-brand hover:bg-brand/15; }
+  .btn-ghost { @apply text-ink/70 hover:bg-ink/5; }
+  .btn-outline { @apply border border-line bg-surface text-ink hover:bg-bg; }
+  .btn-danger { @apply bg-bad/10 text-bad hover:bg-bad/15; }
+  .btn-lg { @apply px-6 py-3.5 text-base rounded-2xl; }
+  .btn-sm { @apply px-3 py-1.5 text-xs rounded-lg; }
+  .card { @apply rounded-xl2 border border-line/70 bg-surface shadow-soft; }
+  .input {
+    @apply w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/70
+           outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/15;
+  }
+  .label { @apply mb-1.5 block text-xs font-medium text-muted; }
+  .chip { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium; }
+  .h-display { font-family: var(--font-display), Rubik, Heebo, sans-serif; }
+  .scroll-thin { scrollbar-width: thin; scrollbar-color: rgb(var(--line)) transparent; }
+}
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff; }
+}
