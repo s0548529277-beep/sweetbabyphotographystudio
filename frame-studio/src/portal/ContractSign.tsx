@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { CheckCircle2, Printer } from 'lucide-react';
 import { db } from '../lib/db';
 import { useBrand } from '../brand';
-import { buildVars, fillVars, miniMarkdown, money } from '../lib/logic';
+import { buildVars, escHtml, fillVars, miniMarkdown, money, safeSignatureSrc } from '../lib/logic';
 import { fullGreg, hebFull } from '../lib/hebrew';
 import { log, patchClient } from '../lib/ops';
 import type { Client } from '../lib/types';
@@ -53,7 +53,7 @@ export default function ContractSign({ client: c }: { client: Client }) {
     const w = window.open('', '_blank');
     if (!w) return;
     const at = new Date(c.contract.signedAt ?? Date.now());
-    w.document.write(`<html dir="rtl" lang="he"><head><meta charset="utf-8"><title>חוזה ${c.name}</title><style>body{font-family:Arial,sans-serif;max-width:720px;margin:40px auto;line-height:1.8;color:#222}img{height:70px}.sig{margin-top:30px;border-top:1px solid #ccc;padding-top:14px;font-size:13px}</style></head><body>${miniMarkdown(text)}<div class="sig">נחתם דיגיטלית על ידי <strong>${c.contract.signerName ?? ''}</strong> בתאריך ${fullGreg(at)} (${hebFull(at)})<br/>${c.contract.signature ? `<img src="${c.contract.signature}"/>` : ''}</div><script>setTimeout(()=>window.print(),300)<\/script></body></html>`);
+    w.document.write(`<html dir="rtl" lang="he"><head><meta charset="utf-8"><title>חוזה ${escHtml(c.name)}</title><style>body{font-family:Arial,sans-serif;max-width:720px;margin:40px auto;line-height:1.8;color:#222}img{height:70px}.sig{margin-top:30px;border-top:1px solid #ccc;padding-top:14px;font-size:13px}</style></head><body>${miniMarkdown(text)}<div class="sig">נחתם דיגיטלית על ידי <strong>${escHtml(c.contract.signerName)}</strong> בתאריך ${fullGreg(at)} (${hebFull(at)})<br/>${safeSignatureSrc(c.contract.signature) ? `<img src="${safeSignatureSrc(c.contract.signature)}"/>` : ''}</div><script>setTimeout(()=>window.print(),300)<\/script></body></html>`);
     w.document.close();
   };
 

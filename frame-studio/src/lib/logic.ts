@@ -219,6 +219,17 @@ export function waLink(phone: string, text: string): string {
 }
 
 /** המרת markdown קל (כותרות, **מודגש**) ל-HTML בטוח */
+/** מנקה טקסט לפני הכנסה לתוך HTML שנכתב ידנית (כמו חלון ההדפסה). */
+export function escHtml(s: unknown): string {
+  return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+/** חתימה מותרת בהדפסה רק אם היא תמונה שנוצרה בדפדפן (data:image), אחרת לא מדפיסים אותה. */
+export function safeSignatureSrc(src: unknown): string {
+  const s = String(src ?? '');
+  return /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(s) ? s : '';
+}
+
 export function miniMarkdown(md: string): string {
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   return md.split(/\n{2,}/).map((block) => {

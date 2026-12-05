@@ -5,7 +5,7 @@ import { AlertTriangle, Check, Copy, Download, Eye, FileSignature, Hourglass, Pr
 import { db } from '../lib/db';
 import { useBrand } from '../brand';
 import { Chip, Field, Progress, useToast } from '../components/ui';
-import { buildVars, correctionStats, fillVars, miniMarkdown, money, portalUrl } from '../lib/logic';
+import { buildVars, correctionStats, escHtml, fillVars, miniMarkdown, money, portalUrl, safeSignatureSrc } from '../lib/logic';
 import { addDaysISO, checkDay, diffDays, hebDay, hebFull, niceHebrewDay, todayISO, fullGreg } from '../lib/hebrew';
 import { ensureAlbum, goStage, log, patchClient } from '../lib/ops';
 import { cullClient, cullSummary } from '../lib/culling';
@@ -43,10 +43,10 @@ export function ContractPanel({ client: c, compose, preview }: PanelProps) {
   const printContract = () => {
     const w = window.open('', '_blank');
     if (!w) return;
-    w.document.write(`<html dir="rtl" lang="he"><head><meta charset="utf-8"><title>חוזה ${c.name}</title>
+    w.document.write(`<html dir="rtl" lang="he"><head><meta charset="utf-8"><title>חוזה ${escHtml(c.name)}</title>
       <style>body{font-family:Arial,sans-serif;max-width:720px;margin:40px auto;line-height:1.8;color:#222}h1{font-size:24px}img{height:70px}.sig{margin-top:30px;border-top:1px solid #ccc;padding-top:14px;font-size:13px}</style></head><body>
       ${miniMarkdown(text)}
-      ${signed ? `<div class="sig"><div>נחתם דיגיטלית על ידי <strong>${c.contract.signerName ?? c.name}</strong> בתאריך ${fullGreg(new Date(c.contract.signedAt!))} (${hebFull(new Date(c.contract.signedAt!))}) בשעה ${new Date(c.contract.signedAt!).toLocaleTimeString('he-IL')}</div>${c.contract.signature ? `<img src="${c.contract.signature}"/>` : ''}<div>${c.contract.agreedPublish ? 'הלקוחה אישרה פרסום תמונות.' : 'הלקוחה לא אישרה פרסום תמונות.'}</div></div>` : ''}
+      ${signed ? `<div class="sig"><div>נחתם דיגיטלית על ידי <strong>${escHtml(c.contract.signerName ?? c.name)}</strong> בתאריך ${fullGreg(new Date(c.contract.signedAt!))} (${hebFull(new Date(c.contract.signedAt!))}) בשעה ${new Date(c.contract.signedAt!).toLocaleTimeString('he-IL')}</div>${safeSignatureSrc(c.contract.signature) ? `<img src="${safeSignatureSrc(c.contract.signature)}"/>` : ''}<div>${c.contract.agreedPublish ? 'הלקוחה אישרה פרסום תמונות.' : 'הלקוחה לא אישרה פרסום תמונות.'}</div></div>` : ''}
       <script>setTimeout(()=>window.print(),300)<\/script></body></html>`);
     w.document.close();
   };
