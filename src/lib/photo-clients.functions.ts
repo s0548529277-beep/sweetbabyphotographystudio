@@ -207,13 +207,29 @@ const createClientSchema = z.object({
   totalPrice: z.number().nonnegative().max(1000000).optional(),
 });
 
-// A short, memorable temp password padded to satisfy Supabase Auth's
-// password policy (min length + upper/lower/digit) — same ".Sb1" suffix
-// trick admin.clients.tsx already uses for short admin-chosen passwords.
-// Whatever gets told to the client (verbally, WhatsApp, or the email
-// below) must be this exact string, not just "1234" — that alone won't
-// pass Supabase's own validation.
-const TEMP_PASSWORD = "1234.Sb1";
+// Each new photo-client account gets its OWN random temporary password. It used to be one fixed string
+// ("1234.Sb1") in this public repo, so anyone who knew a client's e-mail could open her private photos
+// (Lovable security finding, 2026-12-05). Letters/digits only, no look-alike characters (0/O, 1/l/I), always
+// contains upper + lower + digit so it passes Supabase Auth's password policy. The owner sees it once in the
+// "new account" toast and the client gets it in the welcome e-mail.
+function generateTempPassword(): string {
+  const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+  const lower = "abcdefghijkmnopqrstuvwxyz";
+  const digits = "23456789";
+  const all = upper + lower + digits;
+  const buf = new Uint32Array(12);
+  crypto.getRandomValues(buf);
+  const chars = [upper[buf[0] % upper.length], lower[buf[1] % lower.length], digits[buf[2] % digits.length]];
+  for (let i = 3; i < buf.length; i++) chars.push(all[buf[i] % all.length]);
+  // Fisher-Yates with fresh random bytes so the three guaranteed characters are not always first.
+  const j = new Uint32Array(chars.length);
+  crypto.getRandomValues(j);
+  for (let i = chars.length - 1; i > 0; i--) {
+    const k = j[i] % (i + 1);
+    [chars[i], chars[k]] = [chars[k], chars[i]];
+  }
+  return chars.join("");
+}
 
 /**
  * Creates (or reuses) a photo client's card: looks her up by email first —
@@ -250,10 +266,11 @@ export const createPhotoClient = createServerFn({ method: "POST" })
     }
 
     let isNewAccount = false;
+    const tempPassword = generateTempPassword();
     if (!userId) {
       const { data: createdUser, error } = await supabaseAdmin.auth.admin.createUser({
         email,
-        password: TEMP_PASSWORD,
+        password: tempPassword,
         email_confirm: true,
         // Read by the handle_new_user trigger to prefill profiles.full_name/phone.
         user_metadata: name || phone ? { full_name: name, phone } : undefined,
@@ -273,7 +290,7 @@ export const createPhotoClient = createServerFn({ method: "POST" })
             title: "נפתח לך חשבון",
             innerHtml: `<p>שלום${name ? " " + name : ""},</p>
             <p>פתחנו לך חשבון באתר הסטודיו של מיכל סיבוני, כדי שתוכלי לראות שם את התמונות שלך.</p>
-            <p>אימייל: <b dir="ltr">${email}</b><br/>סיסמה זמנית: <b dir="ltr">${TEMP_PASSWORD}</b></p>
+            <p>אימייל: <b dir="ltr">${email}</b><br/>סיסמה זמנית: <b dir="ltr">${tempPassword}</b></p>
             <p>מומלץ להחליף אותה לאחר הכניסה הראשונה.</p>`,
           }),
         });
@@ -292,7 +309,7 @@ export const createPhotoClient = createServerFn({ method: "POST" })
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
-    if (existingWf) return { workflowId: existingWf.id as string, isNewAccount, tempPassword: isNewAccount ? TEMP_PASSWORD : null };
+    if (existingWf) return { workflowId: existingWf.id as string, isNewAccount, tempPassword: isNewAccount ? tempPassword : null };
 
     const preset = data.packageType ? PHOTO_PACKAGES[data.packageType] : null;
     const hasPackage = data.hasPackage ?? true;
@@ -323,7 +340,7 @@ export const createPhotoClient = createServerFn({ method: "POST" })
       .select("id")
       .single();
     if (wfErr || !created) throw new Error(wfErr?.message ?? "יצירת תהליך עבודה נכשלה");
-    return { workflowId: created.id as string, isNewAccount, tempPassword: isNewAccount ? TEMP_PASSWORD : null };
+    return { workflowId: created.id as string, isNewAccount, tempPassword: isNewAccount ? tempPassword : null };
   });
 
 const updateDetailsSchema = z.object({
