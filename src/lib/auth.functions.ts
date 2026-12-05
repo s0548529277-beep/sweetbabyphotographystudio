@@ -47,7 +47,7 @@ async function anonClient() {
 type AuthSession = { access_token: string; refresh_token: string };
 
 /** Matches a phone number against profiles.phone (supabaseAdmin — bypasses RLS, needed pre-login) and returns the account's real userId+email, or null. Shared by sign-in and the phone-call password reset below. */
-async function findAccountByPhone(phone: string): Promise<{ userId: string; email: string } | null> {
+async function findAccountByPhone(phone: string): Promise<{ userId: string; email: string; phone: string } | null> {
   const digits = lastDigits(phone);
   if (digits.length < 6) return null;
   try {
@@ -57,7 +57,7 @@ async function findAccountByPhone(phone: string): Promise<{ userId: string; emai
     if (!match) return null;
     const { data: authUser } = await supabaseAdmin.auth.admin.getUserById(match.id as string);
     if (!authUser?.user?.email) return null;
-    return { userId: match.id as string, email: authUser.user.email };
+    return { userId: match.id as string, email: authUser.user.email, phone: String(match.phone ?? "") };
   } catch (e) {
     console.error("[SWEETBABY] phone→account resolve failed", e);
     return null;
@@ -220,22 +220,34 @@ export const requestPhoneResetCode = createServerFn({ method: "POST" })
       const account = await findAccountByPhone(data.phone);
       if (!account) return { ok: true }; // no account — silently no-op, see doc comment
 
+      // The call goes ONLY to the number saved on the account, never to the
+      // number typed into the form. The lookup above matches on the last 8
+      // digits, so a different number sharing those digits (e.g. another
+      // mobile prefix) used to receive the code of someone else's account.
+      const savedPhone = account.phone.trim();
+      if (!savedPhone) return { ok: true };
+
       const code = randomResetCode();
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { data: current } = await supabaseAdmin.auth.admin.getUserById(account.userId);
+      // At most one new code per minute: stops endless fresh codes (and calls
+      // to the real owner) being used to brute-force the 4 digits.
+      const lastSentAt = Number((current?.user?.user_metadata as Record<string, unknown> | undefined)?.password_reset_code_sent_at ?? 0);
+      if (lastSentAt && Date.now() - lastSentAt < 60_000) return { ok: true };
       await supabaseAdmin.auth.admin.updateUserById(account.userId, {
         user_metadata: {
           ...(current?.user?.user_metadata ?? {}),
           password_reset_code: code,
           password_reset_code_expires: Date.now() + RESET_CODE_TTL_MINUTES * 60_000,
           password_reset_code_attempts: 0,
+          password_reset_code_sent_at: Date.now(),
         },
       });
 
       const { sendYemotVoiceMessage } = await import("@/integrations/yemot/campaign.server");
       const spoken = code.split("").join("-"); // read digit by digit, not as a four-digit number, for clarity over the phone
       await sendYemotVoiceMessage({
-        phone: data.phone,
+        phone: savedPhone,
         text: `שלום, קוד האיפוס שלך לסטודיו סוויט בייבי הוא: ${spoken}. הקוד בתוקף ל-${RESET_CODE_TTL_MINUTES} דקות.`,
         label: "איפוס סיסמה",
         force: true, // customer asked for the code herself — not an automatic nudge
