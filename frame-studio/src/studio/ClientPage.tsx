@@ -59,7 +59,7 @@ export default function ClientPage() {
             {c.done && <Chip tone="good">הסתיים</Chip>}
             {c.returning && <Chip tone="accent">לקוחה חוזרת</Chip>}
           </div>
-          <p className="mt-1 text-sm text-muted">{SHOOT_TYPES[c.type].label} · חבילה {c.pkg.name} · {c.pkg.photosToSelect} תמונות · {c.pkg.albumPages} עמודים{c.shootDate ? ` · ${niceHebrewDay(c.shootDate)} (${shortGreg(c.shootDate)})` : ''}</p>
+          <p className="mt-1 text-sm text-muted">{SHOOT_TYPES[c.type].label} · חבילה {c.pkg.name} · {c.pkg.photosToSelect} תמונות{c.shootDate ? ` · ${niceHebrewDay(c.shootDate)} (${shortGreg(c.shootDate)})` : ''}</p>
           <p className="mt-0.5 text-xs text-muted" dir="ltr" style={{ textAlign: 'right' }}>{c.phone}{c.email ? ` · ${c.email}` : ''}</p>
         </div>
         <div className="flex flex-wrap gap-2">

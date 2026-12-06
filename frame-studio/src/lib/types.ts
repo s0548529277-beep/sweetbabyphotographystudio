@@ -29,6 +29,10 @@ export const STAGES: { no: StageNo; key: string; label: string; short: string; h
 export interface PackageDef {
   id: string;
   name: string;
+  /** סוגי הצילום שבהם החבילה מוצעת (בלי זה: מוצגת לכל הסוגים). */
+  types?: ShootType[];
+  /** מה כלול בחבילה, שורה לכל פריט, בדיוק כמו במחירון. נכנס לחוזה אוטומטית. */
+  includes?: string[];
   photosToSelect: number;
   albumPages: number;
   price: number;

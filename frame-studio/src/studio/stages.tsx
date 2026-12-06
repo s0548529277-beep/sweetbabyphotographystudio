@@ -60,7 +60,7 @@ export function ContractPanel({ client: c, compose, preview }: PanelProps) {
     await patchClient(c.id, (x) => ({ contract: { ...x.contract, signedAt: Date.now(), signerName: x.name, textSnapshot: text }, activity: log(x, 'החוזה סומן כחתום (על נייר)') }));
     toast('החוזה סומן כחתום');
   }
-  async function updatePkg(k: 'photosToSelect' | 'albumPages' | 'price' | 'deposit', v: number) {
+  async function updatePkg(k: 'photosToSelect' | 'price' | 'deposit', v: number) {
     await patchClient(c.id, (x) => {
       const pkg = { ...x.pkg, [k]: v };
       const payments = x.payments.map((p) => (p.kind === 'deposit' && p.status === 'due' ? { ...p, amount: pkg.deposit } : p.kind === 'balance' && p.status === 'due' ? { ...p, amount: Math.max(0, pkg.price - pkg.deposit) } : p));
@@ -80,8 +80,7 @@ export function ContractPanel({ client: c, compose, preview }: PanelProps) {
           <div className="grid grid-cols-2 gap-2">
             <Field label="מחיר (₪)"><input className="input" type="number" disabled={signed} value={c.pkg.price} onChange={(e) => updatePkg('price', +e.target.value)} /></Field>
             <Field label="מקדמה (₪)"><input className="input" type="number" disabled={signed} value={c.pkg.deposit} onChange={(e) => updatePkg('deposit', +e.target.value)} /></Field>
-            <Field label="תמונות לבחירה"><input className="input" type="number" disabled={signed} value={c.pkg.photosToSelect} onChange={(e) => updatePkg('photosToSelect', +e.target.value)} /></Field>
-            <Field label="עמודים באלבום"><input className="input" type="number" disabled={signed} value={c.pkg.albumPages} onChange={(e) => updatePkg('albumPages', +e.target.value)} /></Field>
+            <Field label="תמונות לבחירה" className="col-span-2"><input className="input" type="number" disabled={signed} value={c.pkg.photosToSelect} onChange={(e) => updatePkg('photosToSelect', +e.target.value)} /></Field>
           </div>
           {tpl?.id === MICHAL_OUTDOOR_CONTRACT_ID && (
             <div className="rounded-2xl border border-line/70 p-3">

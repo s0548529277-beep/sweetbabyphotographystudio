@@ -173,7 +173,7 @@ function PackagesTab() {
         </div>
       ))}
       <div className="flex gap-2">
-        <button className="btn btn-outline" onClick={() => setList((l) => [...l, { ...DEFAULT_PACKAGES[0], id: uid('pk'), name: 'חבילה חדשה' }])}><Plus size={16} /> חבילה חדשה</button>
+        <button className="btn btn-outline" onClick={() => setList((l) => [...l, { ...DEFAULT_PACKAGES[0], id: uid('pk'), name: 'חבילה חדשה', types: undefined, includes: undefined }])}><Plus size={16} /> חבילה חדשה</button>
         <button className="btn btn-primary" onClick={save}><Save size={16} /> שמירה</button>
       </div>
     </div>

@@ -23,7 +23,15 @@ export default function NewClientModal({ open, onClose, preset }: { open: boolea
   useEffect(() => {
     if (open) setF((x) => ({ ...x, name: preset?.name ?? '', phone: preset?.phone ?? '', returning: !!preset?.returning, type: (preset?.type as ShootType) ?? 'newborn', packageId: x.packageId || packages[0]?.id || '' }));
   }, [open, preset, packages.length]);
-  const pkg = packages.find((p) => p.id === f.packageId) ?? packages[0];
+  // רק החבילות של סוג הצילום שנבחר (מהמחירון), מהזולה ליקרה. לסוג בלי חבילות משלו מוצגות כולן.
+  const shown = useMemo(() => {
+    const forType = packages.filter((p) => p.types?.includes(f.type));
+    return (forType.length ? forType : packages).slice().sort((a, b) => a.price - b.price);
+  }, [packages, f.type]);
+  useEffect(() => {
+    if (shown.length && !shown.some((p) => p.id === f.packageId)) setF((x) => ({ ...x, packageId: shown[0].id }));
+  }, [shown, f.packageId]);
+  const pkg = shown.find((p) => p.id === f.packageId) ?? shown[0];
   const chk = useMemo(() => (f.shootDate ? checkDay(f.shootDate, f.shootTime || undefined, brand.lat, brand.lon, brand.tz) : null), [f.shootDate, f.shootTime, brand.lat, brand.lon, brand.tz]);
   const set = (k: string, v: unknown) => setF((x) => ({ ...x, [k]: v }));
 
@@ -74,7 +82,7 @@ export default function NewClientModal({ open, onClose, preset }: { open: boolea
         </Field>
         <Field label="חבילה">
           <select className="input" value={f.packageId} onChange={(e) => set('packageId', e.target.value)}>
-            {packages.map((p) => <option key={p.id} value={p.id}>{p.name} · {p.photosToSelect} תמונות · {p.albumPages} עמודים</option>)}
+            {shown.map((p) => <option key={p.id} value={p.id}>{p.name} · ₪{p.price} · {p.photosToSelect} תמונות</option>)}
           </select>
         </Field>
         <Field label="תאריך הצילום"><input className="input" type="date" value={f.shootDate} onChange={(e) => set('shootDate', e.target.value)} /></Field>

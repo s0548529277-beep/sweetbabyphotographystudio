@@ -191,6 +191,7 @@ export function buildVars(ctx: VarCtx): Record<string, string> {
     שעת_הצילום: c.shootTime ? ` בשעה ${c.shootTime}` : '',
     מיקום_הצילום: c.location?.trim() || 'יתואם',
     משך_משפט: duration ? ` משך הצילום כ־${duration}.` : '',
+    פירוט_חבילה: c.pkg.includes?.length ? c.pkg.includes.map((x) => `• ${x}`).join('\n') : `• תמונות מעובדות: ${c.pkg.photosToSelect}`,
     הערת_מחיר: c.returning ? ` (כולל הנחת לקוחה חוזרת של ${policy.returningDiscountPct}%)` : '',
     שם: first,
     שם_לקוחה: c.name,

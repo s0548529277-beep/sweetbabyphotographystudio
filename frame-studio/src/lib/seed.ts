@@ -43,6 +43,26 @@ export async function seedBase() {
   if ((await db.messages.count()) === 0) await db.messages.bulkPut(DEFAULT_MESSAGES);
   if ((await db.captions.count()) === 0) await db.captions.bulkPut(DEFAULT_CAPTIONS);
   await ensureMichalContract();
+  await ensureMichalPackages();
+}
+
+/**
+ * החבילות של מיכל (שלושת המחירונים) מחליפות את כל החבילות הקודמות, פעם אחת בכל מערכת:
+ * החבילות הישנות (בסיסית / מורחבת / מיני לדוגמה והכפילויות שיובאו) נמחקות, והתשע החדשות נכנסות.
+ * לקוחות קיימות שומרות את המחיר והחבילה שלהן; למי שעוד לא חתמה מתווסף רק פירוט מה כלול בחבילה.
+ */
+export async function ensureMichalPackages() {
+  if (await getKV<boolean>('packagesMichalV1', false)) return;
+  const mine = new Set(DEFAULT_PACKAGES.map((p) => p.id));
+  const stale = (await db.packages.toArray()).filter((p) => !mine.has(p.id)).map((p) => p.id);
+  if (stale.length) await db.packages.bulkDelete(stale);
+  await db.packages.bulkPut(DEFAULT_PACKAGES);
+  for (const c of await db.clients.toArray()) {
+    if (c.contract.signedAt || c.pkg.includes?.length) continue;
+    const m = DEFAULT_PACKAGES.find((p) => p.name === c.pkg.name && p.types?.includes(c.type));
+    if (m) await db.clients.update(c.id, { packageId: m.id, pkg: { ...c.pkg, types: m.types, includes: m.includes } });
+  }
+  await setKV('packagesMichalV1', true);
 }
 
 /**
@@ -65,7 +85,7 @@ export async function ensureMichalContract() {
 
 export async function seedDemo(onStep?: (s: string) => void) {
   await seedBase();
-  const pk = (id: string) => DEFAULT_PACKAGES.find((p) => p.id === id)!;
+  const pk = (id: string) => DEFAULT_PACKAGES.find((p) => p.id === id) ?? DEFAULT_PACKAGES[0];
   const taken: string[] = [];
   const manifest: { A: string[]; B: string[] } = await (await fetch('./demo/manifest.json')).json();
 

@@ -1,9 +1,26 @@
-import type { CaptionItem, ContractTemplate, MessageTemplate, PackageDef } from './types';
+import type { CaptionItem, ContractTemplate, MessageTemplate, PackageDef, ShootType } from './types';
 
+/**
+ * החבילות של מיכל, בדיוק לפי שלושת המחירונים (ניו בורן, חוץ, לייף סטייל). אין כאן שום חבילה אחרת.
+ * מקדמה 300 ₪ כמו בחוזים שלה. מחיר תמונה נוספת: ניו בורן 40, חוץ ולייף סטייל 60 (כמו בחוזה החוץ).
+ * "תמונות לבחירה" = מספר התמונות המעובדות / הגלריה של החבילה. עמודי האלבום הם ערך פנימי בלבד ולא מוצגים.
+ */
+function pk(id: string, name: string, types: ShootType[], price: number, photos: number, includes: string[], extra: number): PackageDef {
+  return { id, name, types, includes, photosToSelect: photos, albumPages: 10, price, deposit: 300, albumApprovalDays: 30, freeAlbumCorrections: 4, extraPhotoPrice: extra };
+}
 export const DEFAULT_PACKAGES: PackageDef[] = [
-  { id: 'pk_basic', name: 'בסיסית', photosToSelect: 40, albumPages: 16, price: 1800, deposit: 400, albumApprovalDays: 30, freeAlbumCorrections: 2, extraPhotoPrice: 40 },
-  { id: 'pk_plus', name: 'מורחבת', photosToSelect: 60, albumPages: 24, price: 2600, deposit: 600, albumApprovalDays: 30, freeAlbumCorrections: 3, extraPhotoPrice: 35 },
-  { id: 'pk_mini', name: 'מיני', photosToSelect: 20, albumPages: 10, price: 950, deposit: 250, albumApprovalDays: 21, freeAlbumCorrections: 1, extraPhotoPrice: 45 },
+  // ניו בורן
+  pk('pk_nb_mini', 'מיני', ['newborn'], 970, 8, ['2 סטים', '8 תמונות מעובדות', "קולאז' מעוצב"], 40),
+  pk('pk_nb_pamper', 'מפנקת', ['newborn'], 1300, 10, ['3 סטים', '10 תמונות מעובדות', 'סט הורים / אחים', "קולאז' מעוצב", 'אלבום'], 40),
+  pk('pk_nb_dream', 'חלומית', ['newborn'], 1650, 15, ['4 סטים', '15 תמונות מעובדות', 'סט הורים', 'סט אחים', "קולאז' מעוצב", 'אלבום'], 40),
+  // צילומי חוץ (וחלאקה)
+  pk('pk_out_magic', 'קסם', ['outdoor', 'halaka'], 1250, 15, ['3 סשנים', '15 תמונות מעובדות בעיבוד אומנותי', 'כל התמונות באיכות', "קולאז' מעוצב"], 60),
+  pk('pk_out_popular', 'פופולארית', ['outdoor', 'halaka'], 1750, 25, ['שיחת סטיילינג', '4 סשנים', 'כל התמונות באיכות', "קולאז' מעוצב", '25 תמונות מעובדות בעיבוד אומנותי', 'אלבום דיגיטלי, כריכת בוק 21/56'], 60),
+  pk('pk_out_dream', 'חלום', ['outdoor', 'halaka'], 2350, 30, ['5 סשנים', 'חוץ + סטודיו', 'כל התמונות באיכות', "קולאז' מעוצב", '30 תמונות מעובדות בעיבוד אומנותי', 'אלבום דיגיטלי, כריכת בוק 21/56'], 60),
+  // לייף סטייל
+  pk('pk_ls_a', "חבילה א'", ['lifestyle'], 1250, 30, ['גלריה של 30 תמונות', '2 לוקים'], 60),
+  pk('pk_ls_b', "חבילה ב'", ['lifestyle'], 1900, 100, ['גלריה של 100 תמונות', '3 לוקים'], 60),
+  pk('pk_ls_c', "חבילה ג'", ['lifestyle'], 2500, 150, ['גלריה של 150 תמונות', '4 לוקים', '2 קולאזים', 'קליפ מהצילומים', 'הדפסה 50×70 ס״מ', 'אלבום עם התמונות'], 60),
 ];
 
 const COMMON_TERMS = `
@@ -52,8 +69,7 @@ const MICHAL_OUTDOOR_BODY = `# חוזה לצילומי חוץ
 **שיתוף פעולה.** שיתוף הפעולה שלכם ההורים חשוב מאוד! להביא ממתקים שהילדים אוהבים ולשים אצלי, ואני מצפרת תוך כדי הצילום.
 
 **פרטי החבילה.** סגרנו על חבילה {{חבילה}} שכוללת:
-• תמונות מעובדות: {{תמונות_לבחירה}}
-• אלבום מעוצב: {{עמודים}} עמודים
+{{פירוט_חבילה}}
 • מחיר החבילה: {{מחיר}} ש״ח{{הערת_מחיר}}
 • תמונה נוספת: עיבוד בתשלום של {{מחיר_תמונה_נוספת}} ש״ח
 
