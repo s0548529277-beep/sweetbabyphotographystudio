@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { AlertTriangle, Check, Copy, Download, Eye, FileSignature, Hourglass, Printer, Search, Send, Upload } from 'lucide-react';
 import { db } from '../lib/db';
+import { MICHAL_OUTDOOR_CONTRACT_ID } from '../lib/content';
 import { useBrand } from '../brand';
 import { Chip, Field, Progress, useToast } from '../components/ui';
 import { buildVars, correctionStats, escHtml, fillVars, miniMarkdown, money, portalUrl, safeSignatureSrc } from '../lib/logic';
@@ -82,6 +83,17 @@ export function ContractPanel({ client: c, compose, preview }: PanelProps) {
             <Field label="תמונות לבחירה"><input className="input" type="number" disabled={signed} value={c.pkg.photosToSelect} onChange={(e) => updatePkg('photosToSelect', +e.target.value)} /></Field>
             <Field label="עמודים באלבום"><input className="input" type="number" disabled={signed} value={c.pkg.albumPages} onChange={(e) => updatePkg('albumPages', +e.target.value)} /></Field>
           </div>
+          {tpl?.id === MICHAL_OUTDOOR_CONTRACT_ID && (
+            <div className="rounded-2xl border border-line/70 p-3">
+              <div className="mb-2 text-xs text-muted">פרטי המועד נכנסים לחוזה לבד. אפשר לתקן כאן:</div>
+              <div className="grid grid-cols-2 gap-2">
+                <Field label="תאריך"><input className="input" type="date" disabled={signed} value={c.shootDate ?? ''} onChange={(e) => patchClient(c.id, { shootDate: e.target.value || undefined })} /></Field>
+                <Field label="שעה"><input className="input" type="time" disabled={signed} value={c.shootTime ?? ''} onChange={(e) => patchClient(c.id, { shootTime: e.target.value || undefined })} /></Field>
+                <Field label="מקום"><input className="input" disabled={signed} value={c.location ?? ''} onChange={(e) => patchClient(c.id, { location: e.target.value || undefined })} placeholder="למשל: חוף פלמחים" /></Field>
+                <Field label="משך הצילום"><input className="input" disabled={signed} value={c.duration ?? ''} onChange={(e) => patchClient(c.id, { duration: e.target.value || undefined })} placeholder="למשל: שעה וחצי" /></Field>
+              </div>
+            </div>
+          )}
           {signed ? (
             <div className="rounded-2xl bg-good/10 p-4 text-sm">
               <div className="flex items-center gap-2 font-semibold text-good"><Check size={16} /> החוזה נחתם</div>
@@ -101,7 +113,7 @@ export function ContractPanel({ client: c, compose, preview }: PanelProps) {
         </div>
         <div className="lg:col-span-3">
           <div className="scroll-thin max-h-[420px] overflow-y-auto rounded-2xl border border-line/70 bg-bg/50 p-5 text-sm leading-relaxed [&_h1]:mb-3 [&_h1]:text-lg [&_h1]:font-semibold [&_p]:mb-3" dangerouslySetInnerHTML={{ __html: miniMarkdown(text) }} />
-          <p className="mt-2 text-xs text-muted">זו תבנית לדוגמה. כדאי שעורך דין יעבור עליה לפני שימוש אמיתי, והיא נשמרת כצילום מצב ברגע החתימה.</p>
+          <p className="mt-2 text-xs text-muted">{tpl?.id === MICHAL_OUTDOOR_CONTRACT_ID ? 'זה החוזה שלך לצילומי חוץ, והוא מתמלא אוטומטית מפרטי הלקוחה. הוא נשמר כצילום מצב ברגע החתימה. את הנוסח אפשר לערוך בהגדרות.' : 'זו תבנית לדוגמה. כדאי שעורך דין יעבור עליה לפני שימוש אמיתי, והיא נשמרת כצילום מצב ברגע החתימה.'}</p>
         </div>
       </div>
       <Next onClick={() => goStage(c.id, 2, 'עברנו לתכנון הצילום')} disabled={!signed} hint={signed ? undefined : 'אפשר להמשיך אחרי שהחוזה נחתם'}>לשלב הבא: תכנון צילום ←</Next>

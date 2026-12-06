@@ -6,7 +6,7 @@ import { Field, Modal, useToast } from '../components/ui';
 import { db } from '../lib/db';
 import { uid } from '../lib/images';
 import { checkDay, niceHebrewDay } from '../lib/hebrew';
-import { makeCode, money } from '../lib/logic';
+import { makeCode, money, pickContract } from '../lib/logic';
 import { SHOOT_TYPES, type Client, type ShootType } from '../lib/types';
 import { useBrand } from '../brand';
 
@@ -38,7 +38,7 @@ export default function NewClientModal({ open, onClose, preset }: { open: boolea
   async function save() {
     if (!f.name.trim() || !pkg) { toast('צריך לפחות שם ומסלול חבילה', 'bad'); return; }
     const taken = (await db.clients.toArray()).map((c) => c.code);
-    const tpl = contracts.find((c) => c.types.includes(f.type)) ?? contracts[0];
+    const tpl = pickContract(contracts, f.type);
     const eff = { ...pkg, price };
     const c: Client = {
       id: uid('cl'), name: f.name.trim(), phone: f.phone.trim(), email: f.email.trim() || undefined, email2: f.email2.trim() || undefined,

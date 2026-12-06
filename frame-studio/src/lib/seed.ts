@@ -1,5 +1,5 @@
 import { db, getKV, setKV } from './db';
-import { DEFAULT_CAPTIONS, DEFAULT_CONTRACTS, DEFAULT_MESSAGES, DEFAULT_PACKAGES } from './content';
+import { DEFAULT_CAPTIONS, DEFAULT_CONTRACTS, DEFAULT_MESSAGES, DEFAULT_PACKAGES, MICHAL_OUTDOOR_CONTRACT_ID } from './content';
 import { addDaysISO, todayISO } from './hebrew';
 import { fetchBlob, uid } from './images';
 import { ingestFiles } from './ingest';
@@ -42,6 +42,25 @@ export async function seedBase() {
   if ((await db.contracts.count()) === 0) await db.contracts.bulkPut(DEFAULT_CONTRACTS);
   if ((await db.messages.count()) === 0) await db.messages.bulkPut(DEFAULT_MESSAGES);
   if ((await db.captions.count()) === 0) await db.captions.bulkPut(DEFAULT_CAPTIONS);
+  await ensureMichalContract();
+}
+
+/**
+ * החוזה של מיכל לצילומי חוץ: מתווסף לכל מערכת קיימת (פעם אחת), ולקוחות חוץ / חלאקה / לייף סטייל
+ * שהחוזה שלהם עוד לא נשלח עוברים אליו אוטומטית. חוזה שנשלח או נחתם לא נוגעים בו.
+ */
+export async function ensureMichalContract() {
+  const tpl = DEFAULT_CONTRACTS.find((c) => c.id === MICHAL_OUTDOOR_CONTRACT_ID);
+  if (tpl && !(await db.contracts.get(MICHAL_OUTDOOR_CONTRACT_ID))) await db.contracts.put(tpl);
+  if (await getKV<boolean>('contractMichalV1', false)) return;
+  const outdoorLike = new Set(['outdoor', 'halaka', 'lifestyle']);
+  for (const c of await db.clients.toArray()) {
+    if (c.lead || !outdoorLike.has(c.type)) continue;
+    if (c.contract.sentAt || c.contract.signedAt || c.contract.textSnapshot) continue;
+    if (c.contract.templateId === MICHAL_OUTDOOR_CONTRACT_ID) continue;
+    await db.clients.update(c.id, { contract: { ...c.contract, templateId: MICHAL_OUTDOOR_CONTRACT_ID } });
+  }
+  await setKV('contractMichalV1', true);
 }
 
 export async function seedDemo(onStep?: (s: string) => void) {

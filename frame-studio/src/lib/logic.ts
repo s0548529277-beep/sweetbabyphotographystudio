@@ -1,6 +1,8 @@
 import type { Brand, Client, Photo, Policy, StageNo } from './types';
 import { SHOOT_TYPES, STAGES } from './types';
-import { addDaysISO, ageMonths, diffDays, hebDay, niceHebrewDay, parseISO, shortGreg, todayISO, checkDay } from './hebrew';
+import { addDaysISO, ageMonths, diffDays, hebDay, hebFull, niceHebrewDay, parseISO, shortGreg, todayISO, checkDay, weekdayHe } from './hebrew';
+import { MICHAL_OUTDOOR_CONTRACT_ID } from './content';
+import type { ShootType } from './types';
 
 // ---------- קישורים וקודים ----------
 const HE2LAT: Record<string, string> = {
@@ -175,7 +177,21 @@ export function buildVars(ctx: VarCtx): Record<string, string> {
   const link = ctx.link ?? portalUrl(c.code);
   const dl = c.stage <= 5 ? c.selectionDeadline : c.stage >= 8 ? (c.albumSentAt ? addDaysISO(new Date(c.albumSentAt).toISOString().slice(0, 10), c.pkg.albumApprovalDays) : c.albumDueDate) : c.selectionDeadline;
   const first = c.name.replace(/^משפחת\s+/, 'משפחת ');
+  // פרטי המועד לחוזה: מילוי אוטומטי מכרטיס הלקוחה (תאריך לועזי ועברי באותיות, יום, שעה, מקום, משך)
+  const sd = c.shootDate ? parseISO(c.shootDate) : null;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const gregDMY = sd ? `${pad(sd.getDate())}.${pad(sd.getMonth() + 1)}.${sd.getFullYear()}` : '';
+  const weekday = sd ? weekdayHe(sd).replace(/^יום /, '') : '';
+  const duration = (c.duration ?? '').trim();
   return {
+    יום_בשבוע: weekday,
+    תאריך_לועזי: gregDMY,
+    תאריך_עברי_מלא: c.shootDate ? hebFull(c.shootDate) : '',
+    מועד_הצילום: sd ? `ביום ${weekday} בתאריך ${gregDMY} (${hebFull(c.shootDate!)})` : 'במועד שיתואם בינינו',
+    שעת_הצילום: c.shootTime ? ` בשעה ${c.shootTime}` : '',
+    מיקום_הצילום: c.location?.trim() || 'יתואם',
+    משך_משפט: duration ? ` משך הצילום כ־${duration}.` : '',
+    הערת_מחיר: c.returning ? ` (כולל הנחת לקוחה חוזרת של ${policy.returningDiscountPct}%)` : '',
     שם: first,
     שם_לקוחה: c.name,
     קישור: link,
@@ -246,3 +262,10 @@ export function activity(c: Client, text: string, who: 'studio' | 'client' | 'sy
 }
 
 export { parseISO };
+
+/** בחירת תבנית החוזה לפי סוג הצילום. לצילומי חוץ, חלאקה ולייף סטייל נבחר אוטומטית החוזה של מיכל. */
+export function pickContract<T extends { id: string; types: ShootType[] }>(contracts: T[], type: ShootType): T | undefined {
+  return contracts.find((x) => x.id === MICHAL_OUTDOOR_CONTRACT_ID && x.types.includes(type))
+    ?? contracts.find((x) => x.types.includes(type))
+    ?? contracts[0];
+}

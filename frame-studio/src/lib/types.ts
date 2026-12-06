@@ -106,6 +106,7 @@ export interface Client {
   shootDate?: string; // YYYY-MM-DD
   shootTime?: string;
   location?: string;
+  duration?: string; // משך הצילום כפי שמופיע בחוזה, למשל: שעה וחצי
   packageId: string;
   pkg: PackageDef; // צילום-מצב של החבילה בזמן החתימה
   stage: StageNo;
