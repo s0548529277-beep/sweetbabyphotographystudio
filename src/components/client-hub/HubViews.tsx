@@ -452,6 +452,21 @@ export function OutdoorHubCard({
           )}
           {o.contract_sent_at ? "שליחת חוזה שוב" : "שליחת חוזה"}
         </button>
+        {/* Michal's PDF contract (same document as on michalsiboni.co.il), opened with her details filled in. */}
+        <Link
+          to="/admin/outdoor-contract-text"
+          search={{
+            name: row.name || undefined,
+            date: row.date || undefined,
+            time: row.time || undefined,
+            pkg: row.packageName || undefined,
+            price: row.total ? String(row.total) : undefined,
+          }}
+          className="flex h-9 items-center gap-1.5 rounded-xl border border-primary/15 px-3 text-sm text-primary transition-colors hover:bg-primary/5"
+        >
+          <FileSignature className="h-3.5 w-3.5" />
+          חוזה PDF
+        </Link>
       </div>
 
       {/* The outdoor gallery (photo upload, client selection, steps) lives on its own page. */}

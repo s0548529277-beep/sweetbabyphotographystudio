@@ -39,6 +39,13 @@ export function hebrewDate(input?: string | Date | null): string {
   }
 }
 
+/** Same as `hebrewDate` for a plain "yyyy-mm-dd" string (noon, so the day never shifts); "" when it is not a date. */
+export function hebrewDateInLetters(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso ?? "").trim());
+  if (!m) return "";
+  return hebrewDate(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12));
+}
+
 /** "יום שלישי, 12.8.2026 · כ״ח באב תשפ״ו" */
 export function fullHebrewDate(input?: string | Date | null): string {
   const d = input ? new Date(input) : new Date();
