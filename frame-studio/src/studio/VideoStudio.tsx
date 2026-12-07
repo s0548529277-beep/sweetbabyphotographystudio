@@ -9,6 +9,7 @@ import { DEFAULT_VIDEO_OPTS, VIDEO_FORMATS, VIDEO_QUALITY, buildTimeline, pickRe
 import { download, thumbUrl, uid, useBlobUrl } from '../lib/images';
 import type { Photo } from '../lib/types';
 import { Chip, Empty, Progress, useToast } from '../components/ui';
+import VideoTemplates from './VideoTemplates';
 
 interface Item { id: string; name: string; photo?: Photo; blob?: Blob }
 const LONG = 1600;
@@ -70,6 +71,7 @@ export default function VideoStudio() {
   const musicRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const touched = useRef({ title: false, endTitle: false });
+  const [mode, setMode] = useState<'tpl' | 'free'>('tpl');
 
   // ברירות מחדל לכותרת ולכרטיס הסיום
   useEffect(() => {
@@ -171,6 +173,21 @@ export default function VideoStudio() {
 
   const secs = Math.round(tl.total);
   const fonts = BUILTIN_FONTS;
+  const orderCard = (
+            <div className="card p-3">
+              <div className="mb-2 flex items-center gap-2 text-xs text-muted">סדר התמונות <Chip tone="muted">{items.length} בסרטון</Chip></div>
+              <div className="scroll-thin flex gap-2 overflow-x-auto pb-2">
+                {items.map((it, i) => <Thumb key={it.id} item={it} onLeft={() => move(i, 1)} onRight={() => move(i, -1)} onRemove={() => remove(it.id)} />)}
+              </div>
+              {tray.length > 0 && (
+                <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
+                  <span>לא בסרטון:</span>
+                  {tray.slice(0, 12).map((p) => <button key={p.id} onClick={() => add(p.id)} className="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 hover:bg-ink/5"><Plus size={10} />{p.name.slice(0, 14)}</button>)}
+                  {tray.length > 12 && <span>ועוד {tray.length - 12}</span>}
+                </div>
+              )}
+            </div>
+  );
 
   return (
     <div>
@@ -192,24 +209,25 @@ export default function VideoStudio() {
 
       {!recorder && <div className="mb-4 rounded-xl bg-warn/10 p-3 text-sm text-warn">הדפדפן הזה לא יודע להקליט וידאו. כדי ליצור סרטון, פתחי את פריים ב-Chrome או ב-Edge.</div>}
 
-      {!pool.length ? (
+      <div className="mb-4 flex gap-1.5 rounded-full bg-ink/5 p-1 sm:w-fit">
+        {([['tpl', 'תבניות מוכנות (30 שניות)'], ['free', 'חופשי']] as const).map(([k, l]) => (
+          <button key={k} onClick={() => setMode(k)} className={`flex-1 rounded-full px-4 py-1.5 text-sm font-medium sm:flex-none ${mode === k ? 'bg-surface text-brand shadow-soft' : 'text-muted'}`}>{l}</button>
+        ))}
+      </div>
+
+      {mode === 'tpl' && (
+        <div className="space-y-4">
+          {pool.length > 0 && orderCard}
+          <VideoTemplates client={client} brand={brand} imgs={imgs} logo={opts.logo ?? null} photoCount={items.length} />
+        </div>
+      )}
+
+      {mode === 'free' && (!pool.length ? (
         <Empty icon="🎬" title="בחרי לקוחה או העלי תמונות" sub="הסרטון נבנה מהתמונות הנבחרות של לקוחה, או מתמונות שתעלי מהמחשב." />
       ) : (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_330px]">
           <div className="min-w-0 space-y-4">
-            <div className="card p-3">
-              <div className="mb-2 flex items-center gap-2 text-xs text-muted">סדר התמונות <Chip tone="muted">{items.length} בסרטון</Chip></div>
-              <div className="scroll-thin flex gap-2 overflow-x-auto pb-2">
-                {items.map((it, i) => <Thumb key={it.id} item={it} onLeft={() => move(i, 1)} onRight={() => move(i, -1)} onRemove={() => remove(it.id)} />)}
-              </div>
-              {tray.length > 0 && (
-                <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
-                  <span>לא בסרטון:</span>
-                  {tray.slice(0, 12).map((p) => <button key={p.id} onClick={() => add(p.id)} className="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 hover:bg-ink/5"><Plus size={10} />{p.name.slice(0, 14)}</button>)}
-                  {tray.length > 12 && <span>ועוד {tray.length - 12}</span>}
-                </div>
-              )}
-            </div>
+            {orderCard}
 
             <div className="card flex flex-col items-center gap-3 bg-ink/5 p-4 sm:flex-row sm:items-start sm:justify-center">
               <canvas ref={canvasRef} className="rounded-md shadow-soft" style={{ width: pw, height: ph }} />
@@ -304,7 +322,7 @@ export default function VideoStudio() {
             </div>
           </div>
         </div>
-      )}
+      ))}
     </div>
   );
 }

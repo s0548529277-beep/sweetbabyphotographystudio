@@ -220,3 +220,62 @@ export async function renderVideo(a: RenderArgs): Promise<{ blob: Blob; ext: 'mp
   if (aborted) throw new Error('הוקלט וביטלת');
   return { blob: new Blob(chunks, { type: type.mime.split(';')[0] }), ext: type.ext };
 }
+
+
+export interface RecordArgs {
+  W: number; H: number; total: number; bps: number;
+  draw: (ctx: CanvasRenderingContext2D, t: number) => void;
+  audio?: AudioBuffer | null; music?: File | null; musicVol?: number;
+  onProgress?: (p: number) => void; signal?: AbortSignal;
+}
+
+/** מקליט קנבס שמצויר לפי זמן (ועוד פס קול מוכן, או קובץ שמע), בזמן אמת */
+export async function recordCanvas(a: RecordArgs): Promise<{ blob: Blob; ext: 'mp4' | 'webm' }> {
+  const type = pickRecorderType();
+  if (!type) throw new Error('הדפדפן הזה לא יודע להקליט וידאו. מומלץ Chrome או Edge.');
+  const canvas = document.createElement('canvas');
+  canvas.width = a.W; canvas.height = a.H;
+  const ctx = canvas.getContext('2d', { alpha: false })!;
+  a.draw(ctx, 0);
+  const stream = canvas.captureStream(30);
+  let ac: AudioContext | null = null;
+  let src: AudioBufferSourceNode | null = null;
+  const vol = Math.min(1, Math.max(0, a.musicVol ?? 0.8));
+  if (a.audio || a.music) {
+    ac = new AudioContext();
+    const buf = a.audio ?? await ac.decodeAudioData(await a.music!.arrayBuffer());
+    const gain = ac.createGain(); gain.gain.value = vol;
+    src = ac.createBufferSource(); src.buffer = buf; src.loop = !a.audio;
+    const dest = ac.createMediaStreamDestination();
+    src.connect(gain).connect(dest);
+    stream.addTrack(dest.stream.getAudioTracks()[0]);
+    await ac.resume();
+    if (!a.audio) { gain.gain.setValueAtTime(vol, ac.currentTime + Math.max(0, a.total - 1.6)); gain.gain.linearRampToValueAtTime(0, ac.currentTime + a.total); }
+  }
+  const rec = new MediaRecorder(stream, { mimeType: type.mime, videoBitsPerSecond: a.bps });
+  const chunks: Blob[] = [];
+  rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+  const done = new Promise<void>((res) => { rec.onstop = () => res(); });
+  rec.start(500);
+  src?.start();
+  const t0 = performance.now();
+  let aborted = false;
+  await new Promise<void>((resolve) => {
+    const tick = () => {
+      if (a.signal?.aborted) { aborted = true; resolve(); return; }
+      const t = (performance.now() - t0) / 1000;
+      a.draw(ctx, Math.min(t, a.total));
+      a.onProgress?.(Math.min(1, t / a.total));
+      if (t >= a.total) { resolve(); return; }
+      requestAnimationFrame(tick);
+    };
+    tick();
+  });
+  await new Promise((r) => setTimeout(r, 250));
+  rec.stop();
+  await done;
+  try { src?.stop(); await ac?.close(); } catch { /* כבר נעצר */ }
+  stream.getTracks().forEach((tr) => tr.stop());
+  if (aborted) throw new Error('הוקלט וביטלת');
+  return { blob: new Blob(chunks, { type: type.mime.split(';')[0] }), ext: type.ext };
+}
