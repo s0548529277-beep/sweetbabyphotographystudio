@@ -32,6 +32,31 @@ export async function notifyWhatsAppSendFailed(opts: {
   }
 }
 
+/**
+ * An INCOMING message of Meta's "unsupported" type (error 131051): the customer sent something whose content WhatsApp
+ * never passes to the site (a poll, a view-once message, a new message type). The bot sends no reply to it, so the mail
+ * says so and tells the owner to answer herself. Mailed once — the caller only calls this for a newly stored message.
+ */
+export async function notifyWhatsAppUnsupportedIncoming(opts: {
+  phone: string;
+  contactName: string | null;
+  info: { rawType: string; code: number | string | null; details: string | null };
+}): Promise<void> {
+  try {
+    const { sendGmail } = await import("@/integrations/google/gmail.server");
+    const who = opts.contactName ? `${opts.contactName} (${opts.phone})` : opts.phone;
+    const meta = [opts.info.code ? `קוד ${opts.info.code}` : null, opts.info.details].filter(Boolean).join(" — ");
+    const html =
+      `<p>לקוחה ${esc(who)} שלחה בוואטסאפ <strong>הודעה שוואטסאפ לא מעבירה לאתר</strong>, ולכן אי אפשר לראות מה נשלח.</p>` +
+      `<p>זה יכול להיות סקר, הודעה לצפייה חד-פעמית או סוג הודעה חדש. התוכן קיים רק בטלפון של הלקוחה.</p>` +
+      `<p>הבוט לא ענה לה על זה. כדאי לכתוב לה מ-/admin/whatsapp ולבקש שתשלח שוב כטקסט, כתמונה או כהקלטה.</p>` +
+      (meta ? `<p style="color:#888;font-size:12px">מה Meta דיווחה: ${esc(meta)}</p>` : "");
+    await sendGmail({ to: STUDIO_EMAIL, subject: `💬 הודעה שלא ניתן להציג בוואטסאפ — ${opts.contactName || opts.phone}`, html });
+  } catch (e) {
+    console.error("[SWEETBABY] whatsapp unsupported alert mail failed", e);
+  }
+}
+
 /** An INCOMING message the bot cannot answer (voice note, photo, sticker, location…). Mailed once — the caller only calls this for a newly stored message. */
 export async function notifyWhatsAppNonTextIncoming(opts: {
   phone: string;

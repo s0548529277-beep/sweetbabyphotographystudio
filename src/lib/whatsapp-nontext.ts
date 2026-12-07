@@ -18,9 +18,12 @@ export type NonTextPlan =
   | { kind: "ai"; text: string }
   | { kind: "fixed"; reply: string; historyNote: string };
 
-/** Types the owner should still be mailed about (the bot cannot open the content itself). */
+/**
+ * Types the owner should still be mailed about (the bot cannot open the content itself).
+ * "unsupported" has its own, differently worded mail (the bot sends no reply to it): see whatsapp-unsupported.ts.
+ */
 export function shouldAlertOwner(type: string): boolean {
-  return type !== "reaction" && type !== "sticker" && type !== "text";
+  return type !== "reaction" && type !== "sticker" && type !== "text" && type !== "unsupported";
 }
 
 const VIRTUAL = "אני העוזרת הווירטואלית של הסטודיו";

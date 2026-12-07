@@ -9,6 +9,7 @@ import {
 } from "@/lib/whatsapp.server";
 import { runWhatsAppBotReply, runWhatsAppNonTextReply } from "@/lib/whatsapp-bot.server";
 import { shouldAlertOwner } from "@/lib/whatsapp-nontext";
+import { planUnsupported, type UnsupportedInfo, type UnsupportedSource } from "@/lib/whatsapp-unsupported";
 
 // Receives every WhatsApp webhook delivery the Lovable connector gateway
 // forwards for the connected number (selected under Connectors → WhatsApp →
@@ -21,7 +22,7 @@ import { shouldAlertOwner } from "@/lib/whatsapp-nontext";
 // X-Lovable-Delivery reuses its row. Pending rows from earlier failures are
 // retried here too, so recovery rides on ordinary webhook traffic.
 
-type IncomingMessage = {
+type IncomingMessage = UnsupportedSource & {
   from: string;
   id: string;
   type: string;
@@ -103,6 +104,8 @@ async function handleIncomingMessage(
   let failure: string | null = null;
   // The caption of a photo / video / file only — never a location / contact text or the failure note below.
   let caption: string | null = null;
+  // Set only for Meta's "unsupported" type (see whatsapp-unsupported.ts).
+  let unsupportedInfo: UnsupportedInfo | null = null;
   const keep = async (id: string, filename: string | null = null) => {
     const r = await storeIncomingMedia(supabaseAdmin, id, filename);
     media = r.media;
@@ -140,6 +143,13 @@ async function handleIncomingMessage(
       .join("\n");
   } else if (msg.type === "reaction" && msg.reaction) {
     body = `תגובה: ${msg.reaction.emoji ?? "👍"}`;
+  } else if (msg.type === "unsupported") {
+    // Meta passes no content for these (error 131051). An album marker is dropped (its photos arrive as separate image
+    // messages); anything else gets a clear note in the thread and its own owner alert below.
+    const plan = planUnsupported(msg);
+    if (plan.kind === "album") return;
+    body = plan.body;
+    unsupportedInfo = plan.info;
   } else {
     // Unknown type — still logged so nothing silently vanishes.
     body = `[הודעה מסוג ${msg.type} — עדיין לא נתמך בתצוגה]`;
@@ -174,7 +184,11 @@ async function handleIncomingMessage(
   // is mailed once per NEW message, because the bot cannot open the content
   // itself. Reactions and stickers are only acknowledgements and stay silent.
   // A duplicate delivery (insert hit the unique key) is never mailed twice.
-  if (msg.type !== "text" && !error && shouldAlertOwner(msg.type)) {
+  if (unsupportedInfo && !error) {
+    // The customer sent something the site can never see: a mail that says so honestly (the bot sends no reply to it).
+    const { notifyWhatsAppUnsupportedIncoming } = await import("@/lib/whatsapp-alerts.server");
+    await notifyWhatsAppUnsupportedIncoming({ phone: msg.from, contactName, info: unsupportedInfo });
+  } else if (msg.type !== "text" && !error && shouldAlertOwner(msg.type)) {
     const { notifyWhatsAppNonTextIncoming } = await import("@/lib/whatsapp-alerts.server");
     await notifyWhatsAppNonTextIncoming({
       phone: msg.from,

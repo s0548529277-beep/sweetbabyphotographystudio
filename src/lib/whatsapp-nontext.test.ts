@@ -55,4 +55,8 @@ describe("shouldAlertOwner", () => {
     expect(shouldAlertOwner("sticker")).toBe(false);
     expect(shouldAlertOwner("text")).toBe(false);
   });
+
+  test("Meta's \"unsupported\" has its own mail, not the generic non-text one", () => {
+    expect(shouldAlertOwner("unsupported")).toBe(false);
+  });
 });
