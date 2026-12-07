@@ -5,7 +5,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import {
   Send,
-  Image as ImageIcon,
+  Paperclip,
+  Sticker,
   Loader2,
   MessageSquare,
   MessageSquarePlus,
@@ -13,11 +14,11 @@ import {
   Check,
   AlertCircle,
   UserRound,
-  Smile,
   ArrowRight,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadMediaToStorage } from "@/lib/whatsapp-upload";
+import { EmojiPicker } from "@/components/EmojiPicker";
 import {
   getWhatsAppConfigStatus,
   listWhatsAppConversations,
@@ -142,6 +143,8 @@ function WhatsAppAdmin() {
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [dragOver, setDragOver] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   // "New conversation" via an approved template — the only legal way to
@@ -208,28 +211,47 @@ function WhatsAppAdmin() {
 
   const stickerInputRef = useRef<HTMLInputElement>(null);
 
-  const sendMedia = async (file: File, asSticker = false) => {
-    if (!activePhone) return;
+  /** Sends one or more files in order; the text in the box becomes the caption of the first file that can carry one. */
+  const sendFiles = async (files: File[], asSticker = false) => {
+    if (!activePhone || !files.length) return;
     setSending(true);
+    let captionUsed = false;
     try {
-      const { url, type } = await uploadMediaToStorage(file, asSticker);
-      await doSendMedia({
-        data: {
-          phone: activePhone,
-          mediaUrl: url,
-          mediaType: type,
-          caption: draft.trim() || undefined,
-        },
-      });
-      if (type !== "audio" && type !== "sticker") setDraft("");
+      for (let i = 0; i < files.length; i++) {
+        if (files.length > 1) toast.message(`שולחת קובץ ${i + 1} מתוך ${files.length}…`);
+        const { url, type, filename, mime } = await uploadMediaToStorage(files[i], asSticker);
+        const canCaption = type === "image" || type === "video" || type === "document";
+        const caption = !captionUsed && canCaption ? draft.trim() || undefined : undefined;
+        await doSendMedia({
+          data: { phone: activePhone, mediaUrl: url, mediaType: type, caption, filename, mimeType: mime },
+        });
+        if (caption) captionUsed = true;
+      }
+      if (captionUsed) setDraft("");
       refreshAfterSend();
     } catch (e: any) {
       toast.error(e?.message ?? "שליחת הקובץ נכשלה");
+      refreshAfterSend();
     } finally {
       setSending(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
       if (stickerInputRef.current) stickerInputRef.current.value = "";
     }
+  };
+
+  const insertEmoji = (emoji: string) => {
+    const el = inputRef.current;
+    const start = el?.selectionStart ?? draft.length;
+    const end = el?.selectionEnd ?? start;
+    setDraft(draft.slice(0, start) + emoji + draft.slice(end));
+    const pos = start + emoji.length;
+    requestAnimationFrame(() => {
+      try {
+        inputRef.current?.setSelectionRange(pos, pos);
+      } catch {
+        // the field may not be focusable — the emoji is already in the text
+      }
+    });
   };
 
   // ---- Clarity helpers -------------------------------------------------
@@ -466,7 +488,30 @@ function WhatsAppAdmin() {
           )}
         </div>
 
-        <div className={`min-h-0 flex-col ${showThread ? "flex" : "hidden md:flex"}`}>
+        <div
+          className={`min-h-0 flex-col relative ${showThread ? "flex" : "hidden md:flex"}`}
+          onDragOver={(e) => {
+            if (activePhone && !windowClosed && e.dataTransfer.types.includes("Files")) {
+              e.preventDefault();
+              setDragOver(true);
+            }
+          }}
+          onDragLeave={() => setDragOver(false)}
+          onDrop={(e) => {
+            setDragOver(false);
+            if (!activePhone || windowClosed) return;
+            const files = Array.from(e.dataTransfer.files ?? []);
+            if (files.length) {
+              e.preventDefault();
+              sendFiles(files);
+            }
+          }}
+        >
+          {dragOver && (
+            <div className="absolute inset-0 z-20 bg-primary/10 border-2 border-dashed border-primary/40 flex items-center justify-center text-primary font-medium pointer-events-none">
+              שחררי כאן לשליחת הקובץ
+            </div>
+          )}
           {activePhone ? (
             <>
               <div className="p-3 md:p-4 border-b border-primary/5 font-medium flex items-center gap-2 shrink-0">
@@ -600,11 +645,11 @@ function WhatsAppAdmin() {
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept="image/*,video/*,audio/*,application/pdf"
+                  multiple
                   className="hidden"
                   onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) sendMedia(file);
+                    const files = Array.from(e.target.files ?? []);
+                    if (files.length) sendFiles(files);
                   }}
                 />
                 <input
@@ -614,7 +659,7 @@ function WhatsAppAdmin() {
                   className="hidden"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
-                    if (file) sendMedia(file, true);
+                    if (file) sendFiles([file], true);
                   }}
                 />
                 <button
@@ -622,10 +667,10 @@ function WhatsAppAdmin() {
                   onClick={() => fileInputRef.current?.click()}
                   disabled={sending || windowClosed}
                   className="h-11 w-11 md:h-10 md:w-10 rounded-full hover:bg-cream/60 flex items-center justify-center text-muted-foreground disabled:opacity-50 shrink-0"
-                  title="שליחת תמונה, סרטון, הקלטה או PDF"
-                  aria-label="שליחת תמונה, סרטון, הקלטה או PDF"
+                  title="שליחת קובץ — תמונה, סרטון, הקלטה, Word, Excel, PDF ועוד"
+                  aria-label="שליחת קובץ"
                 >
-                  <ImageIcon className="h-5 w-5" />
+                  <Paperclip className="h-5 w-5" />
                 </button>
                 <button
                   type="button"
@@ -635,15 +680,24 @@ function WhatsAppAdmin() {
                   title="שליחת מדבקה (קובץ webp)"
                   aria-label="שליחת מדבקה"
                 >
-                  <Smile className="h-5 w-5" />
+                  <Sticker className="h-5 w-5" />
                 </button>
+                <EmojiPicker onPick={insertEmoji} disabled={windowClosed} />
                 <input
+                  ref={inputRef}
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey) {
                       e.preventDefault();
                       sendText();
+                    }
+                  }}
+                  onPaste={(e) => {
+                    const files = Array.from(e.clipboardData?.files ?? []);
+                    if (files.length && !windowClosed) {
+                      e.preventDefault();
+                      sendFiles(files);
                     }
                   }}
                   placeholder={windowClosed ? "אי אפשר לכתוב חופשי — שלחי תבנית" : "הקלידי הודעה…"}

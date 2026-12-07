@@ -163,6 +163,9 @@ export const sendWhatsAppMediaAdmin = createServerFn({ method: "POST" })
         mediaUrl: z.string().url(),
         mediaType: z.enum(["image", "video", "document", "audio", "sticker"]),
         caption: z.string().optional(),
+        /** Original file name (shown to the customer for a document and kept in the conversation). */
+        filename: z.string().max(200).optional(),
+        mimeType: z.string().max(120).optional(),
       })
       .parse(d),
   )
@@ -173,6 +176,7 @@ export const sendWhatsAppMediaAdmin = createServerFn({ method: "POST" })
       data.mediaType as WhatsAppMediaType,
       data.mediaUrl,
       data.caption,
+      data.filename,
     );
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.from("whatsapp_messages").insert({
@@ -183,6 +187,8 @@ export const sendWhatsAppMediaAdmin = createServerFn({ method: "POST" })
       media_url: data.mediaUrl,
       // The table only allows image/video/document/audio — a sticker is stored (and shown) as an image.
       media_type: data.mediaType === "sticker" ? "image" : data.mediaType,
+      media_filename: data.filename ?? null,
+      media_mime: data.mimeType ?? null,
       status: "sent",
       business_phone: DEFAULT_BUSINESS_PHONE,
     });

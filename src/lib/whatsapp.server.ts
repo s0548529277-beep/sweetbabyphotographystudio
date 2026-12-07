@@ -101,14 +101,15 @@ export async function sendWhatsAppMedia(
   type: WhatsAppMediaType,
   link: string,
   caption?: string,
+  filename?: string,
 ): Promise<{ wamid: string | null }> {
   // WhatsApp rejects captions on audio and stickers.
   const canCaption = type === "image" || type === "video" || type === "document";
-  return postToMessagesEndpoint({
-    to,
-    type,
-    [type]: caption && canCaption ? { link, caption } : { link },
-  });
+  const media: Record<string, unknown> = { link };
+  if (caption && canCaption) media.caption = caption;
+  // A document shows (and downloads) under this name instead of the storage file's random one.
+  if (type === "document" && filename) media.filename = filename;
+  return postToMessagesEndpoint({ to, type, [type]: media });
 }
 
 /**
