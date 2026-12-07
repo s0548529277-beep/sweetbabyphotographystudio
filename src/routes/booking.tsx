@@ -18,10 +18,12 @@ import { useServerFn } from "@tanstack/react-start";
 import {
   placeBooking,
   placeRecurringBooking,
-  computeStudioPrice,
   priceForBooking,
-  isNewbornPackage,
+  qualifiesForNewbornPackage,
+  isNewbornWindow,
+  sessionTypeFromIntakeRow,
   NEWBORN_PACKAGE_NO_STACK,
+  NEWBORN_PACKAGE_ONLY_NEWBORN,
   GUIDANCE_FEES,
   GUIDANCE_LABELS,
   FIRST_HOUR_PRICE,
@@ -298,14 +300,36 @@ function Booking() {
     ? new Date(passesUsableForThisDate[0].expires_at).toLocaleDateString("he-IL")
     : null;
 
+  // The shoot type she chose in the coordination questionnaire (latest one, still valid): the newborn
+  // 3-hour package is ONLY for "ניו-בורן" (owner, 2026-12-07). Same rule runs on the server in placeBooking.
+  const [intakeSessionType, setIntakeSessionType] = useState("");
+  useEffect(() => {
+    if (!user) { setIntakeSessionType(""); return; }
+    let cancelled = false;
+    (supabase as any)
+      .from("studio_intake_forms")
+      .select("payload, created_at")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .then(({ data, error }: any) => {
+        if (cancelled || error) return;
+        setIntakeSessionType(sessionTypeFromIntakeRow(data?.[0]));
+      });
+    return () => { cancelled = true; };
+  }, [user]);
+  const newbornPackage = !!startTime && qualifiesForNewbornPackage(slots, startTime, intakeSessionType);
+  // Hours fit the package but the shoot type is not newborn → explain why the price is the regular one.
+  const packageHoursOnly = !!startTime && !newbornPackage && isNewbornWindow(slots, startTime) && !(customHourlyRate && !hasActivePass);
+
   const basePrice = useMemo(() => {
     if (!startTime) return 0;
-    try { return priceForBooking(slots, startTime, hasActivePass ? null : customHourlyRate); } catch { return 0; }
-  }, [startTime, slots, customHourlyRate, hasActivePass]);
+    try { return priceForBooking(slots, startTime, hasActivePass ? null : customHourlyRate, newbornPackage); } catch { return 0; }
+  }, [startTime, slots, customHourlyRate, hasActivePass, newbornPackage]);
   const price = basePrice > 0 ? basePrice + guidanceFee : 0;
   // Newborn 3-hour package (fixed final price) — no coupon / pass / credit / cashback on it,
   // unless a personal hourly rate replaces the whole price list (then it is not the package).
-  const isPackage = !!startTime && !(customHourlyRate && !hasActivePass) && isNewbornPackage(slots, startTime);
+  const isPackage = newbornPackage && !(customHourlyRate && !hasActivePass);
 
   // Discount code (e.g. BYBY10 / SWEETBABY10 → 10%)
   const [coupon, setCoupon] = useState("");
@@ -423,6 +447,7 @@ function Booking() {
             contact_email: contactEmail.trim(),
             notes,
             guidance: guidanceKey,
+            session_type: intakeSessionType || null,
             terms_accepted: true as const,
           },
         });
@@ -447,6 +472,7 @@ function Booking() {
           notes,
           reserved_items: reservedSkus,
           guidance: guidanceKey,
+          session_type: intakeSessionType || null,
           coupon: !isPackage && coupon.trim() ? coupon.trim().toUpperCase() : null,
           use_pass: passApplied > 0 ? true : undefined,
           use_credit: creditApplied > 0 ? creditApplied : undefined,
@@ -854,6 +880,13 @@ function Booking() {
               {!recurring && isPackage && (
                 <p className="mb-4 rounded-xl border border-[#f5d5cf]/30 px-3 py-2 text-[11px] leading-snug text-[#f8ede4]/80">
                   מבצע ניו-בורן 3 שעות — מחיר קבוע וסופי ₪320, לא משתלב עם קופון, כרטיסייה, הנחה, קרדיט או קאשבק.
+                </p>
+              )}
+
+              {!recurring && packageHoursOnly && (
+                <p className="mb-4 rounded-xl border border-[#f5d5cf]/30 px-3 py-2 text-[11px] leading-snug text-[#f8ede4]/80">
+                  {NEWBORN_PACKAGE_ONLY_NEWBORN}{" "}
+                  <Link to="/studio-rental" className="underline">לעדכון סוג הצילום בשאלון</Link>
                 </p>
               )}
 

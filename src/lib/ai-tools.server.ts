@@ -11,7 +11,7 @@ import {
 import { STUDIO_GUIDE_HE } from "./studio-guide.server";
 import { ARRIVAL_TEXT_HE } from "./arrival";
 import { PHOTOGRAPHY_SERVICE_TEXT_HE } from "./photography-options";
-import { computeStudioPrice } from "./bookings.functions";
+import { computeStudioPrice, qualifiesForNewbornPackage } from "./bookings.functions";
 import { publicChatPhotos } from "./chat-gallery";
 
 // Must match GUIDANCE_FEES in bookings.functions.ts exactly — this used to
@@ -243,8 +243,9 @@ export function buildAssistantTools(opts?: { isAuthenticated?: boolean; isGuest?
         time: z.string().optional().describe("HH:MM שעת התחלה מבוקשת"),
         hours: z.number().optional().describe("משך בשעות, אפשר 1.5 (ברירת מחדל 1)"),
         guidance: z.enum(["basic", "mini", "plus"]).optional(),
+        sessionType: z.string().optional().describe("סוג הצילום (ניו-בורן / משפחתי…). מבצע 3 שעות 320₪ רק לניו-בורן"),
       }),
-      execute: async ({ date, hebrewDay, hebrewMonth, hebrewYear, time, hours, guidance }) => {
+      execute: async ({ date, hebrewDay, hebrewMonth, hebrewYear, time, hours, guidance, sessionType }) => {
         try {
           let day = date;
           if (!day && hebrewDay && hebrewMonth) {
@@ -259,7 +260,8 @@ export function buildAssistantTools(opts?: { isAuthenticated?: boolean; isGuest?
           const duration = hours ?? 1;
           const slots = Math.max(2, Math.round(duration * 2));
           const quote = (start?: string) => {
-            const base = computeStudioPrice(slots, start?.slice(0, 5) ?? "");
+            const startHm = start?.slice(0, 5) ?? "";
+            const base = computeStudioPrice(slots, startHm, qualifiesForNewbornPackage(slots, startHm, sessionType));
             const add = GUIDANCE[guidance ?? "basic"];
             return { hours: slots / 2, basePrice: base, guidanceFee: add, total: base + add, deposit: 90 };
           };
@@ -411,10 +413,12 @@ export function buildAssistantTools(opts?: { isAuthenticated?: boolean; isGuest?
         hours: z.number().describe("משך בשעות, אפשר 1.5"),
         startTime: z.string().optional().describe("HH:MM"),
         guidance: z.enum(["basic", "mini", "plus"]).optional(),
+        sessionType: z.string().optional().describe("סוג הצילום (ניו-בורן / משפחתי…). מבצע 3 שעות 320₪ רק לניו-בורן"),
       }),
-      execute: async ({ hours, startTime, guidance }) => {
+      execute: async ({ hours, startTime, guidance, sessionType }) => {
         const slots = Math.max(2, Math.round(hours * 2));
-        const base = computeStudioPrice(slots, startTime?.slice(0, 5) ?? "");
+        const startHm = startTime?.slice(0, 5) ?? "";
+        const base = computeStudioPrice(slots, startHm, qualifiesForNewbornPackage(slots, startHm, sessionType));
         const add = GUIDANCE[guidance ?? "basic"];
         return {
           hours: slots / 2,
@@ -543,6 +547,7 @@ ${!opts?.isAuthenticated ? "אין עדיין חיבור (לא חשבון ולא
               contact_email: args.contactEmail || null,
               notes: [args.notes, `מקדמה (דרך הצ'אט): ${depositLabel}`].filter(Boolean).join("\n"),
               guidance: args.guidance ?? "basic",
+              session_type: args.sessionType ?? null,
               terms_accepted: true,
             },
           });

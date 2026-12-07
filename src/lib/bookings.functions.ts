@@ -9,6 +9,7 @@ import { bookingBlocksSlot, PENDING_HOLD_MINUTES, PHONE_BOOKING_NOTES_MARKER } f
 import { PROPS_REQUEST_CONTEXT_MARKER } from "@/lib/voice-message.server";
 import { isPlaceholderEmail } from "@/lib/auth.functions";
 import { isOwnStudioAddress } from "@/lib/studio-addresses";
+import { NEWBORN_PACKAGE_PRICE, NEWBORN_PACKAGE_NO_STACK, isNewbornWindow, qualifiesForNewbornPackage, sessionTypeFromIntakeRow } from "@/lib/newborn-package";
 
 /** The address typed into the booking itself wins; the account email is only the fallback (guests / phone accounts have none). */
 export function pickBookingEmail(bookingEmail: string | null | undefined, accountEmail: string | null | undefined): string | undefined {
@@ -39,18 +40,27 @@ async function resolveReservedItemDetails(
 //   rate that applies to that slot)
 // - Newborn 3-hour package: exactly 6 half-hour slots, any start time as long
 //   as the WHOLE session falls between 11:00 and 20:00 (start 11:00 … 17:00)
-//   → 320₪ flat. Fixed, final price: it never combines with a coupon code, a
-//   subscription pass, a customer's fixed discount, store credit or cashback
-//   (earning or spending). Changed 2026-11-20 — it used to be 08:00-14:00 /
-//   evening after 19:00. Bookings already made keep the price they were saved
-//   with. (The internal names `isMorningPackage` / bookings.package='morning'
-//   are kept so nothing stored or imported breaks.)
-export const NEWBORN_PACKAGE_WINDOW_START = "11:00";
-export const NEWBORN_PACKAGE_WINDOW_END = "20:00";
-export const NEWBORN_PACKAGE_PRICE = 320;
-export const MORNING_PACKAGE_PRICE = NEWBORN_PACKAGE_PRICE;
-/** Same sentence everywhere the package is refused a discount / credit / cashback. */
-export const NEWBORN_PACKAGE_NO_STACK = "מבצע ניו-בורן 3 שעות הוא מחיר קבוע וסופי — לא משתלב עם קופון, כרטיסייה, הנחה, קרדיט או קאשבק";
+//   → 320₪ flat, BUT ONLY when the customer chose "ניו-בורן" as the shoot type
+//   in the coordination questionnaire (changed 2026-12-07; before that every
+//   3-hour booking in the window got it). The rules live in
+//   `@/lib/newborn-package` (pure, tested) and are re-exported here. Fixed,
+//   final price: it never combines with a coupon code, a subscription pass, a
+//   customer's fixed discount, store credit or cashback (earning or spending).
+//   Bookings already made keep the price they were saved with. (The internal
+//   names `bookings.package='morning'` are kept so nothing stored or imported
+//   breaks.)
+export {
+  NEWBORN_PACKAGE_WINDOW_START,
+  NEWBORN_PACKAGE_WINDOW_END,
+  NEWBORN_PACKAGE_PRICE,
+  NEWBORN_PACKAGE_NO_STACK,
+  NEWBORN_PACKAGE_ONLY_NEWBORN,
+  isNewbornSessionType,
+  isNewbornWindow,
+  qualifiesForNewbornPackage,
+  isPricedAsNewbornPackage,
+  sessionTypeFromIntakeRow,
+} from "@/lib/newborn-package";
 
 /** Paid guidance / mentoring add-ons chosen in the coordination agreement. */
 export const GUIDANCE_FEES = { basic: 0, mini: 50, plus: 100 } as const;
@@ -64,25 +74,14 @@ export const GUIDANCE_LABELS: Record<keyof typeof GUIDANCE_FEES, string> = {
 export const FIRST_HOUR_PRICE = 180;
 const EXTRA_HALF_HOUR_PRICE = 50; // half of the 100₪/hour rate for hour 2 onward
 
-function toMinutes(hhmm: string): number {
-  const [h, m] = hhmm.split(":").map(Number);
-  return h * 60 + m;
-}
-
-/** True for the newborn 3-hour package: 6 half-hour slots fully inside 11:00–20:00. */
-export function isNewbornPackage(slots: number, startTime: string): boolean {
-  if (slots !== 6) return false;
-  const startMin = toMinutes(startTime.slice(0, 5));
-  if (!Number.isFinite(startMin)) return false;
-  return startMin >= toMinutes(NEWBORN_PACKAGE_WINDOW_START) && startMin + 180 <= toMinutes(NEWBORN_PACKAGE_WINDOW_END);
-}
-
-/** Legacy name of {@link isNewbornPackage} (the package used to be morning/evening only). */
-export const isMorningPackage = isNewbornPackage;
-
-export function computeStudioPrice(slots: number, startTime: string): number {
+/**
+ * Studio price of one session. `newborn` = the customer qualifies for the
+ * newborn 3-hour package (use `qualifiesForNewbornPackage(slots, start, sessionType)`);
+ * pass false when she does not or when the shoot type is not known.
+ */
+export function computeStudioPrice(slots: number, startTime: string, newborn: boolean): number {
   if (slots < 2) throw new Error("מינימום שעה (2 חצאי שעות)");
-  if (isNewbornPackage(slots, startTime)) return NEWBORN_PACKAGE_PRICE;
+  if (newborn && isNewbornWindow(slots, startTime)) return NEWBORN_PACKAGE_PRICE;
   const extraSlots = slots - 2;
   return FIRST_HOUR_PRICE + extraSlots * EXTRA_HALF_HOUR_PRICE;
 }
@@ -91,15 +90,15 @@ export function computeStudioPrice(slots: number, startTime: string): number {
  * Price for one session, honoring a customer's personal negotiated hourly
  * rate (admin-set on her customer_loyalty row, e.g. for a recurring weekly
  * client) if she has one — a flat rate × duration, replacing the standard
- * tiered pricing AND the newborn-morning discount entirely, since a
- * personal rate is meant as a full override of the normal price list.
+ * tiered pricing AND the newborn package entirely, since a personal rate is
+ * meant as a full override of the normal price list.
  * Falls back to the standard computeStudioPrice when no custom rate is set.
  */
-export function priceForBooking(slots: number, startTime: string, customHourlyRate: number | null | undefined): number {
+export function priceForBooking(slots: number, startTime: string, customHourlyRate: number | null | undefined, newborn: boolean): number {
   if (customHourlyRate && customHourlyRate > 0) {
     return Math.round((slots / 2) * customHourlyRate * 100) / 100;
   }
-  return computeStudioPrice(slots, startTime);
+  return computeStudioPrice(slots, startTime, newborn);
 }
 
 /** Fetches the latest signed intake questionnaire payload for a user (best-effort, never throws). */
@@ -122,6 +121,27 @@ async function fetchLatestIntake(
   }
 }
 
+/**
+ * The shoot type ("סוג הצילום") the customer chose in her latest still-valid
+ * coordination questionnaire, or "" (none / expired / any error). Used to decide
+ * the newborn 3-hour package server-side when the caller did not say it.
+ */
+async function fetchRecentIntakeSessionType(supabase: any, userId: string): Promise<string> {
+  try {
+    const { data: intake } = await supabase
+      .from("studio_intake_forms")
+      .select("payload, created_at")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    return sessionTypeFromIntakeRow(intake);
+  } catch (e) {
+    console.error("[SWEETBABY] intake session type lookup failed", e);
+    return "";
+  }
+}
+
 const inputSchema = z.object({
   session_date: z.string().min(10),
   start_time: z.string().regex(/^\d{2}:\d{2}$/),
@@ -133,6 +153,8 @@ const inputSchema = z.object({
   notes: z.string().max(1000).optional().nullable(),
   reserved_items: z.array(z.string().min(1).max(24)).max(20).optional(),
   guidance: z.string().max(60).optional().nullable(),
+  /** The shoot type the customer chose ("ניו-בורן" …). Missing = read from her latest questionnaire. */
+  session_type: z.string().max(200).optional().nullable(),
   coupon: z.string().max(40).optional().nullable(),
   use_credit: z.number().nonnegative().max(100000).optional(),
   use_pass: z.boolean().optional(),
@@ -177,7 +199,11 @@ export const placeBooking = createServerFn({ method: "POST" })
 
     const customHourlyRate = !hasActivePass && loyaltyRow?.custom_hourly_rate ? Number(loyaltyRow.custom_hourly_rate) : null;
 
-    const basePrice = priceForBooking(data.slots, data.start_time, customHourlyRate);
+    // The newborn 3-hour package is for newborn shoots only: the shoot type is
+    // what the page / wizard sent, else the one in her latest questionnaire.
+    const sessionType = data.session_type?.trim() || (await fetchRecentIntakeSessionType(supabase, userId));
+    const newbornPackage = qualifiesForNewbornPackage(data.slots, data.start_time, sessionType);
+    const basePrice = priceForBooking(data.slots, data.start_time, customHourlyRate, newbornPackage);
     const guidanceKey = (data.guidance ?? "basic") as keyof typeof GUIDANCE_FEES;
     const guidanceFee = GUIDANCE_FEES[guidanceKey] ?? 0;
     let price = basePrice + guidanceFee;
@@ -189,7 +215,7 @@ export const placeBooking = createServerFn({ method: "POST" })
     // either — a custom rate replaces the whole standard price list
     // (including this discount), so don't treat it as "morning" then even
     // if the time happens to match that window.
-    const isMorning = !customHourlyRate && isNewbornPackage(data.slots, data.start_time);
+    const isMorning = !customHourlyRate && newbornPackage;
 
     // Optional discount code (e.g. BYBY10 / SWEETBABY10 → 10%).
     let couponNote: string | null = null;
@@ -532,6 +558,8 @@ const recurringInputSchema = z.object({
   contact_email: z.string().email().max(160),
   notes: z.string().max(1000).optional().nullable(),
   guidance: z.string().max(60).optional().nullable(),
+  /** The shoot type the customer chose; missing = read from her latest questionnaire (same rule as placeBooking). */
+  session_type: z.string().max(200).optional().nullable(),
   terms_accepted: z.literal(true),
 });
 
@@ -590,7 +618,8 @@ export const placeRecurringBooking = createServerFn({ method: "POST" })
 
     const guidanceKey = (data.guidance ?? "basic") as keyof typeof GUIDANCE_FEES;
     const guidanceFee = GUIDANCE_FEES[guidanceKey] ?? 0;
-    const price = priceForBooking(data.slots, data.start_time, customHourlyRate) + guidanceFee;
+    const sessionType = data.session_type?.trim() || (await fetchRecentIntakeSessionType(supabase, userId));
+    const price = priceForBooking(data.slots, data.start_time, customHourlyRate, qualifiesForNewbornPackage(data.slots, data.start_time, sessionType)) + guidanceFee;
 
     const seriesId = crypto.randomUUID();
     const created: { id: string; date: string }[] = [];

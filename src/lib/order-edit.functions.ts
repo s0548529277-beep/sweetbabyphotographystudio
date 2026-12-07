@@ -135,7 +135,7 @@ async function assertBookingSlotFree(db: any, row: any, date: string, start: str
 
 /** Throws a Hebrew error when this booking change is not allowed; returns the new end time. */
 async function validateBookingChanges(db: any, row: any, changes: BookingChanges): Promise<{ newDate: string; newStart: string; newEnd: string; moved: boolean }> {
-  const { isMorningPackage } = await import("@/lib/bookings.functions");
+  const { isPricedAsNewbornPackage } = await import("@/lib/bookings.functions");
   const oldStart = String(row.start_time).slice(0, 5);
   const newDate = changes.session_date ?? row.session_date;
   const newStart = changes.start_time ?? oldStart;
@@ -147,7 +147,7 @@ async function validateBookingChanges(db: any, row: any, changes: BookingChanges
     throw new Error("בשריון הזה שוריינו אביזרים לתאריך — לשינוי מועד נא לפנות לצוות הסטודיו או בצ׳אט.");
   }
   if (sessionStartMs(newDate, newStart) <= Date.now()) throw new Error("לא ניתן לבחור מועד שכבר עבר");
-  if (isMorningPackage(Number(row.slots), newStart) !== isMorningPackage(Number(row.slots), oldStart)) {
+  if (isPricedAsNewbornPackage(row, newStart) !== isPricedAsNewbornPackage(row, oldStart)) {
     throw new Error("בשעה הזו המחיר שונה (מבצע ניו-בורן 3 שעות) — לשינוי כזה נא לפנות לצוות הסטודיו או בצ׳אט.");
   }
   if (newEnd <= newStart) throw new Error("השעה שנבחרה חורגת מסוף היום — בחרי שעה מוקדמת יותר.");
@@ -851,7 +851,7 @@ export const getFreeBookingStarts = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db: any = supabaseAdmin;
     const row = await loadOwnRow(supabase, "booking", data.id, userId);
-    const { isMorningPackage } = await import("@/lib/bookings.functions");
+    const { isPricedAsNewbornPackage } = await import("@/lib/bookings.functions");
     const { bookingBlocksSlot } = await import("@/lib/availability.server");
     const hhmm = (t: string) => { const [h, m] = String(t).slice(0, 5).split(":").map(Number); return h * 60 + m; };
     const busy: Array<[number, number]> = [];
@@ -881,7 +881,7 @@ export const getFreeBookingStarts = createServerFn({ method: "POST" })
       const end = addMinutesHHMM(start, Number(row.slots) * 30);
       if (end <= start) continue;
       if (sessionStartMs(data.date, start) <= Date.now()) continue;
-      if (isMorningPackage(Number(row.slots), start) !== isMorningPackage(Number(row.slots), oldStart)) continue;
+      if (isPricedAsNewbornPackage(row, start) !== isPricedAsNewbornPackage(row, oldStart)) continue;
       const e = hhmm(end);
       if (busy.some(([bs, be]) => m < be && e > bs)) continue;
       times.push(start);
@@ -1028,7 +1028,7 @@ export const getFreeBookingDates = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db: any = supabaseAdmin;
     const row = await loadOwnRow(supabase, "booking", data.id, userId);
-    const { isMorningPackage } = await import("@/lib/bookings.functions");
+    const { isPricedAsNewbornPackage } = await import("@/lib/bookings.functions");
     const { bookingBlocksSlot } = await import("@/lib/availability.server");
     const hhmm = (t: string) => { const [h, m] = String(t).slice(0, 5).split(":").map(Number); return h * 60 + m; };
     const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -1065,7 +1065,7 @@ export const getFreeBookingDates = createServerFn({ method: "POST" })
         const end = addMinutesHHMM(start, Number(row.slots) * 30);
         if (end <= start) continue;
         if (sessionStartMs(day, start) <= Date.now()) continue;
-        if (isMorningPackage(Number(row.slots), start) !== isMorningPackage(Number(row.slots), oldStart)) continue;
+        if (isPricedAsNewbornPackage(row, start) !== isPricedAsNewbornPackage(row, oldStart)) continue;
         const e = hhmm(end);
         if (busy.some(([bs, be]) => m < be && e > bs)) continue;
         ok = true;

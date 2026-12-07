@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { GUIDANCE_FEES, isMorningPackage, priceForBooking } from "@/lib/bookings.functions";
+import { GUIDANCE_FEES, qualifiesForNewbornPackage, priceForBooking } from "@/lib/bookings.functions";
 import { bookingBlocksSlot, PENDING_HOLD_MINUTES } from "@/lib/availability.server";
 import { buildBookingSummaryHtml } from "@/lib/orderSummary";
 import { toAuthPassword } from "@/lib/password";
@@ -49,10 +49,11 @@ export async function createPhoneBooking(input: PhoneBookingInput) {
   const endMin = startMin + input.slots * 30;
   const endTime = `${String(Math.floor(endMin / 60)).padStart(2, "0")}:${String(endMin % 60).padStart(2, "0")}`;
 
-  const isMorning = isMorningPackage(input.slots, input.start_time);
+  // The 3-hour newborn package (320₪) only when the caller said it is a newborn shoot.
+  const isMorning = qualifiesForNewbornPackage(input.slots, input.start_time, input.session_type);
   const guidanceKey = input.guidance ?? "basic";
   const guidanceFee = GUIDANCE_FEES[guidanceKey] ?? 0;
-  const price = priceForBooking(input.slots, input.start_time, null) + guidanceFee;
+  const price = priceForBooking(input.slots, input.start_time, null, isMorning) + guidanceFee;
 
   // Idempotency guard — confirmed live: the model can call this tool twice
   // for the SAME request across two separate turns of the same call (e.g.

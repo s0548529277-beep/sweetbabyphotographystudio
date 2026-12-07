@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { supabase } from "@/integrations/supabase/client";
 import { getStudioDayBusy } from "@/lib/studio-availability.functions";
-import { placeBooking, computeStudioPrice, isMorningPackage, GUIDANCE_FEES, GUIDANCE_LABELS } from "@/lib/bookings.functions";
+import { placeBooking, computeStudioPrice, qualifiesForNewbornPackage, GUIDANCE_FEES, GUIDANCE_LABELS } from "@/lib/bookings.functions";
 import { submitStudioIntake } from "@/lib/studio-intake.functions";
 import { loadBookingProgress, saveBookingProgress, clearBookingProgress, wizardStartStep } from "@/lib/booking-draft";
 
@@ -191,8 +191,9 @@ export function ChatBookingWizard({
 
   const slots = Math.round(hours * 2);
   const guidanceFee = GUIDANCE_FEES[guidance] ?? 0;
-  const price = hours && time ? computeStudioPrice(slots, time) + guidanceFee : 0;
-  const morning = hours && time ? isMorningPackage(slots, time) : false;
+  // The 3-hour newborn package (320₪) only when the shoot type chosen in step 2 is newborn.
+  const morning = hours && time ? qualifiesForNewbornPackage(slots, time, sessionType) : false;
+  const price = hours && time ? computeStudioPrice(slots, time, morning) + guidanceFee : 0;
   const phoneOk = phone.replace(/\D/g, "").length >= 9;
   const emailOk = /^\S+@\S+\.\S+$/.test(email.trim());
   const contactKnown = isMember && !!name.trim() && phoneOk && emailOk;
@@ -241,6 +242,7 @@ export function ChatBookingWizard({
           contact_email: email.trim(),
           notes: [`הוזמן דרך אשף ההזמנה בצ'אט`, `מקדמה: ${planLabel}`, special ? `בקשות: ${special}` : ""].filter(Boolean).join("\n"),
           guidance,
+          session_type: sessionType || null,
           coupon: !morning && coupon.trim() ? coupon.trim().toUpperCase() : null,
           use_credit: creditApplied > 0 ? creditApplied : undefined,
           terms_accepted: true,
