@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { sendWhatsAppText, sendWhatsAppMedia, sendWhatsAppTemplate, type WhatsAppMediaType } from "@/lib/whatsapp.server";
 import { DEFAULT_BUSINESS_PHONE, toWhatsAppPhone } from "@/lib/whatsapp-numbers";
-import { findWhatsAppTemplate } from "@/lib/whatsapp-templates";
+import { findWhatsAppTemplate, templateSummary } from "@/lib/whatsapp-templates";
 
 async function assertAdmin(supabase: any, userId: string) {
   const { data } = await supabase.from("user_roles").select("role").eq("user_id", userId);
@@ -109,7 +109,7 @@ export const sendWhatsAppTemplateAdmin = createServerFn({ method: "POST" })
     if (data.params.length !== template.params.length) throw new Error("מספר הפרטים לא תואם לתבנית");
     const phone = toWhatsAppPhone(data.phone);
     const { wamid } = await sendWhatsAppTemplate(phone, template.id, template.language, data.params);
-    const summary = `[${template.label}] ${template.params.map((p, i) => `${p.label.split(" (")[0]}: ${data.params[i]}`).join(" · ")}`;
+    const summary = templateSummary(template, data.params);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.from("whatsapp_messages").insert({
       wa_message_id: wamid,

@@ -3,27 +3,21 @@
 // can import the same business-number labels without pulling server-only
 // code into the client bundle.
 //
-// Only "netanel" is an actually-connected WhatsApp number right now — the
-// other two are reserved labels for numbers the studio owner plans to
-// connect later (studio line, Michal's own photographer line). Receiving
-// already tags every incoming message/status with whichever number Meta
-// says it was sent to (value.metadata.display_phone_number in the webhook
-// payload — see api.public.whatsapp.webhook.ts), so the label shows up
-// automatically the moment a second/third connection goes live, with no
-// further code change needed on the receiving side. Sending FROM a specific
-// number still needs that number's own connector credentials, which aren't
-// wired up yet — see DEFAULT_BUSINESS_PHONE's comment below.
-export type BusinessNumberId = "netanel" | "studio" | "michal";
+// 2026-12-07: the studio's WhatsApp connection now is the 053-418-1051 line (Meta account "Lovable Labs"), so it is
+// the first entry and the default tag of every message sent from the admin / the bot. The old 058 line stays listed
+// only so the history of old conversations keeps its label. Receiving tags every incoming message/status with the
+// number Meta says it was sent to (value.metadata.display_phone_number in the webhook payload). Sending FROM another
+// number would need that number's own connection, which a project cannot have next to this one (one connection per
+// project in Lovable).
+export type BusinessNumberId = "main" | "old" | "booking";
 
 export const BUSINESS_NUMBERS: { id: BusinessNumberId; label: string; digits: string }[] = [
-  { id: "netanel", label: "קו קיים (נתנאל)", digits: "972583270184" },
-  { id: "studio", label: "סטודיו", digits: "972548529277" },
-  { id: "michal", label: "צלמת מיכל", digits: "972534181051" },
+  { id: "main", label: "קו וואטסאפ עסקי (053)", digits: "972534181051" },
+  { id: "old", label: "קו ישן (058)", digits: "972583270184" },
+  { id: "booking", label: "קו הזמנות (054)", digits: "972548529277" },
 ];
 
-// The only number with a real, working WhatsApp connector today — used to
-// tag outgoing admin-sent messages (admin-whatsapp.functions.ts) until a
-// second connection exists and a "send from" picker is built.
+// The number of the working connector — tags outgoing admin-sent and bot messages.
 export const DEFAULT_BUSINESS_PHONE = BUSINESS_NUMBERS[0].digits;
 
 function lastDigits(s: string, n = 9): string {

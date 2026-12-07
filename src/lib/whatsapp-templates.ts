@@ -1,67 +1,104 @@
-// Plain constants (no `.server` suffix) describing the WhatsApp message
-// templates approved/pending in Meta's WhatsApp Manager. `id` here is sent
-// VERBATIM as the Meta template name (see sendWhatsAppTemplate's call site
-// in admin-whatsapp.functions.ts) — it must match the real name EXACTLY,
-// character for character, or sending fails live (confirmed: a wrong name
-// produced Meta error 132001 in production). Only confirmed entries,
-// copy-pasted directly from the real WhatsApp Manager list, belong here —
-// never a guessed name.
+// Plain constants (no `.server` suffix): the WhatsApp message templates of this site's WhatsApp Business
+// account, shared by the admin screen (client) and the admin server functions.
 //
-// 2026-10-12: rebuilding this list from scratch against the 5 real
-// templates in the account (previous entries — booking_confirmation,
-// lead_follow_up — were this app's own guessed names/shapes from before
-// the real templates existed, and don't match any of the 5 actual ones).
-// Only 1 of 5 confirmed so far — see each entry's own note.
-/** `defaultValue` pre-fills the field in /admin/whatsapp (still editable). "@today" / "@now" = current Israel date / time. */
+// 2026-12-07: the studio moved to the 053-418-1051 connection (account "Lovable Labs"). The old template
+// `ssweetbabyphotoshop` exists ONLY in the old account of the 058 line, so sending it through 053 would fail with
+// Meta error 132001 — it is no longer listed. These three are the templates of the new account (same names as the
+// photographer site uses; the account is shared).
+//
+// `name` is sent VERBATIM as the Meta template name — it must match the real name in WhatsApp Manager
+// character for character (a wrong name fails live with Meta error 132001). Only confirmed names belong here.
+//
+// Confirmed 2026-12-07 (WhatsApp Manager -> Message templates, account "Lovable Labs", all Hebrew "he", category Utility,
+// created from Meta's template library, status "under review" at creation but usable right away):
+//   session_reminder  — "שלום {{1}}, זוהי תזכורת לגבי הפגישה הקרובה שלך עם {{2}} ב-{{3}} בשעה {{4}}. מצפים לראותכם!" (+ a static url button)
+//   session_confirmed — "היי {{1}}, הפגישה שלך נקבעה ל{{2}}. שירות: {{3}} מספר אישור: {{4}} אנחנו מצפים לביקורך."
+//   session_feedback  — "היי {{1}}, בקשת השירות שסיימנו בתאריך {{2}} סגורה כעת. דרג את החוויה שלך מ-1 עד 5 ושתף כל משוב כדי לעזור לנו להשתפר."
+// `body` below is that text, used to show the real message in the conversation view (the site cannot read it back from Meta).
+
+/** `defaultValue` pre-fills the field on /admin/whatsapp (still editable). Markers inside the text: "@today" = Israel date dd/mm/yyyy, "@now" = Israel time HH:MM, "@code" = a short reference like 1812-2215 (day+month-hour+minute). */
 export type WhatsAppTemplateParam = { key: string; label: string; defaultValue?: string };
 
 export type WhatsAppTemplateDef = {
+  /** Meta template name, sent verbatim. */
+  name: string;
+  /** Alias of `name` (same value) so screens ported from the studio site, which reads `id`, keep working. */
   id: string;
   label: string;
   language: string;
+  /** The template text with {{1}}.. markers, for the conversation view. */
+  body?: string;
   params: WhatsAppTemplateParam[];
+  /** Only for a template whose button url ends in a variable ({{1}}): the label of the one value the admin types. A static url button leaves this unset. */
+  buttonUrl?: { label: string };
 };
 
 export const WHATSAPP_TEMPLATES: WhatsAppTemplateDef[] = [
   {
-    // Category "שירות ציבורי" (Utility), language Hebrew, body: "שלום {{1}},
-    // תודה שהזמנתם עם {{2}}. התור שלך ל{{3}} ב{{4}} בשעה {{5}} אושר."
-    // The double "s" IS the real name — confirmed live: sending with the
-    // single-s guess failed with Meta error 132001 "template name
-    // (sweetbabyphotoshop) does not exist in he"; the double-s form is what
-    // Meta's own account actually has.
-    id: "ssweetbabyphotoshop",
-    label: "אישור הזמנה (5 משתנים)",
+    name: "session_reminder",
+    id: "session_reminder",
+    label: "תזכורת לפגישה",
     language: "he",
+    body: "שלום {{1}}, זוהי תזכורת לגבי הפגישה הקרובה שלך עם {{2}} ב-{{3}} בשעה {{4}}. מצפים לראותכם!",
     params: [
-      { key: "name", label: "שם הלקוחה", defaultValue: "לקוח" },
-      { key: "business", label: "שם העסק", defaultValue: "ssweetbabyphotoshop" },
-      { key: "service", label: "השירות/חבילה", defaultValue: "צילום" },
+      { key: "name", label: "שם הלקוחה", defaultValue: "לקוחה" },
+      { key: "business", label: "שם העסק", defaultValue: "סוויט בייבי" },
       { key: "date", label: "תאריך", defaultValue: "@today" },
       { key: "time", label: "שעה", defaultValue: "@now" },
     ],
   },
+  {
+    name: "session_confirmed",
+    id: "session_confirmed",
+    label: "אישור פגישה",
+    language: "he",
+    body: "היי {{1}}, הפגישה שלך נקבעה ל{{2}}. שירות: {{3}} מספר אישור: {{4}} אנחנו מצפים לביקורך.",
+    params: [
+      { key: "name", label: "שם הלקוחה", defaultValue: "לקוחה" },
+      { key: "when", label: "מועד הפגישה", defaultValue: "@today בשעה @now" },
+      { key: "service", label: "שירות", defaultValue: "צילום" },
+      { key: "code", label: "מספר אישור", defaultValue: "@code" },
+    ],
+  },
+  {
+    name: "session_feedback",
+    id: "session_feedback",
+    label: "משוב אחרי הפגישה",
+    language: "he",
+    body: "היי {{1}}, בקשת השירות שסיימנו בתאריך {{2}} סגורה כעת. דרג את החוויה שלך מ-1 עד 5 ושתף כל משוב כדי לעזור לנו להשתפר.",
+    params: [
+      { key: "name", label: "שם הלקוחה", defaultValue: "לקוחה" },
+      { key: "date", label: "תאריך הפגישה", defaultValue: "@today" },
+    ],
+  },
 ];
 
-/** Initial field values for a template (only params that have a default). */
-export function templateDefaultParams(id: string): Record<string, string> {
-  const t = WHATSAPP_TEMPLATES.find((x) => x.id === id);
+/** Initial field values for a template, by param key (only params that have a default). */
+export function templateDefaultParams(name: string): Record<string, string> {
+  const t = findWhatsAppTemplate(name);
   const out: Record<string, string> = {};
   const now = new Date();
   const fmt = (o: Intl.DateTimeFormatOptions) =>
     new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jerusalem", ...o }).format(now);
+  const today = fmt({ day: "2-digit", month: "2-digit", year: "numeric" });
+  const time = fmt({ hour: "2-digit", minute: "2-digit", hour12: false });
+  const code = `${fmt({ day: "2-digit", month: "2-digit" }).replace("/", "")}-${time.replace(":", "")}`;
   for (const p of t?.params ?? []) {
     if (!p.defaultValue) continue;
-    out[p.key] =
-      p.defaultValue === "@today"
-        ? fmt({ day: "2-digit", month: "2-digit", year: "numeric" })
-        : p.defaultValue === "@now"
-          ? fmt({ hour: "2-digit", minute: "2-digit", hour12: false })
-          : p.defaultValue;
+    out[p.key] = p.defaultValue.replaceAll("@today", today).replaceAll("@now", time).replaceAll("@code", code);
   }
   return out;
 }
 
-export function findWhatsAppTemplate(id: string): WhatsAppTemplateDef | undefined {
-  return WHATSAPP_TEMPLATES.find((t) => t.id === id);
+export function findWhatsAppTemplate(name: string): WhatsAppTemplateDef | undefined {
+  return WHATSAPP_TEMPLATES.find((t) => t.name === name);
+}
+
+/** The message as the customer sees it (template body with the values filled in); falls back to "[label] label: value · ..." when the body is not known. */
+export function templateSummary(def: WhatsAppTemplateDef, params: string[]): string {
+  if (def.body) {
+    return def.body.replace(/\{\{(\d+)\}\}/g, (_m, n) => params[Number(n) - 1] ?? "");
+  }
+  const parts = def.params.map((p, i) => `${p.label.replace(/\s*\(.*\)\s*$/, "")}: ${params[i] ?? ""}`);
+  return `[${def.label}] ${parts.join(" · ")}`;
 }
