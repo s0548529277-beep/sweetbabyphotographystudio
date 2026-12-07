@@ -22,3 +22,8 @@ describe("whatsapp-errors", () => {
     expect(incomingTypeLabel("unsupported")).toBe("הודעה מסוג לא נתמך");
   });
 });
+
+test("a pending / unknown template (Meta 132001) is explained in Hebrew", () => {
+  expect(classifyWhatsAppError("template name (x) does not exist in he", 132001)).toBe("template");
+  expect(explainWhatsAppFailure("x", 132001)).toContain("בבדיקה של מטא");
+});

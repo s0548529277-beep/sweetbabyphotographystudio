@@ -8,7 +8,7 @@
 //   131026                              — the number is not on WhatsApp / cannot receive
 //   131049                              — Meta limited the message to protect the ecosystem (marketing quality)
 
-export type WhatsAppFailureKind = "locked" | "window" | "not_on_whatsapp" | "limited" | "other";
+export type WhatsAppFailureKind = "locked" | "window" | "not_on_whatsapp" | "limited" | "template" | "other";
 
 export function classifyWhatsAppError(raw: string | null | undefined, code?: number | string | null): WhatsAppFailureKind {
   const text = String(raw ?? "").toLowerCase();
@@ -17,6 +17,7 @@ export function classifyWhatsAppError(raw: string | null | undefined, code?: num
   if (c === "131047" || text.includes("re-engagement") || text.includes("24 hour") || text.includes("24h")) return "window";
   if (c === "131026" || text.includes("undeliverable") || text.includes("not a whatsapp")) return "not_on_whatsapp";
   if (c === "131049" || text.includes("ecosystem")) return "limited";
+  if (c === "132001" || text.includes("template name") || text.includes("does not exist in")) return "template";
   return "other";
 }
 
@@ -30,6 +31,8 @@ export function explainWhatsAppFailure(raw: string | null | undefined, code?: nu
       return "המספר לא רשום בוואטסאפ או שאי אפשר לשלוח אליו.";
     case "limited":
       return "מטא הגבילה את ההודעה הזו (הגבלת איכות/שיווק). נסי שוב מאוחר יותר או שלחי תבנית מאושרת.";
+    case "template":
+      return "התבנית עדיין בבדיקה של מטא (או שהשם לא קיים בשפה שנבחרה). מטא לא מאפשרת לשלוח תבנית לפני שאושרה, ומחזירה את אותה שגיאה גם כשהשם שגוי. בדקי ב-WhatsApp Manager > תבניות הודעה שהסטטוס \"מאושר\".";
     default:
       return raw ? `השליחה נכשלה: ${raw}` : "השליחה נכשלה מסיבה לא ידועה.";
   }
