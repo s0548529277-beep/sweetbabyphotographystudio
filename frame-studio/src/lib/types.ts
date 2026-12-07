@@ -1,3 +1,4 @@
+import type { EditParams } from './editCore';
 // מודל הנתונים של המערכת. הכול נשמר מקומית בדפדפן (IndexedDB) בשלב הזה.
 
 export type ShootType = 'newborn' | 'halaka' | 'lifestyle' | 'smash' | 'outdoor' | 'studio' | 'other';
@@ -172,6 +173,7 @@ export interface Photo {
   // עריכה
   edited?: boolean;
   editedBlob?: Blob;
+  editParams?: EditParams; // הגדרות סטודיו העריכה (נשמרות כדי אפשר יהיה לחזור ולשנות)
 }
 
 export interface Placement {
@@ -284,3 +286,16 @@ export interface Policy {
   lockDownloadsUntilPaid: boolean;
   reminderDays: number;
 }
+
+/** לוק (טבלת צבעים) שנטען מקובץ CUBE או נלמד מזוגות. נשמר רק במחשב הזה. */
+export interface LookAsset {
+  id: string;
+  name: string;
+  group: string; // "הלוקים שלי" / "הסגנון שלי" / שם קובץ
+  size: number; // גודל ה-LUT (צמתים בכל ציר)
+  data: ArrayBuffer; // Float32, ‏RGB לכל צומת (בסגנון מלא: כל הלוקים של כל הקבוצות)
+  meta?: import('./styleCore').BundleMeta; // קיים רק בסגנון שנלמד (כמה קבוצות, אזורים, פרטים)
+  createdAt: number;
+}
+
+export interface SavedPreset { id: string; name: string; params: EditParams }

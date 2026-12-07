@@ -1,6 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 import type {
-  Album, Brand, CaptionItem, Client, ContractTemplate, FontAsset, MessageTemplate, NameDesign, PackageDef, Photo, Policy,
+  Album, Brand, CaptionItem, Client, ContractTemplate, FontAsset, LookAsset, MessageTemplate, NameDesign, PackageDef, Photo, Policy,
 } from './types';
 
 export interface KV { key: string; value: unknown }
@@ -16,6 +16,7 @@ class StudioDB extends Dexie {
   captions!: Table<CaptionItem, string>;
   packages!: Table<PackageDef, string>;
   kv!: Table<KV, string>;
+  looks!: Table<LookAsset, string>;
 
   constructor() {
     super('frame-studio');
@@ -31,6 +32,8 @@ class StudioDB extends Dexie {
       packages: 'id',
       kv: 'key',
     });
+    // גרסה 2: לוקים (LUT) לסטודיו העריכה. נשמרים במחשב הזה בלבד ואינם מסונכרנים לאתר
+    this.version(2).stores({ looks: 'id, group' });
   }
 }
 

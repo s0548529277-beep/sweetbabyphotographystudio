@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { AlertTriangle, Check, Copy, Download, Eye, FileSignature, Hourglass, Printer, Search, Send, Upload } from 'lucide-react';
+import { AlertTriangle, Check, Copy, Download, Eye, FileSignature, Hourglass, Palette, Printer, Search, Send, Upload } from 'lucide-react';
 import { db } from '../lib/db';
 import { MICHAL_OUTDOOR_CONTRACT_ID } from '../lib/content';
 import { useBrand } from '../brand';
@@ -365,7 +365,8 @@ export function EditPanel({ client: c, photos }: PanelProps) {
     <div>
       <div className="flex flex-wrap items-center gap-3">
         <Chip tone="brand">{picked.length} תמונות נבחרו</Chip><Chip tone={editedCount === picked.length ? 'good' : 'warn'}>{editedCount} ערוכות</Chip>
-        <div className="mr-auto flex gap-2">
+        <div className="mr-auto flex flex-wrap gap-2">
+          <Link to={`/create?tab=edit&client=${c.id}`} className="btn btn-primary btn-sm"><Palette size={14} /> עריכה בסטודיו העריכה</Link>
           <button className="btn btn-outline btn-sm" disabled={busy} onClick={() => input.current?.click()}><Upload size={14} /> העלאת קבצים ערוכים</button>
           <button className="btn btn-outline btn-sm" onClick={async () => { for (const p of picked) await db.photos.update(p.id, { edited: true }); toast('כל הנבחרות סומנו כערוכות'); }}><Check size={14} /> סימון הכול כערוך</button>
           <input ref={input} type="file" multiple accept="image/*" hidden onChange={(e) => e.target.files && takeEdited(e.target.files)} />

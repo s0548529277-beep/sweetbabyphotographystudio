@@ -14,6 +14,7 @@ import ClientPage from './studio/ClientPage';
 import CullWorkspace from './studio/CullWorkspace';
 import Albums from './studio/Albums';
 import AlbumStudio from './studio/AlbumStudio';
+import Create from './studio/Create';
 import Names from './studio/Names';
 import Fonts from './studio/Fonts';
 import Messages from './studio/Messages';
@@ -46,6 +47,7 @@ function Boot() {
         <Route path="clients/:id/cull" element={<CullWorkspace />} />
         <Route path="albums" element={<Albums />} />
         <Route path="albums/:clientId" element={<AlbumStudio />} />
+        <Route path="create" element={<Create />} />
         <Route path="names" element={<Names />} />
         <Route path="fonts" element={<Fonts />} />
         <Route path="messages" element={<Messages />} />

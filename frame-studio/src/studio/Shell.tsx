@@ -1,6 +1,6 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { BookOpen, CalendarDays, Camera, Users, Type, MessageSquareText, BarChart3, Settings as Cog, Wand2, Sparkles } from 'lucide-react';
+import { BookOpen, CalendarDays, Camera, Users, Type, MessageSquareText, BarChart3, Settings as Cog, Wand2, Sparkles, Palette } from 'lucide-react';
 import { useBrand } from '../brand';
 import { db, getKV } from '../lib/db';
 import { buildReminders, photoStats } from '../lib/logic';
@@ -10,6 +10,7 @@ const NAV = [
   { to: '/', label: 'היום שלי', icon: CalendarDays, end: true },
   { to: '/clients', label: 'לקוחות', icon: Users },
   { to: '/albums', label: 'אלבומים', icon: BookOpen },
+  { to: '/create', label: 'סטודיו יצירה', icon: Palette },
   { to: '/names', label: 'שמות וכיתובים', icon: Wand2 },
   { to: '/fonts', label: 'פונטים', icon: Type },
   { to: '/messages', label: 'מה כותבים', icon: MessageSquareText },
