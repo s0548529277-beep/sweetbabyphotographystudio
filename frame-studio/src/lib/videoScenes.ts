@@ -6,13 +6,14 @@ export type Img = ImageBitmap | HTMLCanvasElement;
 export interface Theme {
   bg: string; bg2: string; ink: string; soft: string; accent: string;
   he: string; en: string; script: string; dark?: boolean; palette: string[];
+  grad?: [string, string]; glows?: string[]; light?: boolean;
 }
 export interface TplInput {
   name: string; nameEn: string; gender: 'boy' | 'girl'; date: string; age: string;
   line1: string; line2: string; line3: string;
 }
 export interface Assets { imgs: Img[]; logo: ImageBitmap | null; brand: string; phone: string }
-export type TransKind = 'none' | 'fade' | 'slideL' | 'slideR' | 'slideU' | 'slideD' | 'whip' | 'zoomIn' | 'zoomOut' | 'circle' | 'diag' | 'flash' | 'blur';
+export type TransKind = 'none' | 'fade' | 'slideL' | 'slideR' | 'slideU' | 'slideD' | 'whip' | 'zoomIn' | 'zoomOut' | 'circle' | 'diag' | 'flash' | 'blur' | 'whipH' | 'glitch' | 'zoomBlur' | 'wipeR' | 'wipeL';
 export interface Scene { kind: string; t0: number; t1: number; in?: TransKind; inDur?: number; out?: number; p: any }
 export interface Plan { id: string; total: number; bpm: number; theme: Theme; scenes: Scene[] }
 
@@ -77,7 +78,7 @@ function noise(): HTMLCanvasElement {
 }
 
 // ---------- טקסט ----------
-interface Line { text: string; font?: 'he' | 'en' | 'script' | string; size?: number; y?: number; x?: number; color?: string; anim?: string; delay?: number; dur?: number; weight?: number | string; style?: string; ls?: number; w?: number; shadow?: boolean }
+interface Line { text: string; font?: 'he' | 'en' | 'script' | string; size?: number; y?: number; x?: number; color?: string; anim?: string; delay?: number; dur?: number; weight?: number | string; style?: string; ls?: number; w?: number; shadow?: boolean; grad?: [string, string]; glow?: string; step?: number; sx?: number }
 const MARKS = /(?=[^֑-ׇ])/;
 
 function famOf(T: Theme, f?: string) { return f === 'he' || !f ? T.he : f === 'en' ? T.en : f === 'script' ? T.script : f; }
@@ -92,36 +93,76 @@ function drawLine(c: C, W: number, H: number, l: number, d: number, g: number, l
   if (l < delay) return;
   const fam = famOf(T, ln.font);
   const weight = ln.weight ?? 400, style = ln.style ?? 'normal';
+  const anim = ln.anim ?? 'fade';
   let px = (ln.size ?? 0.07) * S;
   const maxW = Math.min(W * 0.88, S * 1.3);
   const ls = (ln.ls ?? 0) * S;
   (c as any).letterSpacing = ls ? `${ls}px` : '0px';
   setFont(c, style, weight, px, fam);
   let w = c.measureText(text).width;
-  if (w > maxW) { px *= maxW / w; setFont(c, style, weight, px, fam); w = c.measureText(text).width; }
+  if (anim !== 'vert' && w > maxW) { px *= maxW / w; setFont(c, style, weight, px, fam); w = c.measureText(text).width; }
   const heb = isHeb(text);
   c.direction = heb ? 'rtl' : 'ltr';
   c.textBaseline = 'middle';
   const cx = (ln.x ?? 0.5) * W, cy = (ln.y ?? 0.5) * H;
   const col = ln.color ?? T.ink;
   const outA = fadeOut > 0 ? clamp((d - l) / fadeOut) : 1;
+  const fillAt = (x: number, y: number) => {
+    if (ln.grad) { const gr = c.createLinearGradient(x - w / 2, y, x + w / 2, y); gr.addColorStop(0, ln.grad[0]); gr.addColorStop(1, ln.grad[1]); c.fillStyle = gr; } else c.fillStyle = col;
+  };
   c.save();
   c.globalAlpha = outA;
   c.fillStyle = col;
   if (ln.shadow) { c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = px * 0.25; c.shadowOffsetY = px * 0.06; }
-  const anim = ln.anim ?? 'fade';
+  if (ln.glow) { c.shadowColor = ln.glow; c.shadowBlur = px * 0.38; c.shadowOffsetY = 0; }
   c.textAlign = 'center';
-  if (anim === 'fade') { c.globalAlpha *= eIO(a); c.fillText(text, cx, cy); }
-  else if (anim === 'rise') { c.globalAlpha *= eO(a); c.fillText(text, cx, cy + (1 - eO(a)) * S * 0.04); }
-  else if (anim === 'pop') { const s = lerp(0.6, 1, eOB(a)); c.globalAlpha *= clamp(a * 3); c.translate(cx, cy); c.scale(s, s); c.fillText(text, 0, 0); }
-  else if (anim === 'slam') { const k = eO(clamp((l - delay) / 0.28)); const s = lerp(1.7, 1, k); c.globalAlpha *= clamp(k * 2); c.translate(cx, cy); c.scale(s, s); c.fillText(text, 0, 0); }
-  else if (anim === 'blur') { const k = eIO(a); try { c.filter = `blur(${((1 - k) * 0.03 * S).toFixed(1)}px)`; } catch { /* ללא תמיכה */ } c.globalAlpha *= k; c.fillText(text, cx, cy); c.filter = 'none'; }
-  else if (anim === 'wipe') {
+  if (anim === 'fade') { c.globalAlpha *= eIO(a); fillAt(cx, cy); c.fillText(text, cx, cy); }
+  else if (anim === 'rise') { c.globalAlpha *= eO(a); fillAt(cx, cy); c.fillText(text, cx, cy + (1 - eO(a)) * S * 0.04); }
+  else if (anim === 'pop') { const s = lerp(0.6, 1, eOB(a)); c.globalAlpha *= clamp(0.3 + a * 3); c.translate(cx, cy); c.scale(s, s); fillAt(0, 0); c.fillText(text, 0, 0); }
+  else if (anim === 'slam') { const k = eO(clamp((l - delay) / 0.28)); const s = lerp(1.7, 1, k); c.globalAlpha *= clamp(0.35 + k * 2); c.translate(cx, cy); c.scale(s, s); fillAt(0, 0); c.fillText(text, 0, 0); }
+  else if (anim === 'blur') { const k = eIO(a); try { c.filter = `blur(${((1 - k) * 0.03 * S).toFixed(1)}px)`; } catch { /* ללא תמיכה */ } c.globalAlpha *= k; fillAt(cx, cy); c.fillText(text, cx, cy); c.filter = 'none'; }
+  else if (anim === 'whip') {
+    // נכנס מהצד במהירות, עם שובל טשטוש אופקי, ונעצר
+    const k = clamp((l - delay) / Math.max(0.2, ln.dur ?? 0.5)), e = eO(k), dir = ln.sx ?? 1;
+    const dx = dir * (1 - e) * W * 0.85;
+    if (k < 1) for (let i = 8; i >= 1; i--) { c.globalAlpha = outA * 0.13 * (1 - k) * (1 - i / 9) * 1.5; fillAt(cx + dx, cy); c.fillText(text, cx + dx + dir * i * W * 0.026 * (1 - k), cy); }
+    c.globalAlpha = outA * clamp(k * 4); fillAt(cx + dx, cy); c.fillText(text, cx + dx, cy);
+  } else if (anim === 'smear') {
+    const k = eIO(clamp((l - delay) / Math.max(0.25, ln.dur ?? 0.55)));
+    c.translate(cx, cy); c.scale(1 + (1 - k) * 0.55, 1);
+    try { c.filter = `blur(${((1 - k) * 0.04 * S).toFixed(1)}px)`; } catch { /* ללא תמיכה */ }
+    c.globalAlpha *= clamp(k * 2.5); fillAt(0, 0); c.fillText(text, 0, 0); c.filter = 'none';
+  } else if (anim === 'zoom') {
+    const k = eO(clamp((l - delay) / Math.max(0.25, ln.dur ?? 0.5))); const s = lerp(2.3, 1, k);
+    c.translate(cx, cy); c.scale(s, s);
+    try { c.filter = `blur(${((1 - k) * 0.03 * S).toFixed(1)}px)`; } catch { /* ללא תמיכה */ }
+    c.globalAlpha *= clamp(0.3 + k * 2.2); fillAt(0, 0); c.fillText(text, 0, 0); c.filter = 'none';
+  } else if (anim === 'glitch') {
+    const k = clamp((l - delay) / Math.max(0.2, ln.dur ?? 0.5));
+    if (k < 1) {
+      const f = Math.floor((l - delay) * 30), r = rng(f * 7 + 3);
+      c.globalCompositeOperation = 'lighter';
+      for (const [colr, sg] of [['#ff2d6f', -1], ['#25e8ff', 1]] as const) { c.globalAlpha = outA * 0.55 * (1 - k); c.fillStyle = colr; c.fillText(text, cx + sg * S * 0.014 * (1 + r()), cy); }
+      c.globalCompositeOperation = 'source-over'; c.globalAlpha = outA * clamp(0.45 + (l - delay) * 9);
+      for (let i = 0; i < 4; i++) { c.save(); c.beginPath(); c.rect(0, cy - px + i * px * 0.5, W, px * 0.5); c.clip(); fillAt(cx, cy); c.fillText(text, cx + (r() - 0.5) * S * 0.06 * (1 - k), cy); c.restore(); }
+    } else { fillAt(cx, cy); c.fillText(text, cx, cy); }
+  } else if (anim === 'vert') {
+    const chars = text.split(MARKS).filter(Boolean), stp = ln.step ?? 0.2;
+    const cap = Math.min(px, (H * 0.68) / (chars.length * 1.3)); if (cap < px) { px = cap; setFont(c, style, weight, px, fam); }
+    const lh = px * 1.3, total = lh * (chars.length - 1);
+    c.direction = 'ltr';
+    chars.forEach((ch, i) => {
+      const k = clamp(((l - delay) - i * stp) / 0.35); if (k <= 0) return; const e = eOB(k);
+      c.save(); c.globalAlpha = outA * clamp(k * 3); c.translate(cx, cy - total / 2 + i * lh); c.scale(lerp(0.4, 1, e), lerp(0.4, 1, e));
+      if (ln.grad) c.fillStyle = i === chars.length - 1 ? ln.grad[1] : ln.grad[0]; else c.fillStyle = col;
+      c.fillText(ch, 0, 0); c.restore();
+    });
+  } else if (anim === 'wipe') {
     const k = eIO(a);
     c.beginPath();
     if (heb) c.rect(cx + w / 2 - w * k - px * 0.3, cy - px, w * k + px * 0.6, px * 2); else c.rect(cx - w / 2 - px * 0.3, cy - px, w * k + px * 0.6, px * 2);
     c.clip();
-    c.fillText(text, cx, cy);
+    fillAt(cx, cy); c.fillText(text, cx, cy);
   } else if (anim === 'type') {
     const n = Math.floor(clamp(a) * text.length);
     c.textAlign = heb ? 'right' : 'left';
@@ -172,6 +213,31 @@ function drawBg(c: C, W: number, H: number, g: number, p: any, T: Theme) {
       const gr = c.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col + 'cc'); gr.addColorStop(1, col + '00');
       c.fillStyle = gr; c.fillRect(0, 0, W, H);
     });
+  }
+  if (type === 'glow') {
+    // רקע כהה עם זוהר צבעוני שנע לאט, רשת עדינה וחלקיקים (הסגנון הקינטי)
+    const S = Math.min(W, H);
+    c.fillStyle = p.c1 ?? T.bg; c.fillRect(0, 0, W, H);
+    const gl: string[] = p.glows ?? [T.accent, T.bg2];
+    const pos = [[0.86 + 0.05 * Math.sin(g * 0.35), 0.06 + 0.04 * Math.cos(g * 0.3)], [0.1 + 0.05 * Math.cos(g * 0.28), 0.93 + 0.03 * Math.sin(g * 0.4)], [0.5 + 0.22 * Math.sin(g * 0.2), 0.5 + 0.16 * Math.cos(g * 0.25)]];
+    gl.slice(0, 3).forEach((col, i) => {
+      const r = Math.max(W, H) * (i === 2 ? 0.5 : 0.72);
+      const gr = c.createRadialGradient(pos[i][0] * W, pos[i][1] * H, 0, pos[i][0] * W, pos[i][1] * H, r);
+      gr.addColorStop(0, col + (i === 2 ? '66' : 'bb')); gr.addColorStop(1, col + '00'); c.fillStyle = gr; c.fillRect(0, 0, W, H);
+    });
+    if (p.grid !== false) {
+      c.save(); c.strokeStyle = `rgba(${p.gridRgb ?? '255,255,255'},${p.gridA ?? 0.045})`; c.lineWidth = 1;
+      const st = S * 0.09; c.beginPath();
+      for (let x = (W / 2) % st; x < W; x += st) { c.moveTo(x, 0); c.lineTo(x, H); }
+      for (let y = (H / 2) % st; y < H; y += st) { c.moveTo(0, y); c.lineTo(W, y); }
+      c.stroke(); c.restore();
+    }
+    c.save(); c.fillStyle = p.dotColor ?? '#ffffff';
+    for (const q of parts(p.seed ?? 5, p.dots ?? 38)) {
+      const tw = 0.25 + 0.75 * Math.abs(Math.sin(g * q.sp * 0.9 + q.ph)), y = ((q.y - g * 0.006 * q.sp) % 1 + 1) % 1;
+      c.globalAlpha = tw * (0.25 + q.k * 0.5) * (p.dotA ?? 1); c.beginPath(); c.arc(q.x * W, y * H, Math.max(1, S * (0.0018 + q.r * 0.0035)), 0, 6.3); c.fill();
+    }
+    c.restore();
   }
 }
 
@@ -272,6 +338,25 @@ function drawFx(c: C, W: number, H: number, l: number, d: number, g: number, p: 
   } else if (type === 'flash') {
     let k = 0; for (const t0 of p.times ?? []) { const tt = g - t0; if (tt >= 0) k = Math.max(k, Math.exp(-tt * (p.rate ?? 9))); }
     if (k > 0.01) { c.globalAlpha = k * (p.a ?? 0.8); c.fillStyle = p.color ?? '#fff'; c.fillRect(0, 0, W, H); }
+  } else if (type === 'shade') {
+    const top = p.top ?? 0.18, bot = p.bot ?? 0.62, rgb = p.rgb ?? '0,0,0';
+    const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, `rgba(${rgb},${top})`); gr.addColorStop(0.45, `rgba(${rgb},0)`); gr.addColorStop(1, `rgba(${rgb},${bot})`);
+    c.globalAlpha = 1; c.fillStyle = gr; c.fillRect(0, 0, W, H);
+  } else if (type === 'shapes') {
+    // משולשים ועיגולים מתאר שמתפזרים מנקודה בקצב
+    const cols: string[] = p.colors ?? T.palette; const bursts: number[] = p.bursts ?? [0];
+    const items = parts(p.seed ?? 31, p.n ?? 26);
+    c.lineWidth = Math.max(1.5, S * 0.0035);
+    for (const b of bursts) {
+      const tt = g - b; if (tt < 0 || tt > 2.4) continue;
+      items.forEach((q, i) => {
+        const ang = q.x * 6.283, v = (0.12 + q.r * 0.34) * S * (1 - Math.exp(-tt * 2.6)), x = W * (p.ox ?? 0.5) + Math.cos(ang) * v, y = H * (p.oy ?? 0.5) + Math.sin(ang) * v;
+        c.save(); c.translate(x, y); c.rotate(tt * (1 + q.sp) + q.ph); c.globalAlpha = Math.max(0, fade) * clamp(1 - tt / 2.4) * (p.a ?? 0.9); c.strokeStyle = cols[i % cols.length];
+        const r = S * (0.008 + q.k * 0.012); c.beginPath();
+        if (i % 3 === 0) c.arc(0, 0, r, 0, 6.3); else { c.moveTo(0, -r); c.lineTo(r * 0.9, r * 0.7); c.lineTo(-r * 0.9, r * 0.7); c.closePath(); }
+        c.stroke(); c.restore();
+      });
+    }
   } else if (type === 'tint') {
     c.globalAlpha = p.a ?? 0.12; c.fillStyle = p.color ?? '#c58a52'; c.fillRect(0, 0, W, H);
   }
@@ -498,7 +583,14 @@ function drawBadge(c: C, W: number, H: number, l: number, d: number, p: any, T: 
 function drawLogo(c: C, W: number, H: number, l: number, d: number, p: any, A: Assets) {
   const S = Math.min(W, H);
   const bg = p.bg ?? '#F7F3EE', ink = p.ink ?? '#4A3228';
-  c.fillStyle = bg; c.fillRect(0, 0, W, H);
+  if (bg !== 'none') { c.fillStyle = bg; c.fillRect(0, 0, W, H); }
+  if (p.mark) {
+    // סימן קשת שנצבע בקו זוהר מעל השם
+    const mk = clamp(l / 1.1), aw = S * 0.1, ah = S * 0.12, ax = W / 2 - aw / 2, ay = H * 0.43 - S * 0.2;
+    c.save(); const gr = c.createLinearGradient(ax, ay, ax + aw, ay + ah); gr.addColorStop(0, p.mark[0]); gr.addColorStop(1, p.mark[1]);
+    c.strokeStyle = gr; c.lineWidth = S * 0.012; c.lineCap = 'round'; if (p.markGlow) { c.shadowColor = p.mark[1]; c.shadowBlur = S * 0.04; }
+    const per = Math.PI * aw / 2 + ah * 2; c.setLineDash([per * eIO(mk), per]); archPath(c, ax, ay, aw, ah); c.stroke(); c.restore();
+  }
   const wk = eIO(clamp((l - 0.3) / 1.1)), pk = eO(clamp((l - 1.5) / 0.9));
   c.save();
   if (A.logo) {
@@ -522,6 +614,71 @@ function drawLogo(c: C, W: number, H: number, l: number, d: number, p: any, A: A
   }
   c.restore();
   if (p.line !== false) { c.save(); c.strokeStyle = ink; c.globalAlpha = 0.35 * pk; c.lineWidth = 1.5; const lw = S * 0.12 * pk; c.beginPath(); c.moveTo(W / 2 - lw, H * 0.43 + S * 0.075); c.lineTo(W / 2 + lw, H * 0.43 + S * 0.075); c.stroke(); c.restore(); }
+}
+
+// ---------- סצנות קינטיות ----------
+const two = (n: number) => String(Math.max(0, Math.floor(n))).padStart(2, '0');
+
+/** מסך מצלמה: סוגריים בפינות, REC מהבהב, שעון זמן, 4K 30 וסוללה */
+function drawRec(c: C, W: number, H: number, l: number, d: number, g: number, p: any) {
+  const S = Math.min(W, H), m = S * 0.055, ln = S * 0.058, col = p.color ?? '#ffffff';
+  const fade = Math.max(0, Math.min(1, l / 0.25, (d - l) / 0.25));
+  c.save(); c.globalAlpha = fade; c.strokeStyle = col; c.fillStyle = col; c.lineWidth = Math.max(2, S * 0.0038);
+  const corners: [number, number, number, number][] = [[m, m, 1, 1], [W - m, m, -1, 1], [m, H - m, 1, -1], [W - m, H - m, -1, -1]];
+  for (const [x, y, sx, sy] of corners) { c.beginPath(); c.moveTo(x + sx * ln, y); c.lineTo(x, y); c.lineTo(x, y + sy * ln); c.stroke(); }
+  const fs = S * 0.0225; c.font = `700 ${Math.round(fs)}px "Montserrat", "Heebo", sans-serif`; c.textBaseline = 'middle'; c.direction = 'ltr'; (c as any).letterSpacing = `${fs * 0.05}px`;
+  const ty = m + ln * 0.62;
+  if (Math.floor(g * 2) % 2 === 0) { c.fillStyle = '#ff3b30'; c.beginPath(); c.arc(m + ln * 0.5, ty, fs * 0.34, 0, 6.3); c.fill(); }
+  c.fillStyle = col; c.textAlign = 'left'; c.fillText('REC', m + ln * 0.5 + fs * 0.85, ty);
+  const tc = (p.tc0 ?? 0) + l; c.textAlign = 'right'; c.fillText(`00:00:${two(tc % 60)}:${two((tc % 1) * 30)}`, W - m - ln * 0.35, ty);
+  c.textAlign = 'left'; c.fillText(p.res ?? '4K 30', m + ln * 0.35, H - m - ln * 0.5);
+  const bw = S * 0.045, bh = S * 0.021, bx = W - m - ln * 0.35 - bw, by = H - m - ln * 0.5;
+  c.lineWidth = Math.max(1.5, S * 0.0028); rr(c, bx, by - bh / 2, bw, bh, bh * 0.25); c.stroke(); c.fillRect(bx + bw * 0.06, by - bh * 0.34, bw * 0.78, bh * 0.68); c.fillRect(bx + bw + 1, by - bh * 0.18, bw * 0.05, bh * 0.36);
+  c.restore();
+}
+
+/** כרטיסי תמונה צפים בפינות מעוגלות, על רקע מטושטש מהתמונה עצמה */
+function drawCards(c: C, W: number, H: number, l: number, d: number, g: number, p: any, A: Assets) {
+  const S = Math.min(W, H);
+  if (p.back !== false) {
+    const bg = frosted(imgOf(A, p.bi ?? p.items[0].i), W, H); const z = 1.25;
+    c.drawImage(bg, -W * (z - 1) / 2, -H * (z - 1) / 2, W * z, H * z); c.fillStyle = p.shade ?? 'rgba(18,8,24,.6)'; c.fillRect(0, 0, W, H);
+  }
+  for (const it of p.items) {
+    const k = clamp((l - it.t) / 0.75); if (k <= 0) continue;
+    const e = eOB(k), w = it.w * W, h = it.h * H, drift = Math.sin(g * 0.7 + it.t * 2.3) * S * 0.012;
+    c.save(); c.translate(it.x * W + (1 - eO(k)) * (it.dx ?? 0) * W, it.y * H + drift + (1 - eO(k)) * H * 0.22); c.rotate(((it.rot ?? 0) + (1 - e) * 7) * Math.PI / 180);
+    const sc = lerp(0.78, 1, e) * (1 + 0.04 * (l / Math.max(1, d))); c.scale(sc, sc); c.globalAlpha = clamp(k * 3);
+    c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = S * 0.045; c.shadowOffsetY = S * 0.016; rr(c, -w / 2, -h / 2, w, h, S * 0.03); c.fillStyle = '#222'; c.fill(); c.shadowColor = 'transparent';
+    c.save(); rr(c, -w / 2, -h / 2, w, h, S * 0.03); c.clip(); cover(c, imgOf(A, it.i), -w / 2, -h / 2, w, h, 1.06 + 0.06 * (l / Math.max(1, d)), Math.sin(it.t) * 0.3, 0); c.restore();
+    c.restore();
+  }
+}
+
+/** תמונה בגוון כפול (שני צבעים) בתוך מלבן, בכניסה מתרחבת */
+function drawDuo(c: C, W: number, H: number, l: number, d: number, p: any, A: Assets) {
+  const S = Math.min(W, H), r = p.rect ?? { x: 0.14, y: 0.12, w: 0.72, h: 0.52 };
+  if (p.bg) { c.fillStyle = p.bg; c.fillRect(0, 0, W, H); }
+  const k = clamp(l / 0.6), e = eOB(k), w = r.w * W * lerp(0.86, 1, e), h = r.h * H * lerp(0.86, 1, e), x = r.x * W + (r.w * W - w) / 2, y = r.y * H + (r.h * H - h) / 2;
+  c.save(); c.globalAlpha = clamp(k * 3); c.beginPath(); c.rect(x, y, w, h); c.clip();
+  if (p.mono !== false) { try { c.filter = 'grayscale(1) contrast(1.08) brightness(1.1)'; } catch { /* ללא תמיכה */ } }
+  cover(c, imgOf(A, p.i), x, y, w, h, 1.05 + 0.08 * (l / Math.max(1, d)), 0, 0); c.filter = 'none';
+  if (p.mono !== false) { c.globalCompositeOperation = 'multiply'; c.fillStyle = p.c1 ?? '#6a1b9a'; c.fillRect(x, y, w, h); c.globalCompositeOperation = 'screen'; c.globalAlpha *= 0.3; c.fillStyle = p.c2 ?? '#ff5fa2'; c.fillRect(x, y, w, h); }
+  c.restore(); void S;
+}
+
+/** כפתור מתאר עם כיתוב ופס זוהר שנע בקצה, כמו בסרטון ההשראה */
+function drawBtn(c: C, W: number, H: number, l: number, d: number, g: number, p: any, T: Theme) {
+  const S = Math.min(W, H), cx = W * 0.5, cy = H * (p.y ?? 0.5), bw = W * 0.62, bh = S * 0.105, col = p.color ?? '#fff';
+  const k = eIO(clamp(l / 0.7)), vis = Math.min(1, clamp(l / 0.25), clamp((d - l) / 0.3));
+  c.save(); c.globalAlpha = vis; c.textAlign = 'center'; c.textBaseline = 'middle';
+  if (p.small) { setFont(c, 'normal', 400, S * 0.04, famOf(T, 'he')); c.fillStyle = p.smallColor ?? 'rgba(255,255,255,.75)'; c.direction = isHeb(p.small) ? 'rtl' : 'ltr'; c.globalAlpha = vis * clamp(l / 0.4); c.fillText(p.small, cx, cy - bh * 1.05 + (1 - k) * S * 0.02); c.globalAlpha = vis; }
+  const per = 2 * (bw + bh); c.strokeStyle = col; c.lineWidth = Math.max(2, S * 0.0035); c.setLineDash([per * k, per]); c.strokeRect(cx - bw / 2, cy - bh / 2, bw, bh); c.setLineDash([]);
+  c.globalAlpha = vis * clamp((l - 0.4) / 0.3); setFont(c, 'normal', 800, S * 0.05, famOf(T, p.font ?? 'he')); c.fillStyle = col; c.direction = isHeb(p.text) ? 'rtl' : 'ltr'; c.fillText(p.text, cx, cy + S * 0.003);
+  const bx = lerp(cx - bw / 2 + bw * 0.04, cx + bw / 2 - bw * 0.04, 0.5 + 0.5 * Math.sin(g * 2.4)), gr = c.createLinearGradient(0, cy - bh / 2, 0, cy + bh / 2);
+  gr.addColorStop(0, (p.bar ?? '#c04bff') + '00'); gr.addColorStop(0.5, p.bar ?? '#c04bff'); gr.addColorStop(1, (p.bar ?? '#c04bff') + '00');
+  c.globalAlpha = vis * clamp((l - 0.6) / 0.3); c.fillStyle = gr; c.fillRect(bx - S * 0.003, cy - bh * 0.46, S * 0.006, bh * 0.92);
+  c.restore();
 }
 
 // ---------- מעברים ----------
@@ -549,6 +706,11 @@ function composite(c: C, cv: HTMLCanvasElement, kind: TransKind, k: number, W: n
     case 'circle': { c.beginPath(); c.arc(W / 2, H / 2, e * Math.hypot(W, H) * 0.52, 0, 6.3); c.clip(); c.drawImage(cv, 0, 0); break; }
     case 'diag': { const o = e * (W + H) * 1.1 - H * 0.1; c.beginPath(); c.moveTo(0, 0); c.lineTo(o, 0); c.lineTo(o - H * 0.5, H); c.lineTo(0, H); c.closePath(); c.clip(); c.drawImage(cv, 0, 0); break; }
     case 'flash': { if (k > 0.35) c.drawImage(cv, 0, 0); c.globalAlpha = a * (Math.sin(k * Math.PI) * 0.9); c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); break; }
+    case 'whipH': { const ox = (1 - eO(k)) * W * 1.05; for (let i = 7; i >= 0; i--) { c.globalAlpha = i === 0 ? a : a * 0.16 * (1 - k) * (1 - i / 8); c.drawImage(cv, ox + i * W * 0.032 * (1 - k), 0); } break; }
+    case 'glitch': { const n = 10, hh = H / n, r = rng(Math.floor(k * 24) + 5); for (let i = 0; i < n; i++) { const off = (1 - eO(k)) * (r() - 0.5) * W * 0.55; c.save(); c.beginPath(); c.rect(0, i * hh, W, hh + 1); c.clip(); c.globalAlpha = a * clamp(k * 3 + (r() < 0.3 ? 0.4 : 0)); c.drawImage(cv, off, 0); c.restore(); } break; }
+    case 'zoomBlur': { const s = lerp(1.5, 1, eO(k)); try { c.filter = `blur(${((1 - k) * 0.03 * Math.min(W, H)).toFixed(1)}px)`; } catch { /* ללא תמיכה */ } c.globalAlpha = a * clamp(k * 2.2); c.translate(W / 2, H / 2); c.scale(s, s); c.translate(-W / 2, -H / 2); c.drawImage(cv, 0, 0); c.filter = 'none'; break; }
+    case 'wipeR': { c.beginPath(); c.rect(W * (1 - e), 0, W * e + 1, H); c.clip(); c.drawImage(cv, 0, 0); break; }
+    case 'wipeL': { c.beginPath(); c.rect(0, 0, W * e + 1, H); c.clip(); c.drawImage(cv, 0, 0); break; }
     case 'blur': { try { c.filter = `blur(${((1 - k) * 0.04 * Math.min(W, H)).toFixed(1)}px)`; } catch { /* ללא תמיכה */ } c.globalAlpha = a * (e); c.drawImage(cv, 0, 0); c.filter = 'none'; break; }
     default: c.drawImage(cv, 0, 0);
   }
@@ -560,7 +722,7 @@ function drawScene(c: C, W: number, H: number, s: Scene, t: number, plan: Plan, 
   switch (s.kind) {
     case 'bg': drawBg(c, W, H, t, p, T); break;
     case 'fx': drawFx(c, W, H, l, d, t, p, T); break;
-    case 'title': for (const ln of p.lines as Line[]) drawLine(c, W, H, l, d, t, ln, T, p.out ?? 0.5); break;
+    case 'title': { const dr = p.drift ?? 0; if (dr) { const k = 1 + dr * u; c.translate(W / 2, H / 2); c.scale(k, k); c.translate(-W / 2, -H / 2); } for (const ln of p.lines as Line[]) drawLine(c, W, H, l, d, t, ln, T, p.out ?? 0.5); break; }
     case 'cover': drawCover(c, W, H, u, p, A); break;
     case 'blurcard': drawBlurCard(c, W, H, l, u, p, A, T); break;
     case 'arch': drawArch(c, W, H, l, u, p, A, T); break;
@@ -573,6 +735,10 @@ function drawScene(c: C, W: number, H: number, s: Scene, t: number, plan: Plan, 
     case 'wall': drawWall(c, W, H, l, d, p, A, T); break;
     case 'badge': drawBadge(c, W, H, l, d, p, T); break;
     case 'logo': drawLogo(c, W, H, l, d, p, A); break;
+    case 'rec': drawRec(c, W, H, l, d, t, p); break;
+    case 'cards': drawCards(c, W, H, l, d, t, p, A); break;
+    case 'duo': drawDuo(c, W, H, l, d, p, A); break;
+    case 'btn': drawBtn(c, W, H, l, d, t, p, T); break;
     default: break;
   }
 }

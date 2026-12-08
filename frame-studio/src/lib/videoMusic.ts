@@ -404,12 +404,62 @@ const STYLES: Record<string, Style> = {
     kit: { from: 0, dum: [0, 6, 8], tak: [2, 4, 10, 12, 14], clap: [4, 12], shaker: [0, 2, 4, 6, 8, 10, 12, 14], vol: 0.6 },
     pad: { vol: 0.2, atk: 0.8, rel: 1.2, cut: 1600, from: 2, wave: 'triangle' },
     fx: { riserFrom: 24, impactDeep: true, chime: bell } },
+  // ---- סגנונות לתבניות הקינטיות ----
+  // 11. קלטת חיה: סינת' פועם, ארפג'יו מהיר, קיק בארבע על הרצפה אחרי בנייה
+  pulse: { id: 'pulse', bpm: 120, bars: 15, tonic: 57, scale: MINOR, prog: [0, 5, 3, 4], seed: 111, rev: { secs: 1.8, wet: 0.35, bright: 0.55 }, dly: { beat: 0.75, fb: 0.38, wet: 0.35 },
+    pad: { vol: 0.32, atk: 1.2, rel: 1.4, cut: 1500, from: 0, wave: 'sawtooth' },
+    arp: { inst: pluck, vol: 0.36, from: 1, per: 2, pat: [0, 1, 2, 1, 2, 1, 0, 1], oct: 12, rev: 0.3, dly: 0.35 },
+    bass: { vol: 0.7, from: 4, pat: [[0, 2, 0], [2, 2, 0], [4, 2, 0], [6, 2, 0], [8, 2, 0], [10, 2, 0], [12, 2, 0], [14, 2, 2]] },
+    melody: { inst: vibes, range: [69, 89], rhythms: [R([[0, 3], [3, 1], [4, 4], [8, 2], [10, 2], [12, 4]]), R([[0, 2], [2, 2], [4, 2], [8, 6], [14, 2]])], vol: 0.45, from: 6, rev: 0.4, dly: 0.3, maxStep: 2 },
+    kit: { from: 4, kick: [0, 4, 8, 12], clap: [4, 12], hat: [2, 6, 10, 14], openHat: [14], vol: 0.62 },
+    fx: { riserFrom: 22.8, impactDeep: true, chime: bell } },
+  // 12. סגול קינטי: סינת'ווייב, בס קופצני, תוף סנר חזק
+  neon: { id: 'neon', bpm: 128, bars: 16, tonic: 60, scale: MINOR, prog: [0, 5, 2, 6], seed: 121, rev: { secs: 1.5, wet: 0.3, bright: 0.6 }, dly: { beat: 0.75, fb: 0.4, wet: 0.4 },
+    pad: { vol: 0.3, atk: 0.9, rel: 1.2, cut: 1900, from: 0, wave: 'sawtooth' },
+    arp: { inst: pluck, vol: 0.38, from: 2, per: 2, pat: [0, 2, 1, 2, 0, 2, 1, 2], oct: 12, rev: 0.28, dly: 0.4 },
+    bass: { vol: 0.72, from: 3, pat: [[0, 3, 0], [4, 3, 0], [8, 3, 0], [10, 2, 2], [12, 3, 0]] },
+    melody: { inst: bell, range: [72, 91], rhythms: [R([[0, 2], [2, 2], [4, 3], [7, 1], [8, 4], [12, 4]]), R([[0, 4], [4, 4], [8, 2], [10, 2], [12, 4]])], vol: 0.4, from: 6, rev: 0.5, dly: 0.4, maxStep: 2 },
+    kit: { from: 3, kick: [0, 4, 8, 12], snare: [4, 12], clap: [4, 12], hat: [0, 2, 4, 6, 8, 10, 12, 14], openHat: [6, 14], vol: 0.66 },
+    fx: { riserFrom: 23.5, impactDeep: true, chime: bell } },
+  // 13. זהב על שחור: קולנועי מתוח, פסנתר, נבל בס עמוק ותופי טאיקו
+  tension: { id: 'tension', bpm: 96, bars: 12, tonic: 55, scale: MINOR, prog: [0, 5, 3, 6], seed: 131, rev: { secs: 3.0, wet: 0.55, bright: 0.45 },
+    pad: { vol: 0.5, atk: 1.4, rel: 1.6, cut: 1800, from: 0, vib: true },
+    arp: { inst: piano, vol: 0.34, from: 1, per: 2, pat: [0, 1, 2, 1], oct: 0, rev: 0.4 },
+    bass: { vol: 0.62, from: 2, pat: [[0, 16, 0]] },
+    melody: { inst: piano, range: [62, 82], rhythms: [R([[0, 6], [6, 2], [8, 8]]), R([[0, 4], [4, 4], [8, 4], [12, 4]])], vol: 0.65, from: 4, maxStep: 2 },
+    kit: { from: 6, kick: [0, 10], snare: [12], vol: 0.45 },
+    taiko: [16.5, 17.5, 18.5, 19.5, 20.5, 21.0, 21.5, 22.0, 22.5, 23.0, 23.25, 23.5, 23.75, 24.25, 24.75, 25.25, 25.5, 25.75],
+    fx: { riserFrom: 22.0, impactDeep: true, chime: bell } },
+  // 14. ורוד אבקה: פעמונים רכים, ויברפון, שייקר, מתוק ובהיר
+  glass: { id: 'glass', bpm: 104, bars: 13, tonic: 62, scale: MAJOR, prog: [0, 4, 5, 3], seed: 141, rev: { secs: 2.6, wet: 0.55, bright: 0.65 }, dly: { beat: 0.75, fb: 0.4, wet: 0.45 },
+    pad: { vol: 0.34, atk: 1.2, rel: 1.6, cut: 1500, from: 0, wave: 'triangle' },
+    arp: { inst: bell, vol: 0.28, from: 1, per: 2, pat: [0, 1, 2, 1, 2, 1], oct: 12, rev: 0.6, dly: 0.4 },
+    bass: { vol: 0.5, from: 2, pat: [[0, 6, 0], [8, 6, 0], [14, 2, 2]] },
+    melody: { inst: vibes, range: [72, 93], rhythms: [R([[0, 4], [4, 2], [6, 2], [8, 8]]), R([[0, 3], [3, 1], [4, 4], [8, 4], [12, 4]])], vol: 0.5, from: 3, rev: 0.5, dly: 0.35, maxStep: 2 },
+    kit: { from: 3, kick: [0, 8], shaker: [0, 2, 4, 6, 8, 10, 12, 14], clap: [4, 12], vol: 0.4 },
+    fx: { riserFrom: 23.5, impactDeep: false, chime: bell } },
+  // 15. ים עמוק: פסנתר חשמלי, חצי זמן, בס עגול ואוויר
+  sleek: { id: 'sleek', bpm: 112, bars: 14, tonic: 59, scale: MINOR, prog: [0, 3, 5, 4], seven: true, seed: 151, rev: { secs: 2.4, wet: 0.45, bright: 0.5 }, dly: { beat: 0.75, fb: 0.35, wet: 0.35 },
+    pad: { vol: 0.3, atk: 1.2, rel: 1.4, cut: 1400, from: 0, wave: 'triangle' },
+    arp: { inst: epiano, vol: 0.46, from: 0, per: 4, pat: [0, 1, 2, 3], oct: 12, rev: 0.4, dly: 0.2 },
+    bass: { vol: 0.62, from: 2, pat: [[0, 6, 0], [6, 2, 0], [8, 6, 1], [14, 2, 0]] },
+    melody: { inst: pluck, range: [67, 88], rhythms: [R([[0, 2], [2, 2], [4, 4], [8, 2], [10, 2], [12, 4]]), R([[0, 3], [3, 1], [4, 2], [6, 2], [8, 8]])], vol: 0.45, from: 5, rev: 0.4, dly: 0.35, maxStep: 2 },
+    kit: { from: 3, kick: [0, 7, 10], snare: [8], clap: [8], hat: [0, 2, 4, 6, 8, 10, 12, 14], vol: 0.48, half: [14, 22] },
+    fx: { riserFrom: 23.3, impactDeep: true, chime: vibes } },
+  // 16. ברונזה: פסנתר חם, מיתרים, תופים רכים, אלגנטי
+  gold: { id: 'gold', bpm: 88, bars: 11, tonic: 62, scale: MAJOR, prog: [0, 5, 3, 4], seed: 161, rev: { secs: 3.0, wet: 0.5, bright: 0.5 },
+    pad: { vol: 0.5, atk: 1.6, rel: 1.8, cut: 2000, from: 0, vib: true },
+    arp: { inst: piano, vol: 0.34, from: 0, per: 2, pat: [0, 1, 2, 1], oct: 0, rev: 0.4 },
+    bass: { vol: 0.55, from: 2, pat: [[0, 8, 0], [8, 6, 0], [14, 2, 2]] },
+    melody: { inst: piano, range: [67, 88], rhythms: [R([[0, 6], [6, 2], [8, 4], [12, 4]]), R([[0, 4], [4, 4], [8, 8]])], vol: 0.8, from: 2, maxStep: 2 },
+    kit: { from: 3, kick: [0, 8], clap: [4, 12], shaker: [0, 2, 4, 6, 8, 10, 12, 14], vol: 0.4 },
+    fx: { riserFrom: 23.2, impactDeep: true, chime: bell } },
 };
 
 export const MUSIC_IDS = Object.keys(STYLES);
 
 /** תיקוני עוצמה לכל שכבה, נמדדו אוטומטית כך שהמנגינה בולטת על פני הליווי */
-const TRIM: Record<string, Record<string, number>> = {"lullaby": {"melody": 0.807, "arp": 0.894, "pad": 0.505, "bass": 0.104}, "acoustic": {"melody": 0.687, "arp": 3.297, "pad": 1.191, "bass": 0.208, "kit": 1.354}, "cinema": {"melody": 0.516, "arp": 0.617, "pad": 0.709, "bass": 0.186, "kit": 0.299}, "modern": {"melody": 0.752, "arp": 3.295, "pad": 1.237, "bass": 0.183, "kit": 0.812}, "energy": {"melody": 1.846, "arp": 2.418, "pad": 1.262, "bass": 0.167, "kit": 0.871}, "vintage": {"melody": 0.652, "arp": 0.893, "pad": 1.156, "bass": 0.187, "kit": 4.571}, "dream": {"melody": 1.044, "arp": 1.046, "pad": 0.627, "bass": 0.155}, "playful": {"melody": 0.767, "arp": 1.039, "pad": 1.294, "bass": 0.239, "kit": 1.34}, "emotional": {"melody": 0.612, "arp": 0.667, "pad": 0.646, "bass": 0.19, "kit": 0.285}, "festive": {"melody": 2.572, "arp": 1.033, "pad": 1.35, "bass": 0.222, "kit": 0.751}};
+const TRIM: Record<string, Record<string, number>> = {"lullaby": {"melody": 0.807, "arp": 0.894, "pad": 0.505, "bass": 0.104}, "acoustic": {"melody": 0.687, "arp": 3.297, "pad": 1.191, "bass": 0.208, "kit": 1.354}, "cinema": {"melody": 0.516, "arp": 0.617, "pad": 0.709, "bass": 0.186, "kit": 0.299}, "modern": {"melody": 0.752, "arp": 3.295, "pad": 1.237, "bass": 0.183, "kit": 0.812}, "energy": {"melody": 1.846, "arp": 2.418, "pad": 1.262, "bass": 0.167, "kit": 0.871}, "vintage": {"melody": 0.652, "arp": 0.893, "pad": 1.156, "bass": 0.187, "kit": 4.571}, "dream": {"melody": 1.044, "arp": 1.046, "pad": 0.627, "bass": 0.155}, "playful": {"melody": 0.767, "arp": 1.039, "pad": 1.294, "bass": 0.239, "kit": 1.34}, "emotional": {"melody": 0.612, "arp": 0.667, "pad": 0.646, "bass": 0.19, "kit": 0.285}, "festive": {"melody": 2.572, "arp": 1.033, "pad": 1.35, "bass": 0.222, "kit": 0.751}, "pulse": {"melody": 0.48, "arp": 2.631, "pad": 1.167, "bass": 0.172, "kit": 0.956}, "neon": {"melody": 0.508, "arp": 2.422, "pad": 1.191, "bass": 0.181, "kit": 1.12}, "tension": {"melody": 0.576, "arp": 0.575, "pad": 0.731, "bass": 0.188, "kit": 0.205}, "glass": {"melody": 0.548, "arp": 0.668, "pad": 0.857, "bass": 0.221, "kit": 1.055}, "sleek": {"melody": 2.028, "arp": 0.811, "pad": 0.835, "bass": 0.184, "kit": 1.021}, "gold": {"melody": 0.815, "arp": 0.626, "pad": 0.758, "bass": 0.197, "kit": 0.968}};
 
 /** מרנדר פס קול של 30 שניות (סטריאו). לוקח כמה שניות, ולכן יש להפעיל אותו פעם אחת ולשמור במטמון */
 export async function renderMusic(id: string, only?: string, trim?: Record<string, number>): Promise<AudioBuffer> {

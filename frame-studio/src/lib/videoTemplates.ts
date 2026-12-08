@@ -8,7 +8,7 @@ const LOGO_AT = 26;
 
 export interface TemplateMeta {
   id: string; name: string; blurb: string; bpm: number; bars: number; music: string;
-  usesAge?: boolean; defaultAge?: string; swatch: [string, string]; theme: Theme;
+  usesAge?: boolean; defaultAge?: string; swatch: [string, string]; theme: Theme; family?: 'classic' | 'kinetic';
 }
 
 const mk = (o: Partial<Theme> & Pick<Theme, 'bg' | 'bg2' | 'ink' | 'accent' | 'he' | 'en'>): Theme => ({
@@ -16,26 +16,48 @@ const mk = (o: Partial<Theme> & Pick<Theme, 'bg' | 'bg2' | 'ink' | 'accent' | 'h
 });
 
 export const TEMPLATES: TemplateMeta[] = [
-  { id: 'lullaby', name: 'שיר ערש', blurb: 'ניו בורן. קשתות רכות, כוכבים וקרם, פס קול של תיבת נגינה.', bpm: 64, bars: 8, music: 'lullaby', swatch: ['#F7EFE7', '#EFD9CF'],
+  { id: 'lullaby', family: 'classic', name: 'שיר ערש', blurb: 'ניו בורן. קשתות רכות, כוכבים וקרם, פס קול של תיבת נגינה.', bpm: 64, bars: 8, music: 'lullaby', swatch: ['#F7EFE7', '#EFD9CF'],
     theme: mk({ bg: '#F7EFE7', bg2: '#EFD9CF', ink: '#6A4F43', soft: '#B99A86', accent: '#C8A27C', he: 'Playpen Sans Hebrew', en: 'Great Vibes', script: 'Great Vibes' }) },
-  { id: 'polaroid', name: 'פולארויד', blurb: 'תמונות נופלות כמו פולארויד על שולחן, עם כיתוב בכתב יד.', bpm: 96, bars: 12, music: 'acoustic', swatch: ['#EADFCF', '#B9825A'],
+  { id: 'polaroid', family: 'classic', name: 'פולארויד', blurb: 'תמונות נופלות כמו פולארויד על שולחן, עם כיתוב בכתב יד.', bpm: 96, bars: 12, music: 'acoustic', swatch: ['#EADFCF', '#B9825A'],
     theme: mk({ bg: '#EADFCF', bg2: '#DCC9AE', ink: '#4A3A30', accent: '#B9825A', he: 'Gveret Levin', en: 'Dancing Script', script: 'Dancing Script' }) },
-  { id: 'cinema', name: 'קולנועי', blurb: 'פסים שחורים, תנועת מצלמה איטית, כותרות מוקלדות ופסנתר.', bpm: 80, bars: 10, music: 'cinema', swatch: ['#141110', '#D9A36B'],
+  { id: 'cinema', family: 'classic', name: 'קולנועי', blurb: 'פסים שחורים, תנועת מצלמה איטית, כותרות מוקלדות ופסנתר.', bpm: 80, bars: 10, music: 'cinema', swatch: ['#141110', '#D9A36B'],
     theme: mk({ bg: '#141110', bg2: '#2B211B', ink: '#F3E9DC', accent: '#D9A36B', he: 'Frank Ruhl Libre', en: 'Cormorant Garamond', script: 'Cormorant Garamond', dark: true }) },
-  { id: 'collage', name: 'קולאז׳ חי', blurb: 'משבצות קופצות על הקצב, קונפטי ושם גדול. מודרני ושמח.', bpm: 128, bars: 16, music: 'modern', swatch: ['#F3E4D8', '#E0A18C'],
+  { id: 'collage', family: 'classic', name: 'קולאז׳ חי', blurb: 'משבצות קופצות על הקצב, קונפטי ושם גדול. מודרני ושמח.', bpm: 128, bars: 16, music: 'modern', swatch: ['#F3E4D8', '#E0A18C'],
     theme: mk({ bg: '#F3E4D8', bg2: '#EAD2C4', ink: '#5A4033', accent: '#E0A18C', he: 'Rubik', en: 'Montserrat', script: 'Montserrat' }) },
-  { id: 'reel', name: 'ריל מהיר', blurb: 'חיתוכים בקצב, הבזקים ושם גדול. אנרגיה לרשתות.', bpm: 120, bars: 15, music: 'energy', swatch: ['#1F1713', '#FF7A59'],
+  { id: 'reel', family: 'classic', name: 'ריל מהיר', blurb: 'חיתוכים בקצב, הבזקים ושם גדול. אנרגיה לרשתות.', bpm: 120, bars: 15, music: 'energy', swatch: ['#1F1713', '#FF7A59'],
     theme: mk({ bg: '#1F1713', bg2: '#33261E', ink: '#FFF4E8', accent: '#FF7A59', he: 'Karantina', en: 'Montserrat', script: 'Montserrat', dark: true }) },
-  { id: 'film', name: 'פילם וינטג׳', blurb: 'סרט צילום שנע על המסך, גוון חם, אבק וכתיבה במכונת כתיבה.', bpm: 88, bars: 11, music: 'vintage', swatch: ['#2B2018', '#C9A06B'],
+  { id: 'film', family: 'classic', name: 'פילם וינטג׳', blurb: 'סרט צילום שנע על המסך, גוון חם, אבק וכתיבה במכונת כתיבה.', bpm: 88, bars: 11, music: 'vintage', swatch: ['#2B2018', '#C9A06B'],
     theme: mk({ bg: '#2B2018', bg2: '#3A2C21', ink: '#F2E3C6', accent: '#C9A06B', he: 'Frank Ruhl Libre', en: 'Playfair Display', script: 'Playfair Display', dark: true }) },
-  { id: 'dream', name: 'חלומי פסטל', blurb: 'רקע מטושטש בצבעי פסטל, זוהר וניצוצות. רך ורגוע.', bpm: 56, bars: 7, music: 'dream', swatch: ['#F6EAF0', '#D8A7B8'],
+  { id: 'dream', family: 'classic', name: 'חלומי פסטל', blurb: 'רקע מטושטש בצבעי פסטל, זוהר וניצוצות. רך ורגוע.', bpm: 56, bars: 7, music: 'dream', swatch: ['#F6EAF0', '#D8A7B8'],
     theme: mk({ bg: '#F6EAF0', bg2: '#E6EEF5', ink: '#7A6577', accent: '#D8A7B8', he: 'Heebo', en: 'Cormorant Garamond', script: 'Dancing Script' }) },
-  { id: 'birthday', name: 'יום הולדת', blurb: 'דגלונים, בלונים וקונפטי, עם מספר גדול של הגיל.', bpm: 104, bars: 13, music: 'playful', usesAge: true, defaultAge: '1', swatch: ['#FFF3E4', '#F28C6B'],
+  { id: 'birthday', family: 'classic', name: 'יום הולדת', blurb: 'דגלונים, בלונים וקונפטי, עם מספר גדול של הגיל.', bpm: 104, bars: 13, music: 'playful', usesAge: true, defaultAge: '1', swatch: ['#FFF3E4', '#F28C6B'],
     theme: mk({ bg: '#FFF3E4', bg2: '#FFE0D0', ink: '#5B4136', accent: '#F28C6B', he: 'Suez One', en: 'Dancing Script', script: 'Dancing Script', palette: ['#F28C6B', '#F6C453', '#8CC7B5', '#B7A0D8', '#F29BB5'] }) },
-  { id: 'wall', name: 'קיר משפחה', blurb: 'מסגרות זהב שנתלות אחת אחת על קיר, ופסנתר עם כינורות.', bpm: 72, bars: 9, music: 'emotional', swatch: ['#F6F1E9', '#B8935A'],
+  { id: 'wall', family: 'classic', name: 'קיר משפחה', blurb: 'מסגרות זהב שנתלות אחת אחת על קיר, ופסנתר עם כינורות.', bpm: 72, bars: 9, music: 'emotional', swatch: ['#F6F1E9', '#B8935A'],
     theme: mk({ bg: '#F6F1E9', bg2: '#EFE7DA', ink: '#3F3A35', accent: '#B8935A', he: 'Frank Ruhl Libre', en: 'Cormorant Garamond', script: 'Cormorant Garamond' }) },
-  { id: 'halaka', name: 'חלאקה', blurb: 'חגיגי ומכובד: כחול וזהב, קשתות, ברכה ומספר השנים.', bpm: 112, bars: 14, music: 'festive', usesAge: true, defaultAge: '3', swatch: ['#F5EEE0', '#C9A24B'],
+  { id: 'halaka', family: 'classic', name: 'חלאקה', blurb: 'חגיגי ומכובד: כחול וזהב, קשתות, ברכה ומספר השנים.', bpm: 112, bars: 14, music: 'festive', usesAge: true, defaultAge: '3', swatch: ['#F5EEE0', '#C9A24B'],
     theme: mk({ bg: '#F5EEE0', bg2: '#EBDDC3', ink: '#1F3A5F', accent: '#C9A24B', he: 'Frank Ruhl Libre', en: 'Cormorant Garamond', script: 'Cormorant Garamond', palette: ['#C9A24B', '#E4C779', '#1F3A5F', '#ffffff'] }) },
+
+  // ---------- משפחה קינטית: בהשראת סרטוני שיווק מודרניים (טיפוגרפיה גדולה, מסך מצלמה, טשטוש תנועה) ----------
+  { id: 'rec', name: 'קלטת חיה', blurb: 'מסך מצלמה REC על הצילומים, ואז כתוביות ענקיות על רקע סגול זוהר.', bpm: 120, bars: 15, music: 'pulse', swatch: ['#150D1C', '#E0468F'], family: 'kinetic',
+    theme: mk({ bg: '#150D1C', bg2: '#4A1566', ink: '#FFFFFF', accent: '#E0468F', he: 'Rubik', en: 'Montserrat', dark: true, grad: ['#FFFFFF', '#F57AB9'], glows: ['#7B2FF7', '#E0246F', '#3B0F6B'] }) },
+  { id: 'kinetic', name: 'סגול קינטי', blurb: 'מילים גדולות שנכנסות בקצב, כרטיסי תמונה צפים וטשטוש תנועה.', bpm: 128, bars: 16, music: 'neon', swatch: ['#0F0B1D', '#A855F7'], family: 'kinetic',
+    theme: mk({ bg: '#0F0B1D', bg2: '#2A1A5E', ink: '#FFFFFF', accent: '#A855F7', he: 'Rubik', en: 'Montserrat', dark: true, grad: ['#FFFFFF', '#C4A1FF'], glows: ['#5B2BD6', '#C026A3', '#1E1B4B'] }) },
+  { id: 'flashw', name: 'פלאש לבן', blurb: 'חיתוכים עם הבזקי לבן, מילים בגרדיאנט ותמונות בשני גוונים.', bpm: 120, bars: 15, music: 'energy', swatch: ['#FFFFFF', '#F0489A'], family: 'kinetic',
+    theme: mk({ bg: '#FFFFFF', bg2: '#F3E8FF', ink: '#1D1426', accent: '#F0489A', he: 'Rubik', en: 'Montserrat', light: true, grad: ['#7B2FF7', '#F0489A'], glows: ['#E9D5FF', '#FBCFE8', '#FFFFFF'], palette: ['#7B2FF7', '#F0489A', '#C084FC', '#FB7185'] }) },
+  { id: 'goldblk', name: 'זהב על שחור', blurb: 'שחור עמוק, כתוביות זהב עם סטטיק קל, מסך מצלמה ויוקרה.', bpm: 96, bars: 12, music: 'tension', swatch: ['#0B0907', '#D4AF37'], family: 'kinetic',
+    theme: mk({ bg: '#0B0907', bg2: '#3A2A10', ink: '#F8EFD6', accent: '#D4AF37', he: 'Rubik', en: 'Montserrat', dark: true, grad: ['#F6E2A8', '#C9A24B'], glows: ['#8A6A2F', '#3A2A10', '#1A1408'] }) },
+  { id: 'rose', name: 'ורוד אבקה', blurb: 'רך ובהיר: קרם וורוד אבקה, כתוביות עדינות וכרטיסים צפים.', bpm: 104, bars: 13, music: 'glass', swatch: ['#F7ECE7', '#C9777F'], family: 'kinetic',
+    theme: mk({ bg: '#F7ECE7', bg2: '#F1B6BD', ink: '#5B3A36', accent: '#C9777F', he: 'Rubik', en: 'Montserrat', light: true, grad: ['#C9777F', '#8E4B52'], glows: ['#F1B6BD', '#F6D9C4', '#FFFFFF'] }) },
+  { id: 'ocean', name: 'ים עמוק', blurb: 'כחול עמוק וטורקיז, מסך מצלמה, גלים של תנועה ותמונות גדולות.', bpm: 112, bars: 14, music: 'sleek', swatch: ['#06141F', '#22D3EE'], family: 'kinetic',
+    theme: mk({ bg: '#06141F', bg2: '#0E4A66', ink: '#FFFFFF', accent: '#22D3EE', he: 'Rubik', en: 'Montserrat', dark: true, grad: ['#FFFFFF', '#7DD3FC'], glows: ['#0E7490', '#1D4ED8', '#082F49'] }) },
+  { id: 'ember', name: 'אש וקרם', blurb: 'קרם וכתום בוער, חיתוך בכל פעמה, שמות ענקיים ואנרגיה גבוהה.', bpm: 128, bars: 16, music: 'modern', swatch: ['#FFF3E6', '#FF6B2C'], family: 'kinetic',
+    theme: mk({ bg: '#FFF3E6', bg2: '#FFD9B8', ink: '#2A140B', accent: '#FF6B2C', he: 'Rubik', en: 'Montserrat', light: true, grad: ['#FF6B2C', '#E11D48'], glows: ['#FFB27A', '#FF8F5C', '#FFFFFF'], palette: ['#FF6B2C', '#E11D48', '#FDBA74', '#2A140B'] }) },
+  { id: 'forest', name: 'יער', blurb: 'ירוק עמוק וקרם, תנועה איטית ושורות שגדלות כמו עצים.', bpm: 80, bars: 10, music: 'cinema', swatch: ['#0C1A14', '#A3B86C'], family: 'kinetic',
+    theme: mk({ bg: '#0C1A14', bg2: '#14532D', ink: '#F4EFE0', accent: '#A3B86C', he: 'Rubik', en: 'Montserrat', dark: true, grad: ['#F4EFE0', '#C8D98A'], glows: ['#14532D', '#365314', '#0A2E1B'] }) },
+  { id: 'neon', name: 'ניאון מנטה', blurb: 'מנטה וורוד ניאון על כהה, זוהר סביב המילים ומשולשים מתפזרים.', bpm: 104, bars: 13, music: 'playful', swatch: ['#0A0614', '#00E5B0'], family: 'kinetic',
+    theme: mk({ bg: '#0A0614', bg2: '#1B1034', ink: '#FFFFFF', accent: '#00E5B0', he: 'Rubik', en: 'Montserrat', dark: true, grad: ['#7DFFE0', '#FF7AC0'], glows: ['#00E5B0', '#FF3D9A', '#25155A'], palette: ['#00E5B0', '#FF3D9A', '#7DFFE0', '#FFFFFF'] }) },
+  { id: 'bronze', name: 'ברונזה', blurb: 'בצבעי המותג: חום וברונזה חמים, מסך מצלמה אלגנטי וסיום עדין.', bpm: 88, bars: 11, music: 'gold', swatch: ['#1D130E', '#C99A6B'], family: 'kinetic',
+    theme: mk({ bg: '#1D130E', bg2: '#5A3A28', ink: '#F6EBDC', accent: '#C99A6B', he: 'Rubik', en: 'Montserrat', dark: true, grad: ['#F6EBDC', '#D9B48B'], glows: ['#8A5A3C', '#3D2417', '#2A1A12'] }) },
 ];
 
 export const tplById = (id: string) => TEMPLATES.find((t) => t.id === id) ?? TEMPLATES[0];
@@ -55,6 +77,16 @@ export function defaultsFor(id: string, gender: 'boy' | 'girl', name = ''): Pick
     birthday: ['מזל טוב', 'Happy Birthday', 'עוד שנה של אושר'],
     wall: ['המשפחה שלנו', 'Family is everything', ''],
     halaka: ['חלאקה', boy ? 'יגדל לתורה, לחופה ולמעשים טובים' : 'תגדל לתורה, לחופה ולמעשים טובים', 'מזל טוב'],
+    rec: ['הרגע הנכון.', 'לתפוס את', 'נשאר איתנו לתמיד'],
+    kinetic: ['הזמן עובר', 'הרגעים נשארים', 'כל חיוך הוא סיפור'],
+    flashw: ['חיוך אחד', 'עולם שלם', 'מזל טוב'],
+    goldblk: ['רגעים של זהב', 'שנצרבים בלב', 'לתמיד'],
+    rose: [welcome, 'אהבה בלי סוף', 'הלב שלנו התרחב'],
+    ocean: ['גלים של אושר', 'אל החוף של המשפחה', 'ביחד'],
+    ember: ['יש כאלה', 'שמאירים לנו', 'את כל החיים'],
+    forest: ['גדלים ביחד', 'שורשים חזקים', 'ענפים לשמיים'],
+    neon: ['וואו', 'איזה כיף', 'להיות ילד'],
+    bronze: ['זכרונות', 'ששווה לשמור', 'מזל טוב'],
   };
   const [line1, line2, line3] = d[id] ?? d.lullaby;
   return { line1, line2, line3, age: tplById(id).defaultAge ?? '' };
@@ -63,7 +95,7 @@ export function defaultsFor(id: string, gender: 'boy' | 'girl', name = ''): Pick
 export const FONT_PRELOAD: string[] = [
   '400 40px "Playpen Sans Hebrew"', '400 40px "Gveret Levin"', '400 40px "Frank Ruhl Libre"', '700 40px "Rubik"', '400 40px "Karantina"', '400 40px "Heebo"', '400 40px "Suez One"',
   '400 40px "Great Vibes"', '500 40px "Dancing Script"', '400 40px "Cormorant Garamond"', 'italic 400 40px "Cormorant Garamond"', 'italic 400 40px "Playfair Display"', '400 40px "Playfair Display"',
-  '300 40px "Montserrat"', '500 40px "Montserrat"', '600 40px "Montserrat"',
+  '300 40px "Montserrat"', '500 40px "Montserrat"', '600 40px "Montserrat"', '700 40px "Montserrat"', '800 40px "Rubik"', '400 40px "Secular One"',
 ];
 export async function ensureVideoFonts() {
   await Promise.all(FONT_PRELOAD.map((f) => document.fonts.load(f, 'אבגABCabc0123').catch(() => undefined)));
@@ -81,6 +113,7 @@ function logoScene(T: Theme): Scene {
 
 export function buildPlan(id: string, I: TplInput): Plan {
   const meta = tplById(id), T = meta.theme;
+  if (meta.family === 'kinetic') return buildKinetic(id, I, meta);
   const B = TEMPLATE_SECONDS / meta.bars;
   const sc: Scene[] = [];
   const END = 26.6;
@@ -201,5 +234,107 @@ export function buildPlan(id: string, I: TplInput): Plan {
     sc.push(S('title', 24.0, END, { lines: [{ text: nm(I), font: 'he', size: 0.13, y: 0.5, anim: 'fade' }, { text: I.date, font: 'he', size: 0.045, y: 0.6, anim: 'fade', delay: 0.4, color: gold }], out: 0.5 }));
   }
   sc.push(logoScene(T));
+  return { id, total: TEMPLATE_SECONDS, bpm: meta.bpm, theme: T, scenes: sc };
+}
+
+// ---------- משפחת התבניות הקינטיות ----------
+// כל תבנית היא תסריט של קטעים (מסך מצלמה, אות אחר אות, כרטיסים, כפתור, מילים בקצב, תמונה בשני גוונים...)
+// שמתוזמנים לפעמות של פס הקול שלה, ועם אפשרויות סגנון שונות לכל תבנית.
+type Seg = 'rec' | 'vert' | 'kin' | 'cards' | 'btn' | 'beat' | 'duo' | 'photo' | 'big';
+interface KStyle {
+  script: [Seg, number][]; titleAnim: string; wordAnim: string; smallAnim: string; trans: TransKind; flash: string; rec: string;
+  duo: [string, string]; recDark?: boolean; glowText?: string; shapes?: boolean; bgGrid?: boolean; bar: string; btnColor: string; cardsShade: string; tcSkew: number;
+}
+const KSTYLES: Record<string, KStyle> = {
+  rec: { script: [['rec', 4], ['vert', 2], ['kin', 2.4], ['cards', 3.4], ['btn', 2], ['beat', 4], ['duo', 3], ['big', 2.6]], titleAnim: 'smear', wordAnim: 'slam', smallAnim: 'whip', trans: 'whipH', flash: '#ffffff', rec: '#ffffff', duo: ['#6a1b9a', '#ff5fa2'], shapes: true, bar: '#c04bff', btnColor: '#ffffff', cardsShade: 'rgba(18,8,24,.6)', tcSkew: 0 },
+  kinetic: { script: [['kin', 3], ['beat', 4], ['cards', 3.5], ['kin', 2.5], ['duo', 3], ['beat', 3.5], ['big', 2.5]], titleAnim: 'whip', wordAnim: 'slam', smallAnim: 'smear', trans: 'whipH', flash: '#ffffff', rec: '#ffffff', duo: ['#5b2bd6', '#e879f9'], shapes: true, bar: '#a855f7', btnColor: '#ffffff', cardsShade: 'rgba(15,11,29,.62)', tcSkew: 1 },
+  flashw: { script: [['photo', 3], ['kin', 2.2], ['beat', 3.6], ['duo', 3], ['photo', 3], ['beat', 3.6], ['big', 2.6]], titleAnim: 'zoom', wordAnim: 'slam', smallAnim: 'whip', trans: 'wipeR', flash: '#ffffff', rec: '#ffffff', duo: ['#7b2ff7', '#ff8bc1'], shapes: true, bar: '#f0489a', btnColor: '#1d1426', cardsShade: 'rgba(255,255,255,.5)', tcSkew: 2 },
+  goldblk: { script: [['rec', 3.2], ['kin', 3], ['btn', 2], ['photo', 3.4], ['beat', 3.6], ['duo', 3.2], ['big', 2.8]], titleAnim: 'glitch', wordAnim: 'glitch', smallAnim: 'fade', trans: 'glitch', flash: '#f6e2a8', rec: '#f6e2a8', duo: ['#6b4a14', '#f0cf7a'], bar: '#f0cf7a', btnColor: '#f6e2a8', cardsShade: 'rgba(11,9,7,.6)', tcSkew: 3 },
+  rose: { script: [['kin', 3], ['cards', 4], ['btn', 2.2], ['duo', 3.2], ['photo', 3.4], ['kin', 3], ['big', 2.8]], titleAnim: 'blur', wordAnim: 'pop', smallAnim: 'rise', trans: 'zoomBlur', flash: '#ffffff', rec: '#ffffff', duo: ['#b4636d', '#f6c9c4'], bar: '#c9777f', btnColor: '#5b3a36', cardsShade: 'rgba(247,236,231,.55)', tcSkew: 4 },
+  ocean: { script: [['rec', 3.6], ['kin', 2.6], ['cards', 3.6], ['beat', 3.4], ['photo', 3], ['vert', 2.2], ['big', 2.6]], titleAnim: 'whip', wordAnim: 'zoom', smallAnim: 'whip', trans: 'whipH', flash: '#bdf4ff', rec: '#bdf4ff', duo: ['#0e4a66', '#22d3ee'], shapes: true, bar: '#22d3ee', btnColor: '#ffffff', cardsShade: 'rgba(6,20,31,.62)', tcSkew: 5 },
+  ember: { script: [['beat', 3.4], ['photo', 2.8], ['kin', 2.4], ['beat', 3.4], ['duo', 3], ['cards', 3.4], ['big', 2.8]], titleAnim: 'slam', wordAnim: 'slam', smallAnim: 'whip', trans: 'wipeL', flash: '#ff6b2c', rec: '#ffffff', duo: ['#c2410c', '#fdba74'], shapes: true, bar: '#ff6b2c', btnColor: '#2a140b', cardsShade: 'rgba(255,243,230,.5)', tcSkew: 6 },
+  forest: { script: [['photo', 3.4], ['vert', 2.4], ['kin', 3], ['cards', 4], ['duo', 3.2], ['kin', 2.8], ['big', 3]], titleAnim: 'blur', wordAnim: 'pop', smallAnim: 'fade', trans: 'zoomBlur', flash: '#e8f5c8', rec: '#e8f5c8', duo: ['#14532d', '#a3b86c'], bar: '#a3b86c', btnColor: '#f4efe0', cardsShade: 'rgba(10,30,22,.6)', tcSkew: 7 },
+  neon: { script: [['kin', 2.6], ['vert', 2.2], ['beat', 3.6], ['cards', 3.4], ['btn', 2], ['beat', 3.6], ['big', 2.8]], titleAnim: 'zoom', wordAnim: 'slam', smallAnim: 'whip', trans: 'glitch', flash: '#7dffe0', rec: '#7dffe0', duo: ['#0a5a4a', '#ff7ac0'], glowText: '#00e5b0', shapes: true, bar: '#ff3d9a', btnColor: '#7dffe0', cardsShade: 'rgba(10,6,20,.6)', tcSkew: 8 },
+  bronze: { script: [['rec', 3.4], ['kin', 2.8], ['photo', 3.2], ['cards', 3.6], ['duo', 3.2], ['btn', 2.2], ['big', 2.8]], titleAnim: 'smear', wordAnim: 'pop', smallAnim: 'fade', trans: 'zoomBlur', flash: '#f6ebdc', rec: '#f6ebdc', duo: ['#5a3a28', '#e9c9a6'], bar: '#d9b48b', btnColor: '#f6ebdc', cardsShade: 'rgba(29,19,14,.6)', tcSkew: 9 },
+};
+
+function buildKinetic(id: string, I: TplInput, meta: TemplateMeta): Plan {
+  const T = meta.theme, st = KSTYLES[id], B = 60 / meta.bpm, END = 26.6, name = nm(I);
+  const sc: Scene[] = [];
+  const grad = T.grad!, light = !!T.light;
+  const H = { font: 'he', weight: 800 } as const;
+  const texts = [I.line1, I.line2, I.line3].filter(Boolean);
+  let ti = 0; const next = () => texts[ti++ % Math.max(1, texts.length)] || name;
+  const toks = [...texts.join(' ').split(/\s+/).filter(Boolean)];
+  let pi = 0; const nextPhoto = () => pi++;
+  const snap = (t: number) => Math.round(t / B) * B;
+  const glowP = { type: 'glow', c1: T.bg, glows: T.glows, gridRgb: light ? '90,60,70' : '255,255,255', gridA: light ? 0.05 : 0.045, dotColor: light ? '#a06070' : '#ffffff', dotA: light ? 0.6 : 1, seed: 5 + st.tcSkew };
+  sc.push(S('bg', 0, END, id === 'flashw' || id === 'ember' ? { type: 'glow', c1: T.bg, glows: T.glows, grid: false, dots: 16, dotColor: T.accent, dotA: 0.5 } : glowP));
+  // גבולות הקטעים, מוצמדים לפעמות
+  const total = st.script.reduce((a, [, w]) => a + w, 0), bounds: number[] = [0]; let acc = 0;
+  st.script.forEach(([, w], k) => { acc += w; bounds.push(k === st.script.length - 1 ? END : Math.min(END, snap((acc / total) * 26))); });
+  const flashes: number[] = [];
+  const kb2 = (i: number) => ({ z0: i % 2 ? 1.16 : 1.02, z1: i % 2 ? 1.02 : 1.16, x0: i % 3 === 0 ? -0.4 : 0.4, x1: i % 3 === 0 ? 0.4 : -0.4, y0: 0, y1: i % 2 ? 0.2 : -0.2 });
+  const tint = (c: string) => ({ color: c, a: light ? 0 : 0.06 });
+
+  st.script.forEach(([seg], k) => {
+    const t0 = bounds[k], t1 = bounds[k + 1], d = t1 - t0, last = k === st.script.length - 1;
+    if (k > 0) flashes.push(t0);
+    const inK = k === 0 ? undefined : st.trans;
+    if (seg === 'rec') {
+      const piece = Math.max(1.4, snap(d / Math.max(1, Math.round(d / (4 * B)))));
+      for (let q = 0, a = t0; a < t1 - 0.2; q++, a += piece) {
+        const b = Math.min(t1, a + piece), ph = nextPhoto();
+        sc.push(S('cover', a, b, { i: ph, kb: kb2(ph), tint: tint(T.accent) }, q === 0 && k > 0 ? inK : 'flash', 0.22));
+        sc.push(S('fx', a, b, { type: 'shade', top: 0.3, bot: 0.55 }));
+        sc.push(S('rec', a, b, { tc0: 2 + st.tcSkew * 3.1 + (a - t0), color: st.rec }));
+        if (q > 0) flashes.push(a);
+      }
+      sc.push(S('title', t0 + piece * 0.6, Math.min(t1, t0 + piece * 2.4), { lines: [{ text: next(), ...H, size: 0.062, y: 0.84, anim: st.smallAnim, color: '#fff', shadow: true }], out: 0.25 }));
+    } else if (seg === 'vert') {
+      sc.push(S('title', t0, t1, { lines: [{ text: name, ...H, size: 0.18, y: 0.52, anim: 'vert', step: Math.max(0.16, B * 0.6), color: T.ink, grad, glow: st.glowText }, { text: next(), ...H, size: 0.058, y: 0.12, anim: st.smallAnim, color: T.accent, delay: 0.3 }], out: 0.12, drift: 0.06 }, inK, 0.4));
+    } else if (seg === 'kin') {
+      const big = next(), small = next();
+      sc.push(S('title', t0, t1, { lines: [{ text: small, ...H, size: 0.058, y: 0.4, anim: st.smallAnim, color: T.accent, delay: 0.1 }, { text: big, ...H, size: 0.17, y: 0.5, anim: st.titleAnim, color: T.ink, grad, glow: st.glowText, delay: 0.25, dur: 0.6 }], out: 0.12, drift: 0.07 }, inK, 0.4));
+      if (st.shapes) sc.push(S('fx', t0, t1, { type: 'shapes', bursts: [t0 + 0.3], colors: T.palette, ox: 0.5, oy: 0.5, n: 24, seed: 40 + k }));
+    } else if (seg === 'cards') {
+      const base = nextPhoto(); nextPhoto(); nextPhoto(); nextPhoto(); nextPhoto();
+      const L = [[0.3, 0.24, 0.4, 0.25, -2, -0.4], [0.72, 0.37, 0.38, 0.2, 2, 0.4], [0.37, 0.51, 0.36, 0.25, -3, -0.4], [0.73, 0.66, 0.4, 0.23, 2, 0.4], [0.35, 0.79, 0.38, 0.21, -2, -0.4]];
+      sc.push(S('cards', t0, t1, { bi: base, shade: st.cardsShade, items: L.map(([x, y, w, h, rot, dx], q) => ({ i: base + q, x, y, w, h, rot, dx, t: 0.1 + q * Math.max(0.28, d / 8) })) }, inK, 0.4, 0.2));
+      sc.push(S('title', t0 + 0.4, t1, { lines: [{ text: next(), ...H, size: 0.046, y: 0.06, anim: st.smallAnim, color: T.ink, shadow: !light }], out: 0.3 }));
+      if (st.shapes) sc.push(S('fx', t0, t1, { type: 'shapes', bursts: [t0 + 0.2], colors: T.palette, ox: 0.5, oy: 0.52, n: 28, seed: 70 + k }));
+    } else if (seg === 'btn') {
+      sc.push(S('btn', t0, t1, { y: 0.5, small: next(), text: next(), color: st.btnColor, smallColor: light ? 'rgba(40,20,30,.6)' : 'rgba(255,255,255,.75)', bar: st.bar, font: 'he' }, inK, 0.3));
+    } else if (seg === 'beat') {
+      const step = Math.max(B, snap(d / Math.max(4, Math.round(d / B))));
+      const list = [name, ...toks, name]; let q = 0;
+      for (let a = t0; a < t1 - 0.05; a += step, q++) {
+        const w = list[q % list.length], b = Math.min(t1, a + step), alt = q % 2 === 0;
+        if (q % 3 === 2) {
+          const ph = nextPhoto();
+          sc.push(S('cover', a, b, { i: ph, kb: kb2(ph), tint: tint(T.accent) }));
+          sc.push(S('fx', a, b, { type: 'shade', top: 0.2, bot: 0.5, rgb: light ? '40,20,30' : '0,0,0' }));
+          sc.push(S('title', a, b, { lines: [{ text: w, ...H, size: 0.14, y: 0.78, anim: st.wordAnim, color: '#fff', shadow: true }], out: 0.04 }));
+        } else sc.push(S('title', a, b, { lines: [{ text: w, ...H, size: alt ? 0.22 : 0.18, y: 0.5, anim: st.wordAnim, color: T.ink, grad: alt ? undefined : grad, glow: st.glowText }], out: 0.04, drift: 0.05 }));
+        flashes.push(a);
+      }
+    } else if (seg === 'duo') {
+      const ph = nextPhoto();
+      sc.push(S('duo', t0, t1, { i: ph, rect: { x: 0.1, y: 0.13, w: 0.8, h: 0.5 }, c1: st.duo[0], c2: st.duo[1] }, inK, 0.4, 0.2));
+      sc.push(S('title', t0 + 0.2, t1, { lines: [{ text: name, ...H, size: 0.16, y: 0.76, anim: st.titleAnim === 'glitch' ? 'glitch' : 'whip', color: T.ink, grad, glow: st.glowText }, { text: next(), ...H, size: 0.055, y: 0.87, anim: st.smallAnim, color: T.accent, delay: 0.35 }], out: 0.2, drift: 0.04 }));
+    } else if (seg === 'photo') {
+      const ph = nextPhoto();
+      sc.push(S('cover', t0, t1, { i: ph, kb: kb2(ph), tint: tint(T.accent) }, k === 0 ? undefined : inK, 0.35));
+      sc.push(S('fx', t0, t1, { type: 'shade', top: 0.25, bot: 0.62, rgb: light ? '40,20,30' : '0,0,0' }));
+      sc.push(S('title', t0 + 0.25, t1, { lines: [{ text: next(), ...H, size: 0.125, y: 0.5, anim: st.titleAnim, color: '#fff', shadow: true, glow: st.glowText }, { text: next(), ...H, size: 0.052, y: 0.62, anim: st.smallAnim, color: '#fff', delay: 0.35, shadow: true }], out: 0.2, drift: 0.05 }));
+    } else if (seg === 'big') {
+      sc.push(S('title', t0, t1, { lines: [{ text: name, ...H, size: 0.26, y: 0.46, anim: 'zoom', color: T.ink, grad, glow: st.glowText, dur: 0.6 }, { text: I.date || I.nameEn || next(), ...H, size: 0.055, y: 0.6, anim: st.smallAnim, color: T.accent, delay: 0.5 }], out: last ? 0.5 : 0.15, drift: 0.06 }, inK, 0.3));
+      if (st.shapes) sc.push(S('fx', t0, t1, { type: 'shapes', bursts: [t0 + 0.2, t0 + 1.0], colors: T.palette, ox: 0.5, oy: 0.46, n: 30, seed: 90 }));
+    }
+  });
+  sc.push(S('fx', 0, END, { type: 'flash', times: flashes, a: light ? 0.28 : 0.3, rate: 12, color: st.flash }));
+  // סיום: רקע זוהר והלוגו
+  sc.push(S('bg', LOGO_AT - 0.4, TEMPLATE_SECONDS, glowP, 'fade', 0.5));
+  sc.push(S('logo', LOGO_AT, TEMPLATE_SECONDS, { bg: 'none', ink: light ? T.ink : '#ffffff', mark: grad[0] === '#FFFFFF' ? ['#ffffff', T.accent] : [grad[1], grad[0]], markGlow: !light, line: true }, 'fade', 0.7));
   return { id, total: TEMPLATE_SECONDS, bpm: meta.bpm, theme: T, scenes: sc };
 }
