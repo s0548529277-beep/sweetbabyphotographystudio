@@ -212,9 +212,11 @@ interface Style {
   pad?: { vol: number; atk: number; rel: number; cut: number; from: number; to?: number; vib?: boolean; oct?: number; wave?: OscillatorType };
   bass?: { vol: number; from: number; to?: number; pat: [number, number, number][]; inst?: Inst };
   kit?: { from: number; to?: number; kick?: number[]; snare?: number[]; clap?: number[]; hat?: number[]; openHat?: number[]; shaker?: number[]; dum?: number[]; tak?: number[]; vol: number; swing?: number; half?: [number, number] };
-  taiko?: number[]; fx: { riserFrom: number; impactDeep: boolean; chime: Inst; crackle?: boolean; boomEvery?: number };
+  taiko?: number[]; fx: { riserFrom: number; impactDeep: boolean; chime: Inst; crackle?: boolean; boomEvery?: number; soft?: boolean };
   /** חלונות השתקה של כל המוזיקה: [מ-, עד-, שניות לחזרה הדרגתית] */
   mute?: [number, number, number][];
+  /** מסנן עליונים על כל המיקס (הרץ): מרכך צלילים חדים */
+  lp?: number;
   /** אירועים מיוחדים שעוברים דרך הרצועה (מעורבלים עם השאר) */
   custom?: (k: K) => void;
   /** אירועים שעוקפים את ההשתקה (דופק, קליק): נשלחים ישר לפלט */
@@ -266,7 +268,8 @@ function composeStyle(ctx: Ctx, st: Style, only?: string, trim: Record<string, n
   const { bus, out } = makeBus(ctx, { revSecs: st.rev.secs, revWet: st.rev.wet, revBright: st.rev.bright, dlyBeat: st.dly?.beat ? st.dly.beat * beat : undefined, dlyFb: st.dly?.fb, dlyWet: st.dly?.wet });
   const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.2; comp.knee.value = 12;
   const mg = ctx.createGain(); mg.gain.setValueAtTime(0, 0); mg.gain.linearRampToValueAtTime(0.92, 0.06); mg.gain.setValueAtTime(0.92, MUSIC_SECONDS - 1.6); mg.gain.linearRampToValueAtTime(0, MUSIC_SECONDS);
-  out.connect(comp); comp.connect(mg); mg.connect(ctx.destination);
+  if (st.lp) { const mlp = ctx.createBiquadFilter(); mlp.type = 'lowpass'; mlp.frequency.value = st.lp; mlp.Q.value = 0.5; out.connect(mlp); mlp.connect(comp); } else out.connect(comp);
+  comp.connect(mg); mg.connect(ctx.destination);
   const rawOut = ctx.createGain(); rawOut.gain.value = 1; rawOut.connect(ctx.destination);
   for (const [a0, b0, fi] of st.mute ?? []) { mg.gain.setValueAtTime(0.92, a0 - 0.02); mg.gain.linearRampToValueAtTime(0, a0); mg.gain.setValueAtTime(0, b0); mg.gain.linearRampToValueAtTime(0.92, b0 + fi); }
   const r = rng(st.seed);
@@ -324,14 +327,14 @@ function composeStyle(ctx: Ctx, st: Style, only?: string, trim: Record<string, n
   if (only && only !== 'fx') return;
   { const K0: K = { ctx, bus, out: rawOut, B, beat, st }; st.custom?.(K0); st.raw?.(K0); }
   // בנייה לקראת הלוגו ופגיעה ב-26 שניות
-  riser(bus, st.fx.riserFrom, LOGO, 0.5);
-  impact(bus, LOGO, 0.8, st.fx.impactDeep);
+  if (st.fx.soft) { const sw = triad(st.tonic, st.scale, 0, false); pad(bus, LOGO - 1.6, 1.9, [...sw, sw[0] + 12], 0.4, { atk: 1.4, rel: 0.5, cut: 1300, rev: 0.6 }); }
+  else { riser(bus, st.fx.riserFrom, LOGO, 0.5); impact(bus, LOGO, 0.8, st.fx.impactDeep); }
   // צלצול סיום: טריאדה גבוהה שעולה והולכת ונמוגה
   const fin = triad(st.tonic + 12, st.scale, 0, false);
-  [0, 1, 2, 1, 2, 0].forEach((idx, i) => st.fx.chime(bus, { t: LOGO + 0.15 + i * (beat * 1.5), d: beat, m: fin[idx % 3] + 12 * (idx > 2 ? 1 : 0) + (i === 5 ? 12 : 0), v: 0.7 - i * 0.07 }, { vol: 0.5, rev: 0.6, dly: 0.3 }));
+  [0, 1, 2, 1, 2, 0].forEach((idx, i) => st.fx.chime(bus, { t: LOGO + 0.15 + i * (beat * 1.5), d: beat, m: fin[idx % 3] + 12 * (idx > 2 ? 1 : 0) + (i === 5 ? 12 : 0), v: 0.7 - i * 0.07 }, { vol: st.fx.soft ? 0.34 : 0.5, rev: 0.6, dly: 0.3 }));
   // אקורד סיום ארוך
   const endCh = triad(st.tonic, st.scale, 0, false);
-  pad(bus, LOGO, 4, [...endCh, endCh[0] + 12], 0.7, { atk: 0.15, rel: 1.5, cut: 2400, rev: 0.6 });
+  pad(bus, LOGO, 4, [...endCh, endCh[0] + 12], st.fx.soft ? 0.55 : 0.7, st.fx.soft ? { atk: 0.5, rel: 2.0, cut: 1500, rev: 0.6 } : { atk: 0.15, rel: 1.5, cut: 2400, rev: 0.6 });
   if (st.fx.crackle) crackle(bus, 0.5, 0, MUSIC_SECONDS - 1, st.seed + 3);
 }
 
@@ -578,12 +581,20 @@ const STYLES: Record<string, Style> = {
     kit: { from: 1, to: 6, dum: [0, 6, 10], tak: [4, 12, 14], shaker: [0, 2, 4, 6, 8, 10, 12, 14], vol: 0.55 },
     mute: [[11.82, 11.99, 0.02]], custom: kaleidoCustom,
     fx: { riserFrom: 23.5, impactDeep: true, chime: bell } },
+  // ---------- סגנון רך והרמוני: סולם מז'ורי, אקורדים פשוטים, פסנתר וקלימבה, בלי רעש ובלי חדות ----------
+  harmony: { id: 'harmony', bpm: 120, bars: 15, tonic: 60, scale: MAJOR, prog: [0, 5, 3, 4], seed: 211, lp: 4800, rev: { secs: 2.6, wet: 0.42, bright: 0.3 }, dly: { beat: 0.75, fb: 0.25, wet: 0.14 },
+    pad: { vol: 0.32, atk: 1.6, rel: 2.0, cut: 1000, from: 0, wave: 'triangle' },
+    melody: { inst: piano, range: [64, 81], rhythms: [R([[0, 6], [6, 2], [8, 4], [12, 4]]), R([[0, 4], [4, 4], [8, 6], [14, 2]]), R([[0, 8], [8, 4], [12, 4]])], vol: 0.5, from: 1, rev: 0.5, dly: 0.15, maxStep: 2 },
+    arp: { inst: kalimba, vol: 0.24, from: 2, per: 2, pat: [0, 1, 2, 1, 2, 1, 0, 1], oct: 0, rev: 0.4, dly: 0.2 },
+    bass: { vol: 0.5, from: 1, pat: [[0, 6, 0], [8, 6, 0]] },
+    kit: { from: 1, kick: [0, 8], shaker: [4, 12], vol: 0.35 },
+    fx: { riserFrom: 99, impactDeep: false, chime: musicBox, soft: true } },
 };
 
 export const MUSIC_IDS = Object.keys(STYLES);
 
 /** תיקוני עוצמה לכל שכבה, נמדדו אוטומטית כך שהמנגינה בולטת על פני הליווי */
-const TRIM: Record<string, Record<string, number>> = {"lullaby": {"melody": 0.807, "arp": 0.894, "pad": 0.505, "bass": 0.104}, "acoustic": {"melody": 0.687, "arp": 3.297, "pad": 1.191, "bass": 0.208, "kit": 1.354}, "cinema": {"melody": 0.516, "arp": 0.617, "pad": 0.709, "bass": 0.186, "kit": 0.299}, "modern": {"melody": 0.752, "arp": 3.295, "pad": 1.237, "bass": 0.183, "kit": 0.812}, "energy": {"melody": 1.846, "arp": 2.418, "pad": 1.262, "bass": 0.167, "kit": 0.871}, "vintage": {"melody": 0.652, "arp": 0.893, "pad": 1.156, "bass": 0.187, "kit": 4.571}, "dream": {"melody": 1.044, "arp": 1.046, "pad": 0.627, "bass": 0.155}, "playful": {"melody": 0.767, "arp": 1.039, "pad": 1.294, "bass": 0.239, "kit": 1.34}, "emotional": {"melody": 0.612, "arp": 0.667, "pad": 0.646, "bass": 0.19, "kit": 0.285}, "festive": {"melody": 2.572, "arp": 1.033, "pad": 1.35, "bass": 0.222, "kit": 0.751}, "pulse": {"melody": 0.48, "arp": 2.631, "pad": 1.167, "bass": 0.172, "kit": 0.956}, "neon": {"melody": 0.508, "arp": 2.422, "pad": 1.191, "bass": 0.181, "kit": 1.12}, "tension": {"melody": 0.576, "arp": 0.575, "pad": 0.731, "bass": 0.188, "kit": 0.205}, "glass": {"melody": 0.548, "arp": 0.668, "pad": 0.857, "bass": 0.221, "kit": 1.055}, "sleek": {"melody": 2.028, "arp": 0.811, "pad": 0.835, "bass": 0.184, "kit": 1.021}, "gold": {"melody": 0.815, "arp": 0.626, "pad": 0.758, "bass": 0.197, "kit": 0.968}, "freeze": {"melody": 0.628, "arp": 3.85, "pad": 1.238, "bass": 0.195, "kit": 1.045}, "warp": {"melody": 0.512, "arp": 2.916, "pad": 1.195, "bass": 0.183, "kit": 1.046}, "kaleido": {"melody": 0.561, "arp": 0.862, "pad": 1.45, "bass": 0.18, "kit": 1.192}};
+const TRIM: Record<string, Record<string, number>> = {"lullaby": {"melody": 0.807, "arp": 0.894, "pad": 0.505, "bass": 0.104}, "acoustic": {"melody": 0.687, "arp": 3.297, "pad": 1.191, "bass": 0.208, "kit": 1.354}, "cinema": {"melody": 0.516, "arp": 0.617, "pad": 0.709, "bass": 0.186, "kit": 0.299}, "modern": {"melody": 0.752, "arp": 3.295, "pad": 1.237, "bass": 0.183, "kit": 0.812}, "energy": {"melody": 1.846, "arp": 2.418, "pad": 1.262, "bass": 0.167, "kit": 0.871}, "vintage": {"melody": 0.652, "arp": 0.893, "pad": 1.156, "bass": 0.187, "kit": 4.571}, "dream": {"melody": 1.044, "arp": 1.046, "pad": 0.627, "bass": 0.155}, "playful": {"melody": 0.767, "arp": 1.039, "pad": 1.294, "bass": 0.239, "kit": 1.34}, "emotional": {"melody": 0.612, "arp": 0.667, "pad": 0.646, "bass": 0.19, "kit": 0.285}, "festive": {"melody": 2.572, "arp": 1.033, "pad": 1.35, "bass": 0.222, "kit": 0.751}, "pulse": {"melody": 0.48, "arp": 2.631, "pad": 1.167, "bass": 0.172, "kit": 0.956}, "neon": {"melody": 0.508, "arp": 2.422, "pad": 1.191, "bass": 0.181, "kit": 1.12}, "tension": {"melody": 0.576, "arp": 0.575, "pad": 0.731, "bass": 0.188, "kit": 0.205}, "glass": {"melody": 0.548, "arp": 0.668, "pad": 0.857, "bass": 0.221, "kit": 1.055}, "sleek": {"melody": 2.028, "arp": 0.811, "pad": 0.835, "bass": 0.184, "kit": 1.021}, "gold": {"melody": 0.815, "arp": 0.626, "pad": 0.758, "bass": 0.197, "kit": 0.968}, "freeze": {"melody": 0.628, "arp": 3.85, "pad": 1.238, "bass": 0.195, "kit": 1.045}, "warp": {"melody": 0.512, "arp": 2.916, "pad": 1.195, "bass": 0.183, "kit": 1.046}, "kaleido": {"melody": 0.561, "arp": 0.862, "pad": 1.45, "bass": 0.18, "kit": 1.192}, "harmony": {"melody": 0.599, "arp": 0.838, "pad": 0.862, "bass": 0.213, "kit": 0.857}};
 
 /** מרנדר פס קול של 30 שניות (סטריאו). לוקח כמה שניות, ולכן יש להפעיל אותו פעם אחת ולשמור במטמון */
 export async function renderMusic(id: string, only?: string, trim?: Record<string, number>): Promise<AudioBuffer> {

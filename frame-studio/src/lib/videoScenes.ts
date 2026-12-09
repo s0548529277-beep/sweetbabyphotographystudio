@@ -896,6 +896,114 @@ function drawKaleido(c: C, W: number, H: number, l: number, d: number, p: any, A
   c.restore();
 }
 
+
+// ---------- "צבעי הסט": הרקע, הזוהר והכיתובים מתאימים את עצמם לצבעים של כל סט תמונות ----------
+type Rgb = [number, number, number];
+interface Pal { mean: Rgb; dom: Rgb; acc: Rgb; light: number }
+const rgbCss = (c: Rgb, a = 1) => `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${a})`;
+const mixRgb = (a: Rgb, b: Rgb, t: number): Rgb => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+function toHsl([r, g, b]: Rgb): [number, number, number] {
+  r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, sat = 0;
+  if (mx !== mn) { const d = mx - mn; sat = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; }
+  return [h, sat, l];
+}
+function fromHsl(h: number, sat: number, l: number): Rgb {
+  const f = (n: number) => { const k = (n + h * 12) % 12, a = sat * Math.min(l, 1 - l); return 255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))); };
+  return [f(0), f(8), f(4)];
+}
+const palCache = new WeakMap<object, Pal>();
+/** צבעי תמונה: ממוצע, צבע דומיננטי (משוקלל לפי רוויה) וצבע מבטא (הגוון הרווי ביותר) */
+export function paletteOf(img: Img): Pal {
+  const hit = palCache.get(img); if (hit) return hit;
+  const N = 24, cv = document.createElement('canvas'); cv.width = cv.height = N;
+  const x = cv.getContext('2d', { willReadFrequently: true })!; x.drawImage(img, 0, 0, N, N);
+  const d = x.getImageData(0, 0, N, N).data;
+  let mr = 0, mg = 0, mb = 0, wr = 0, wg = 0, wb = 0, ws = 0;
+  const bk = Array.from({ length: 12 }, () => ({ w: 0, r: 0, g: 0, b: 0 }));
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], g = d[i + 1], b = d[i + 2]; mr += r; mg += g; mb += b;
+    const [h, sat, l] = toHsl([r, g, b]), w = 0.12 + sat * (1 - Math.abs(l - 0.5) * 1.4);
+    wr += r * w; wg += g * w; wb += b * w; ws += w;
+    const q = sat * sat * (1 - Math.abs(l - 0.5) * 1.6); if (q > 0) { const o = bk[Math.min(11, Math.floor(h * 12))]; o.w += q; o.r += r * q; o.g += g * q; o.b += b * q; }
+  }
+  const n = d.length / 4, mean: Rgb = [mr / n, mg / n, mb / n], dom: Rgb = [wr / ws, wg / ws, wb / ws];
+  const best = bk.reduce((a, o) => (o.w > a.w ? o : a), bk[0]);
+  const acc: Rgb = best.w > 0.4 ? [best.r / best.w, best.g / best.w, best.b / best.w] : dom;
+  const pal = { mean, dom, acc, light: (0.299 * mean[0] + 0.587 * mean[1] + 0.114 * mean[2]) / 255 };
+  palCache.set(img, pal); return pal;
+}
+interface SetInfo { sid: number[]; pal: Pal[] }
+const setCache = new WeakMap<object, SetInfo>();
+/** מחלק את התמונות ברצף לסטים לפי קרבת צבע, וצובע כל סט בממוצע של חבריו */
+export function setsOf(A: Assets): SetInfo {
+  const hit = setCache.get(A); if (hit) return hit;
+  const pals = A.imgs.map(paletteOf), sid: number[] = [], groups: number[][] = [];
+  const dist = (a: Rgb, b: Rgb) => { const ha = toHsl(a), hb = toHsl(b); let dh = Math.abs(ha[0] - hb[0]); dh = Math.min(dh, 1 - dh); const sat = Math.min(ha[1], hb[1]); return dh * 2.2 * sat + Math.abs(ha[2] - hb[2]) * 0.9 + Math.abs(ha[1] - hb[1]) * 0.35; };
+  pals.forEach((p, i) => {
+    const g = groups[groups.length - 1];
+    if (g) { const m = g.reduce<Rgb>((a, j) => [a[0] + pals[j].dom[0] / g.length, a[1] + pals[j].dom[1] / g.length, a[2] + pals[j].dom[2] / g.length], [0, 0, 0]); if (dist(m, p.dom) < 0.26) { g.push(i); sid[i] = groups.length - 1; return; } }
+    groups.push([i]); sid[i] = groups.length - 1;
+  });
+  const avg = (g: number[], f: (p: Pal) => Rgb): Rgb => g.reduce<Rgb>((a, j) => [a[0] + f(pals[j])[0] / g.length, a[1] + f(pals[j])[1] / g.length, a[2] + f(pals[j])[2] / g.length], [0, 0, 0]);
+  const gp = groups.map<Pal>((g) => ({ mean: avg(g, (p) => p.mean), dom: avg(g, (p) => p.dom), acc: avg(g, (p) => p.acc), light: g.reduce((a, j) => a + pals[j].light / g.length, 0) }));
+  const info = { sid, pal: sid.map((s) => gp[s]) }; setCache.set(A, info); return info;
+}
+interface Tone { top: Rgb; bot: Rgb; acc: Rgb; glow: Rgb; ink: Rgb; border: Rgb }
+/** מצבע הסט: רקע בהיר ורך לסט בהיר, רקע עמוק ועשיר לסט כהה, וכתב בניגודיות הנכונה */
+function toneOf(p: Pal): Tone {
+  const [h, sat0, l0] = toHsl(p.dom), [ha, sa] = toHsl(p.acc), lightSet = p.light > 0.56;
+  const sat = clamp(sat0 * 0.9 + 0.08, 0.18, 0.55), hue = sat0 < 0.12 ? ha : h;
+  const top = lightSet ? fromHsl(hue, clamp(sat * 0.7, 0.14, 0.4), 0.9) : fromHsl(hue, sat, clamp(l0 * 0.85 + 0.08, 0.22, 0.36));
+  const bot = lightSet ? fromHsl(hue, clamp(sat * 0.8, 0.16, 0.45), 0.78) : fromHsl(hue, clamp(sat + 0.05, 0.2, 0.6), clamp(l0 * 0.5 + 0.04, 0.1, 0.2));
+  const acc = fromHsl(sa > 0.2 ? ha : hue, clamp(Math.max(sa, 0.45), 0.45, 0.85), lightSet ? 0.45 : 0.6);
+  return { top, bot, acc, glow: acc, ink: lightSet ? fromHsl(hue, 0.35, 0.18) : [255, 252, 246], border: lightSet ? [255, 255, 255] : mixRgb([255, 255, 255], acc, 0.12) };
+}
+const mixTone = (a: Tone, b: Tone, t: number): Tone => ({ top: mixRgb(a.top, b.top, t), bot: mixRgb(a.bot, b.bot, t), acc: mixRgb(a.acc, b.acc, t), glow: mixRgb(a.glow, b.glow, t), ink: mixRgb(a.ink, b.ink, t), border: mixRgb(a.border, b.border, t) });
+
+function drawAdapt(c: C, W: number, H: number, l: number, d: number, p: any, A: Assets, T: Theme) {
+  const S = Math.min(W, H), n = A.imgs.length, intro = p.intro ?? 3, per = (d - intro) / n, info = setsOf(A);
+  const lt = Math.max(0, l - intro), k = Math.min(n - 1, Math.floor(lt / per)), u = clamp((lt - k * per) / per), cur = l < intro ? 0 : k;
+  const next = Math.min(n - 1, cur + 1), tA = toneOf(info.pal[cur]);
+  const tone = l < intro || info.sid[cur] === info.sid[next] ? tA : mixTone(tA, toneOf(info.pal[next]), eIO(clamp((u - 0.6) / 0.4)));
+  // רקע: מעבר צבע רך, זוהר בצבע המבטא, בוקה צף
+  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, rgbCss(tone.top)); g.addColorStop(1, rgbCss(tone.bot)); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  const gl = c.createRadialGradient(W / 2, H * 0.46, 0, W / 2, H * 0.46, H * 0.7); gl.addColorStop(0, rgbCss(tone.glow, 0.3)); gl.addColorStop(1, rgbCss(tone.glow, 0)); c.fillStyle = gl; c.fillRect(0, 0, W, H);
+  const r = rng(5); c.save();
+  for (let i = 0; i < 9; i++) { const bx = r() * W, by = r() * H, br = S * (0.03 + r() * 0.07), sp = 0.02 + r() * 0.03; const x = (bx + Math.sin(l * sp * 6 + i) * S * 0.06 + W) % W, y = (by - l * H * sp * 0.5 + H * 2) % H; c.globalAlpha = 0.1 + r() * 0.12; c.fillStyle = rgbCss(i % 3 === 0 ? [255, 255, 255] : tone.acc); c.beginPath(); c.arc(x, y, br, 0, 6.2832); c.fill(); }
+  c.restore();
+  const vg = c.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.8); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.22)'); c.fillStyle = vg; c.fillRect(0, 0, W, H);
+  // כרטיס תמונה שלם (בלי חיתוך), נכנס מהצד ומתיישר, הקודם דוהה מאחוריו
+  const card = (idx: number, enter: number, alpha: number, life: number) => {
+    const img = imgOf(A, idx), asp = img.width / img.height; let w = W * 0.86, h = w / asp; if (h > H * 0.7) { h = H * 0.7; w = h * asp; }
+    const side = idx % 2 ? 1 : -1, e = eO(clamp(enter)), b = Math.max(8, S * 0.014), cy = H * 0.5;
+    c.save(); c.globalAlpha = alpha; c.translate(W / 2 + (1 - e) * side * W * 0.45, cy); c.rotate((1 - e) * side * 0.07 + side * 0.008); const sc = 0.93 + 0.07 * e; c.scale(sc, sc);
+    c.shadowColor = 'rgba(0,0,0,.38)'; c.shadowBlur = S * 0.055; c.shadowOffsetY = S * 0.014; c.fillStyle = rgbCss(tone.border); rr(c, -w / 2 - b, -h / 2 - b, w + 2 * b, h + 2 * b, S * 0.02); c.fill(); c.shadowColor = 'transparent';
+    rr(c, -w / 2, -h / 2, w, h, S * 0.012); c.clip(); cover(c, img, -w / 2, -h / 2, w, h, 1 + 0.05 * life, 0, 0); c.restore();
+  };
+  if (l >= intro - 0.4) {
+    if (cur > 0 && u < 0.35) card(cur - 1, 1, 1 - eO(clamp(u / 0.3)), 1);
+    card(cur, l < intro ? (l - (intro - 0.35)) / 0.3 : u / 0.3, 1, l < intro ? 0 : u);
+  }
+  // כיתובים: מתחילים גדולים במרכז ואז עולים לראש המסך
+  const ink = tone.ink, fam = famOf(T, 'he'), mv = eIO(clamp((l - (intro - 0.75)) / 0.75)), show = clamp(l / 0.7);
+  const header = (p.header ?? '') as string, title = (p.title ?? '') as string;
+  if (l < intro + 0.1) {
+    const k0 = 1 - mv; c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.direction = 'rtl';
+    if (p.age) { c.globalAlpha = eO(show) * k0; c.fillStyle = rgbCss(tone.acc); c.beginPath(); c.arc(W / 2, H * 0.27, S * 0.1, 0, 6.2832); c.fill(); c.fillStyle = '#fff'; setFont(c, 'normal', 800, S * 0.12, fam); c.fillText(String(p.age), W / 2, H * 0.27 + S * 0.006); }
+    if (p.top) { c.globalAlpha = eO(show) * k0; c.fillStyle = rgbCss(ink); setFont(c, 'normal', 600, S * 0.055, fam); c.fillText(p.top, W / 2, H * 0.37); }
+    c.globalAlpha = eO(show); c.fillStyle = rgbCss(ink); const ty = lerp(H * 0.46, H * 0.075, mv), ts = lerp(S * 0.17, S * 0.05, mv); setFont(c, 'normal', 800, ts, fam); c.fillText(title, W / 2, ty);
+    if (p.sub) { c.globalAlpha = eO(clamp((l - 0.9) / 0.6)) * k0; setFont(c, 'normal', 500, S * 0.04, fam); c.fillStyle = rgbCss(ink, 0.85); c.fillText(p.sub, W / 2, H * 0.58); }
+    c.restore();
+  } else if (header) {
+    c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.direction = 'rtl'; c.fillStyle = rgbCss(ink); setFont(c, 'normal', 800, S * 0.05, fam); c.fillText(header, W / 2, H * 0.075); c.restore();
+  }
+  // שורת מותג קטנה ופס התקדמות בצבע המבטא
+  if (l >= intro) {
+    c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.direction = 'ltr'; c.fillStyle = rgbCss(ink, 0.7); setFont(c, 'normal', 500, S * 0.024, 'Montserrat'); (c as any).letterSpacing = `${S * 0.006}px`; c.fillText(p.footer ?? A.brand ?? '', W / 2, H * 0.935); (c as any).letterSpacing = '0px';
+    c.fillStyle = rgbCss(tone.acc, 0.9); c.fillRect(W * 0.2, H * 0.965, W * 0.6 * clamp(lt / (per * n)), Math.max(4, S * 0.004)); c.fillStyle = rgbCss(ink, 0.18); c.fillRect(W * 0.2 + W * 0.6 * clamp(lt / (per * n)), H * 0.965, W * 0.6 * (1 - clamp(lt / (per * n))), Math.max(4, S * 0.004)); c.restore();
+  }
+}
+
 // ---------- מעברים ----------
 let layerCv: HTMLCanvasElement | null = null;
 function layer(W: number, H: number) {
@@ -958,6 +1066,7 @@ function drawScene(c: C, W: number, H: number, s: Scene, t: number, plan: Plan, 
     case 'shutter': drawShutter(c, W, H, l, d, p, A, T); break;
     case 'tunnel': drawTunnel(c, W, H, l, d, p, A, T); break;
     case 'kaleido': drawKaleido(c, W, H, l, d, p, A); break;
+    case 'adapt': drawAdapt(c, W, H, l, d, p, A, T); break;
     default: break;
   }
 }

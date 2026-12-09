@@ -6,7 +6,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 
 // Bump when public/frame is rebuilt so browsers fetch the new files.
-const FRAME_VERSION = "20261209-1";
+const FRAME_VERSION = "20261209-2";
 
 export const Route = createFileRoute("/frame-app")({
   server: {

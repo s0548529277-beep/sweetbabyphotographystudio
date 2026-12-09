@@ -66,6 +66,8 @@ export const TEMPLATES: TemplateMeta[] = [
     theme: mk({ bg: '#050410', bg2: '#1B1050', ink: '#FFFFFF', accent: '#8B5CF6', he: 'Rubik', en: 'Montserrat', dark: true, grad: ['#FFFFFF', '#C4B5FD'], glows: ['#4C1D95', '#0EA5E9', '#1E1B4B'], palette: ['#8B5CF6', '#38BDF8', '#F0ABFC', '#FFFFFF'] }) },
   { id: 'kaleido', name: 'קליידוסקופ', blurb: 'טריזים מוחזרים של התמונות מסתובבים בקצב, וההפתעה: את/ה במרכז התכשיט.', bpm: 120, bars: 15, music: 'kaleido', swatch: ['#0A0716', '#FFC857'], family: 'insta',
     theme: mk({ bg: '#0A0716', bg2: '#2A0E4A', ink: '#FFFFFF', accent: '#FFC857', he: 'Rubik', en: 'Montserrat', dark: true, grad: ['#FFE29A', '#FF7AC6'], glows: ['#6D28D9', '#DB2777', '#0F172A'], palette: ['#FFC857', '#FF7AC6', '#A78BFA', '#FFFFFF'] }) },
+  { id: 'palette', name: 'צבעי הסט', blurb: 'כל התמונות בזו אחר זו, והרקע והזוהר והכיתוב מתאימים את עצמם לצבעים של כל סט תמונות, עם פס קול רך והרמוני.', bpm: 120, bars: 15, music: 'harmony', usesAge: true, defaultAge: '', swatch: ['#2E7D5B', '#E8C27A'], family: 'insta',
+    theme: mk({ bg: '#F6F1EA', bg2: '#EADFCB', ink: '#3E3029', accent: '#C9A24B', he: 'Rubik', en: 'Montserrat', grad: ['#3E3029', '#8A6A50'], glows: ['#E8D9C0', '#D9B898', '#F6F1EA'], palette: ['#C9A24B', '#E8C27A', '#3E3029', '#ffffff'] }) },
 ];
 
 export const tplById = (id: string) => TEMPLATES.find((t) => t.id === id) ?? TEMPLATES[0];
@@ -97,6 +99,7 @@ export function defaultsFor(id: string, gender: 'boy' | 'girl', name = ''): Pick
     bronze: ['זכרונות', 'ששווה לשמור', 'מזל טוב'],
     freeze: ['הם גדלים כל כך מהר', 'אז עוצרים את הזמן', 'ושומרים אותו לתמיד'],
     tunnel: ['כל תמונה', 'היא דלת', 'לרגע שנשאר'],
+    palette: ['מזל טוב', 'הרגעים הכי יפים', ''],
     kaleido: ['תסתכלו מקרוב', 'כל רגע הוא עולם שלם', boy ? 'ובמרכז שלו — הוא' : 'ובמרכז שלו — היא'],
   };
   const [line1, line2, line3] = d[id] ?? d.lullaby;
@@ -400,6 +403,9 @@ function buildInsta(id: string, I: TplInput, meta: TemplateMeta): Plan {
     sc.push(S('title', BR + 1.2, 26.6, { lines: [{ text: name, ...H, size: 0.2, y: 0.5, anim: 'zoom', color: '#fff', grad, glow: T.accent, dur: 0.9 }, { text: I.line3 || second || 'לרגע שנשאר', ...H, size: 0.05, y: 0.62, anim: 'blur', color: '#fff', delay: 0.9, shadow: true }], out: 0.3, drift: 0.05 }));
     sc.push(S('fx', 0, 26.6, { type: 'flash', times: [BR], a: 1, rate: 5.5, color: '#ffffff' }));
     instaLogo(sc, T);
+  } else if (id === 'palette') {
+    sc.push(S('adapt', 0, LOGO_AT, { intro: 3, title: I.name, top: I.line1, sub: I.line2, age: I.age, header: [I.name, I.date].filter(Boolean).join(' · ') }));
+    sc.push(logoScene(T));
   } else if (id === 'kaleido') {
     // כל "פעמה" = 0.5 שניות; ירידה (drop) ב-12.0
     sc.push(S('bg', 0, 26.6, { type: 'glow', c1: T.bg, glows: T.glows, gridA: 0.03, seed: 6 }));
