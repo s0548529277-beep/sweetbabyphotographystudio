@@ -250,6 +250,26 @@
   --muted: var(--general-canvas);
 }
 
+/* WhatsApp screen = the PHOTOGRAPHER site's palette (warm brown ink, cream and sand), values copied from michalsiboni.co.il,
+   so the two WhatsApp inboxes look alike. Used by /admin/whatsapp and the "new messages" card on the admin home. */
+.kind-michal {
+  --primary: oklch(0.323 0.024 48);
+  --primary-foreground: #ffffff;
+  --cream: oklch(0.955 0.011 71.9);
+  --bone: oklch(0.914 0.02 60.2);
+  --ink: oklch(0.583 0.063 41.6);
+  --secondary: oklch(0.914 0.02 60.2);
+  --secondary-foreground: oklch(0.323 0.024 48);
+  --muted: oklch(0.937 0.014 57.6);
+  --muted-foreground: oklch(0.494 0.028 58.9);
+  --accent: oklch(0.914 0.02 60.2);
+  --accent-foreground: oklch(0.323 0.024 48);
+  --card: oklch(0.993 0.005 67.8);
+  --border: oklch(0.892 0.022 54.3);
+  --input: oklch(0.892 0.022 54.3);
+  --ring: oklch(0.323 0.024 48);
+}
+
 .dark {
   --background: #1a1a1a;
   --foreground: #faf8f5;

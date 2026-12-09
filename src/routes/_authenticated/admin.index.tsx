@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { AdminMailPanel } from "@/components/AdminMailPanel";
 import { OptionGate } from "@/components/OptionGate";
 import { AdminMorningCard } from "@/components/AdminMorningCard";
+import { AdminWhatsAppNewCard } from "@/components/AdminWhatsAppNewCard";
 import { DraftsStatusTile } from "@/components/DraftsStatusTile";
 import { SevereIssuesTile } from "@/components/SevereIssuesTile";
 import { SchedulerStatusTile } from "@/components/SchedulerStatusTile";
@@ -104,6 +105,12 @@ function Overview() {
         <SevereIssuesTile />
       </div>
       <IncomeSummary />
+
+      {/* "הודעות חדשות" — WhatsApp conversations waiting for a reply / answered by the bot (owner 2026-12-09, next to the income figure;
+          options center "admin_whatsapp_card", on by default, whileLoading keeps it visible until the settings arrive). */}
+      <OptionGate option="admin_whatsapp_card" whileLoading>
+        <AdminWhatsAppNewCard />
+      </OptionGate>
 
       {/* "הבוקר שלך" — the part that matters most, right under the income figure */}
       <AdminMorningCard />

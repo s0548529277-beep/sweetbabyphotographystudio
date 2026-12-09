@@ -9,6 +9,7 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { InstallAppButton } from "@/components/InstallAppButton";
 import { useSiteOptions } from "@/lib/use-site-options";
+import { useWhatsAppInbox } from "@/lib/use-whatsapp-inbox";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import {
   Package,
@@ -77,10 +78,12 @@ function isGroup(entry: NavEntry): entry is NavGroup {
   return "items" in entry;
 }
 
-// The sidebar keeps to 7 top-level rows; every other admin page is a sub-row inside one of the groups
+// The sidebar keeps to 8 top-level rows; every other admin page is a sub-row inside one of the groups
 // (click a group to expand/collapse its pages). New pages go into an existing group, not a new top-level row.
+// WhatsApp is the one page that has its own top-level row (owner request 2026-12-09), with a live "waiting for a reply" badge.
 const links: NavEntry[] = [
   { to: "/admin", label: "סקירה", icon: LayoutDashboard, exact: true },
+  { to: "/admin/whatsapp", label: "וואטסאפ", icon: MessageSquare },
   {
     key: "work",
     label: "הזמנות ולקוחות",
@@ -103,7 +106,6 @@ const links: NavEntry[] = [
     icon: Mail,
     items: [
       { to: "/admin/mail-chat", label: "מייל עסקי", icon: Mail },
-      { to: "/admin/whatsapp", label: "וואטסאפ", icon: MessageSquare },
       { to: "/admin/email-design", label: "עיצוב מיילים", icon: Sparkles },
       { to: "/admin/status-designer", label: "עיצוב סטטוסים", icon: Smartphone, optionKey: "admin_status_designer" },
       { to: "/admin/coupons", label: "קופונים", icon: Ticket, optionKey: "admin_club" },
@@ -188,7 +190,43 @@ function NavLinkRow({
         active ? "bg-primary text-primary-foreground font-medium shadow-sm" : "hover:bg-cream text-foreground/85"
       }`}
     >
-      <l.icon className={`h-4 w-4 shrink-0 ${active ? "" : "text-forest"}`} /> <span className="truncate">{l.label}</span>
+      <l.icon className={`h-4 w-4 shrink-0 ${active ? "" : "text-forest"}`} /> <span className="truncate flex-1">{l.label}</span>
+      {l.to === "/admin/whatsapp" && <WhatsAppWaitingBadge />}
+    </Link>
+  );
+}
+
+/** Red count of WhatsApp conversations still waiting for a human answer (nothing shown at 0). */
+function WhatsAppWaitingBadge() {
+  const q = useWhatsAppInbox();
+  const waiting = q.data?.waiting ?? 0;
+  if (waiting <= 0) return null;
+  return (
+    <span
+      className="min-w-[20px] h-5 px-1.5 rounded-full bg-destructive text-destructive-foreground text-[11px] font-semibold flex items-center justify-center shrink-0"
+      aria-label={`${waiting} שיחות וואטסאפ ממתינות לתשובה`}
+    >
+      {waiting > 99 ? "99+" : waiting}
+    </span>
+  );
+}
+
+/** Phone app bar / desktop top bar button: opens WhatsApp, with the same waiting count. */
+function WhatsAppBell() {
+  const q = useWhatsAppInbox();
+  const waiting = q.data?.waiting ?? 0;
+  return (
+    <Link
+      to="/admin/whatsapp"
+      className="relative inline-flex items-center justify-center h-9 w-9 rounded-full bg-card border border-primary/10 text-primary hover:bg-cream transition-colors shrink-0"
+      aria-label={waiting > 0 ? `וואטסאפ — ${waiting} ממתינות לתשובה` : "וואטסאפ"}
+    >
+      <MessageSquare className="h-4 w-4" />
+      {waiting > 0 && (
+        <span className="absolute -top-1 -left-1 min-w-[18px] h-[18px] px-1 rounded-full bg-destructive text-destructive-foreground text-[10px] font-semibold flex items-center justify-center">
+          {waiting > 99 ? "99+" : waiting}
+        </span>
+      )}
     </Link>
   );
 }
@@ -361,6 +399,7 @@ function AdminLayout() {
           <Menu className="h-5 w-5 shrink-0" />
           <span className="truncate">{currentPageLabel(path)}</span>
         </button>
+        <WhatsAppBell />
         <OrdersBell />
         <NotificationBell />
       </div>
@@ -386,6 +425,7 @@ function AdminLayout() {
         <div className="hidden lg:flex items-start justify-between gap-3 mb-3">
           <div className="text-xs tracking-[0.3em] uppercase text-forest/70">Admin</div>
           <div className="flex items-center gap-2">
+            <WhatsAppBell />
             <OrdersBell />
             <NotificationBell />
           </div>

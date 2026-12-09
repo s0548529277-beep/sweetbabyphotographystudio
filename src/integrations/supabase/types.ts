@@ -3446,6 +3446,7 @@ export type Database = {
           media_type: string | null
           media_url: string | null
           phone: string
+          sent_by: string | null
           status: string
           wa_message_id: string | null
         }
@@ -3463,6 +3464,7 @@ export type Database = {
           media_type?: string | null
           media_url?: string | null
           phone: string
+          sent_by?: string | null
           status?: string
           wa_message_id?: string | null
         }
@@ -3479,6 +3481,7 @@ export type Database = {
           media_type?: string | null
           media_url?: string | null
           phone?: string
+          sent_by?: string | null
           status?: string
           wa_message_id?: string | null
         }

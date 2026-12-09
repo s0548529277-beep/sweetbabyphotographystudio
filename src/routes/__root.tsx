@@ -181,9 +181,10 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
-  // The mail screen is a full-screen app: no site-wide floating buttons on top of it (owner, 2026-11-25).
+  // The mail screen and the WhatsApp screen are full-screen apps: no site-wide floating buttons (site bot, accessibility,
+  // newsletter, cookie bar...) on top of them (owner, 2026-11-25 for mail, 2026-12-09 for WhatsApp).
   const pathname = useRouterState({ select: (st) => st.location.pathname });
-  const appScreen = pathname.startsWith("/admin/mail-chat");
+  const appScreen = pathname.startsWith("/admin/mail-chat") || pathname.startsWith("/admin/whatsapp");
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
 

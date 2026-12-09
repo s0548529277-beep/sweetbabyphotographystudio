@@ -4,6 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { sendWhatsAppText, sendWhatsAppMedia, sendWhatsAppTemplate, type WhatsAppMediaType } from "@/lib/whatsapp.server";
 import { DEFAULT_BUSINESS_PHONE, toWhatsAppPhone } from "@/lib/whatsapp-numbers";
 import { findWhatsAppTemplate, templateSummary } from "@/lib/whatsapp-templates";
+import { summarizeWhatsAppInbox, type WhatsAppSummaryRow } from "@/lib/whatsapp-inbox";
 
 async function assertAdmin(supabase: any, userId: string) {
   const { data } = await supabase.from("user_roles").select("role").eq("user_id", userId);
@@ -46,6 +47,24 @@ export const listWhatsAppConversations = createServerFn({ method: "POST" })
     return Array.from(byPhone.values());
   });
 
+/**
+ * Small summary for the admin home card and the sidebar badge: how many conversations are waiting for a human answer,
+ * how many outgoing messages failed lately, and the newest conversations that wrote in during the last 3 days with who
+ * answered last (nobody / the bot / Michal). Reads only the newest 400 messages.
+ */
+export const getWhatsAppInboxSummary = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { data, error } = await context.supabase
+      .from("whatsapp_messages")
+      .select("phone, contact_name, direction, body, media_type, media_filename, media_mime, sent_by, status, created_at")
+      .order("created_at", { ascending: false })
+      .limit(400);
+    if (error) throw new Error(error.message);
+    return summarizeWhatsAppInbox((data ?? []) as WhatsAppSummaryRow[]);
+  });
+
 export const listWhatsAppThread = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ phone: z.string().min(1) }).parse(d))
@@ -77,6 +96,7 @@ export const sendWhatsAppMessageAdmin = createServerFn({ method: "POST" })
       phone: data.phone,
       body: data.body,
       status: "sent",
+      sent_by: "admin",
       business_phone: DEFAULT_BUSINESS_PHONE,
     });
     if (error) throw new Error(error.message);
@@ -117,6 +137,7 @@ export const sendWhatsAppTemplateAdmin = createServerFn({ method: "POST" })
       phone,
       body: summary,
       status: "sent",
+      sent_by: "admin",
       business_phone: DEFAULT_BUSINESS_PHONE,
     });
     if (error) throw new Error(error.message);
@@ -190,6 +211,7 @@ export const sendWhatsAppMediaAdmin = createServerFn({ method: "POST" })
       media_filename: data.filename ?? null,
       media_mime: data.mimeType ?? null,
       status: "sent",
+      sent_by: "admin",
       business_phone: DEFAULT_BUSINESS_PHONE,
     });
     if (error) throw new Error(error.message);

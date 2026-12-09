@@ -1,0 +1,102 @@
+// Pure helpers for the WhatsApp inbox summary (admin home card, sidebar badge) and for the "who sent it" marks.
+// No I/O, so the rules are tested in whatsapp-inbox.test.ts.
+
+export type WhatsAppSummaryRow = {
+  phone: string;
+  contact_name: string | null;
+  direction: "in" | "out" | string;
+  body: string | null;
+  media_type: string | null;
+  media_filename?: string | null;
+  media_mime?: string | null;
+  sent_by?: string | null;
+  status: string;
+  created_at: string;
+};
+
+/** Who wrote an outgoing message: the bot, the bot's hand-over sentence, Michal, or unknown (old rows sent before the mark existed). */
+export type SenderKind = "customer" | "bot" | "bot_handoff" | "admin" | "unknown";
+
+export function senderKind(row: { direction: string; sent_by?: string | null }): SenderKind {
+  if (row.direction !== "out") return "customer";
+  const by = row.sent_by ?? "";
+  if (by === "bot_handoff") return "bot_handoff";
+  if (/^bot/.test(by)) return "bot";
+  if (by === "admin") return "admin";
+  return "unknown";
+}
+
+/** One-line description of a message for lists: a media label or the text, with a robot in front of bot messages. */
+export function previewOfMessage(row: Pick<WhatsAppSummaryRow, "direction" | "body" | "media_type" | "media_filename" | "media_mime" | "sent_by">): string {
+  const who = senderKind(row);
+  const prefix = who === "bot" || who === "bot_handoff" ? "🤖 " : "";
+  if (row.media_type) {
+    const label =
+      row.media_type === "image"
+        ? row.media_mime === "image/webp"
+          ? "🙂 מדבקה"
+          : "📷 תמונה"
+        : row.media_type === "video"
+          ? "🎥 סרטון"
+          : row.media_type === "audio"
+            ? "🎤 הקלטה"
+            : `📎 ${row.media_filename || "קובץ"}`;
+    return prefix + label + (row.body ? ` · ${row.body}` : "");
+  }
+  return prefix + (row.body ?? "");
+}
+
+/** Who answered last in a conversation: nobody yet ("waiting"), the bot, or a person. */
+export type InboxState = "waiting" | "bot" | "admin";
+
+export type InboxItem = {
+  phone: string;
+  name: string;
+  preview: string;
+  at: string;
+  state: InboxState;
+  failed: boolean;
+};
+
+export type InboxSummary = {
+  /** Conversations whose newest message is from the customer and nobody answered yet. */
+  waiting: number;
+  /** Conversations whose newest message is an outgoing one that failed (last 3 days). */
+  failed: number;
+  items: InboxItem[];
+};
+
+const THREE_DAYS = 3 * 24 * 3600 * 1000;
+
+/**
+ * `rows` newest first (as the query returns them). One item per phone, taken from its newest message; a conversation is
+ * listed when its newest message is from the last 3 days. Waiting ones come first, then the bot / admin answered ones.
+ */
+export function summarizeWhatsAppInbox(rows: WhatsAppSummaryRow[], now = Date.now(), maxItems = 8): InboxSummary {
+  const seen = new Set<string>();
+  const items: InboxItem[] = [];
+  let waiting = 0;
+  let failed = 0;
+  for (const r of rows) {
+    if (seen.has(r.phone)) continue;
+    seen.add(r.phone);
+    const age = now - new Date(r.created_at).getTime();
+    if (age > THREE_DAYS) continue;
+    const isFailed = r.direction === "out" && r.status === "failed";
+    const kind = senderKind(r);
+    const state: InboxState = kind === "customer" ? "waiting" : kind === "bot" || kind === "bot_handoff" ? "bot" : "admin";
+    if (state === "waiting") waiting++;
+    if (isFailed) failed++;
+    items.push({
+      phone: r.phone,
+      name: (r.contact_name ?? "").trim() || r.phone,
+      preview: previewOfMessage(r),
+      at: r.created_at,
+      state,
+      failed: isFailed,
+    });
+  }
+  const rank = (i: InboxItem) => (i.state === "waiting" ? 0 : i.failed ? 1 : 2);
+  items.sort((a, b) => rank(a) - rank(b) || +new Date(b.at) - +new Date(a.at));
+  return { waiting, failed, items: items.slice(0, maxItems) };
+}
