@@ -29,7 +29,7 @@ export function renderUnansweredHtml(items: UnansweredItem[]): string {
   return `<div dir="rtl" style="direction:rtl;text-align:right;font-family:Arial,sans-serif;max-width:620px;margin:auto">
 <p style="font-size:15px;color:#3e3029;margin:0 0 6px">${items.length === 1 ? "לקוחה כתבה בוואטסאפ ועוד לא נענתה במשך שעה:" : "לקוחות כתבו בוואטסאפ ועוד לא נענו במשך שעה:"}</p>
 ${rows}
-<p style="font-size:12px;color:#6b6b6b">הבוט לא ענה להודעות האלה, או שהשיחה הועברה אלייך. אפשר לכבות את ההתראה הזאת ב״מרכז אפשרויות״ בניהול.</p>
+<p style="font-size:12px;color:#6b6b6b">הבוט לא ענה להודעות האלה, או שהשיחה הועברה אלייך, או שתשובה שנשלחה נכשלה ולא הגיעה אליה. אפשר לכבות את ההתראה הזאת ב״מרכז אפשרויות״ בניהול.</p>
 </div>`;
 }
 
@@ -42,7 +42,7 @@ export async function runWhatsAppUnansweredAlert(): Promise<Record<string, unkno
   const db = supabaseAdmin as any;
   const { data: msgs, error } = await db
     .from("whatsapp_messages")
-    .select("id, phone, contact_name, direction, body, media_type, media_filename, media_mime, sent_by, created_at")
+    .select("id, phone, contact_name, direction, body, media_type, media_filename, media_mime, sent_by, status, created_at")
     .order("created_at", { ascending: false })
     .limit(400);
   if (error) throw new Error(error.message);

@@ -4,6 +4,7 @@
 //
 // Rules (owner, 2026-12-09: "send a mail about a WhatsApp message that was not answered after an hour"):
 //  - a conversation is "unanswered" when its NEWEST message is from the customer (nobody — not the bot, not Michal — wrote after it);
+//    an outgoing message that FAILED to send (status "failed") does not count as writing after her;
 //  - it is reported once its newest customer message is at least 1 hour old, and no older than 3 days (older ones are not chased);
 //  - each customer message is reported at most once (the id of that newest message is remembered), a new message after
 //    a reply starts a new hour;
@@ -23,6 +24,8 @@ export type UnansweredRow = {
   media_filename?: string | null;
   media_mime?: string | null;
   sent_by?: string | null;
+  /** delivery status of an outgoing message ("failed" = Meta refused it, so the customer never got an answer) */
+  status?: string | null;
   created_at: string;
 };
 
@@ -53,6 +56,9 @@ export function findUnanswered(rows: UnansweredRow[], alreadyReported: ReadonlyS
   const out: UnansweredItem[] = [];
   for (const r of rows) {
     if (seen.has(r.phone)) continue;
+    // an outgoing message that FAILED (Meta refused it, e.g. 131031) never reached the customer: it is not an answer,
+    // so it is skipped (the phone is not marked as seen) and the customer's message before it still counts as waiting
+    if (r.direction === "out" && r.status === "failed") continue;
     seen.add(r.phone);
     if (r.direction !== "in") continue; // somebody answered after the customer
     if (isAcknowledgement(r)) continue;

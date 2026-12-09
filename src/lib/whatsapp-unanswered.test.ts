@@ -32,6 +32,52 @@ describe("findUnanswered", () => {
     ];
     expect(findUnanswered(rows, new Set(), NOW)).toHaveLength(0);
   });
+  test("a reply that FAILED to send is not an answer: the customer still waits", () => {
+    const rows = [
+      row({ id: "o1", direction: "out", sent_by: "bot", status: "failed", created_at: mins(80) }),
+      row({ id: "m1", created_at: mins(90) }),
+    ];
+    const r = findUnanswered(rows, new Set(), NOW);
+    expect(r).toHaveLength(1);
+    // the wait is counted from HER message, not from the failed reply
+    expect(r[0]).toMatchObject({ messageId: "m1", waitedMinutes: 90 });
+  });
+  test("several failed replies in a row are all skipped", () => {
+    const rows = [
+      row({ id: "o2", direction: "out", status: "failed", created_at: mins(61) }),
+      row({ id: "o1", direction: "out", status: "failed", created_at: mins(75) }),
+      row({ id: "m1", created_at: mins(90) }),
+    ];
+    expect(findUnanswered(rows, new Set(), NOW).map((i) => i.messageId)).toEqual(["m1"]);
+  });
+  test("a failed reply does not hide an earlier SUCCESSFUL answer", () => {
+    const rows = [
+      row({ id: "o2", direction: "out", status: "failed", created_at: mins(70) }),
+      row({ id: "o1", direction: "out", status: "sent", sent_by: "admin", created_at: mins(80) }),
+      row({ id: "m1", created_at: mins(90) }),
+    ];
+    expect(findUnanswered(rows, new Set(), NOW)).toHaveLength(0);
+  });
+  test("delivered, read, sent and unknown statuses all count as answers", () => {
+    for (const status of ["sent", "delivered", "read", null, undefined]) {
+      const rows = [row({ id: "o1", direction: "out", status, created_at: mins(80) }), row({ id: "m1", created_at: mins(90) })];
+      expect(findUnanswered(rows, new Set(), NOW)).toHaveLength(0);
+    }
+  });
+  test("a failed reply on one phone does not touch another phone; a failed reply with no customer message reports nothing", () => {
+    const rows = [
+      row({ id: "of", phone: "A", direction: "out", status: "failed", created_at: mins(100) }),
+      row({ id: "b1", phone: "B", created_at: mins(120) }),
+    ];
+    expect(findUnanswered(rows, new Set(), NOW).map((i) => i.phone)).toEqual(["B"]);
+  });
+  test("a failed reply on top of a customer REACTION still reports nothing", () => {
+    const rows = [
+      row({ id: "o1", direction: "out", status: "failed", created_at: mins(80) }),
+      row({ id: "m1", body: "תגובה: 👍", created_at: mins(90) }),
+    ];
+    expect(findUnanswered(rows, new Set(), NOW)).toHaveLength(0);
+  });
   test("each customer message is reported once", () => {
     expect(findUnanswered([row({})], new Set(["m1"]), NOW)).toHaveLength(0);
     // a NEW message after an answer is a new case
