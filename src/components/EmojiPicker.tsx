@@ -69,9 +69,12 @@ function loadRecent(): string[] {
 export function EmojiPicker({
   onPick,
   disabled,
+  className,
 }: {
   onPick: (emoji: string) => void;
   disabled?: boolean;
+  /** Replaces the classes of the round button that opens the picker (the WhatsApp screen uses its own look). */
+  className?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState("smileys");
@@ -100,7 +103,10 @@ export function EmojiPicker({
         <button
           type="button"
           disabled={disabled}
-          className="h-11 w-11 md:h-10 md:w-10 rounded-full hover:bg-cream/60 flex items-center justify-center text-muted-foreground disabled:opacity-50 shrink-0"
+          className={
+            className ??
+            "h-11 w-11 md:h-10 md:w-10 rounded-full hover:bg-cream/60 flex items-center justify-center text-muted-foreground disabled:opacity-50 shrink-0"
+          }
           title="אימוג'ים"
           aria-label="בחירת אימוג'י"
         >

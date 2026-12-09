@@ -20,6 +20,8 @@ import {
   Video as VideoIcon,
   Bot,
   PenLine,
+  ChevronDown,
+  X,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadMediaToStorage } from "@/lib/whatsapp-upload";
@@ -47,10 +49,13 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { WhatsAppMedia } from "@/components/WhatsAppMedia";
-import { AdminPageHeader } from "@/components/admin/AdminUI";
+import { WA, NAME_COLORS, AVATAR_BG, WALLPAPER_IMAGE, hashIdx, initials } from "@/lib/chat-look";
 import { WhatsAppRecorder, useRecordingSupport } from "@/components/WhatsAppRecorder";
 import { previewOfMessage, senderKind } from "@/lib/whatsapp-inbox";
 import type { RecordKind } from "@/lib/whatsapp-recording";
+
+/** Shown in small letters in the header of this screen, so it is visible to the eye whether the newest code was loaded (format: date-number; bump it with every change of this screen). */
+const WHATSAPP_SCREEN_VERSION = "20261209-4";
 
 export const Route = createFileRoute("/_authenticated/admin/whatsapp")({
   // ?phone=972... opens that conversation (used by the "new messages" card on the admin home).
@@ -98,11 +103,67 @@ const MESSAGE_TEMPLATES: { label: string; text: string }[] = [
   },
 ];
 
+/** WhatsApp ticks: single grey = sent, double grey = delivered, double blue = read, red alert = failed. */
 function StatusIcon({ status }: { status: string }) {
-  if (status === "failed") return <AlertCircle className="h-3.5 w-3.5 text-destructive" />;
-  if (status === "read") return <CheckCheck className="h-3.5 w-3.5 text-blue-500" />;
-  if (status === "delivered") return <CheckCheck className="h-3.5 w-3.5 text-muted-foreground" />;
-  return <Check className="h-3.5 w-3.5 text-muted-foreground" />;
+  if (status === "failed") return <AlertCircle className="h-3.5 w-3.5" style={{ color: "#e53935" }} aria-label="לא נשלחה" />;
+  if (status === "read") return <CheckCheck className="h-3.5 w-3.5" style={{ color: WA.tickRead }} aria-label="נקראה" />;
+  if (status === "delivered") return <CheckCheck className="h-3.5 w-3.5" style={{ color: WA.muted }} aria-label="נמסרה" />;
+  return <Check className="h-3.5 w-3.5" style={{ color: WA.muted }} aria-label="נשלחה" />;
+}
+
+const dayKey = (x: Date) => x.toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" });
+
+/** Time of the newest message in the conversation list: a clock today, "yesterday", the weekday this week, else the date. */
+function listTime(iso: string) {
+  const d = new Date(iso);
+  const now = new Date();
+  if (dayKey(d) === dayKey(now)) return d.toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jerusalem" });
+  if (dayKey(d) === dayKey(new Date(now.getTime() - 86400000))) return "אתמול";
+  if (now.getTime() - d.getTime() < 6 * 86400000) return d.toLocaleDateString("he-IL", { weekday: "long", timeZone: "Asia/Jerusalem" });
+  return d.toLocaleDateString("he-IL", { day: "2-digit", month: "2-digit", year: "2-digit", timeZone: "Asia/Jerusalem" });
+}
+
+/** The day separator between messages ("היום", "אתמול", or the full date). */
+function dayLabel(iso: string) {
+  const d = new Date(iso);
+  const now = new Date();
+  if (dayKey(d) === dayKey(now)) return "היום";
+  if (dayKey(d) === dayKey(new Date(now.getTime() - 86400000))) return "אתמול";
+  return d.toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Jerusalem" });
+}
+
+const bubbleTime = (iso: string) => new Date(iso).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jerusalem" });
+
+/** Round avatar with the initials of the name, in one of ten soft colours picked from the phone number. */
+function Avatar({ name, seed, size = 44 }: { name: string; seed: string; size?: number }) {
+  const i = hashIdx(seed, AVATAR_BG.length);
+  return (
+    <div
+      className="shrink-0 rounded-full flex items-center justify-center font-semibold select-none"
+      style={{ width: size, height: size, background: AVATAR_BG[i], color: NAME_COLORS[i], fontSize: size * 0.36 }}
+      aria-hidden
+    >
+      {initials(name)}
+    </div>
+  );
+}
+
+/** Message text with web addresses turned into links (the text itself stays whole and wraps). */
+function Linkified({ text }: { text: string }) {
+  const parts = text.split(/(https?:\/\/[^\s]+)/g);
+  return (
+    <>
+      {parts.map((part, i) =>
+        /^https?:\/\//.test(part) ? (
+          <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="underline break-all" style={{ color: "#027eb5" }} dir="ltr">
+            {part}
+          </a>
+        ) : (
+          <span key={i}>{part}</span>
+        ),
+      )}
+    </>
+  );
 }
 
 function WhatsAppAdmin() {
@@ -168,7 +229,7 @@ function WhatsAppAdmin() {
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const [dragOver, setDragOver] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -210,12 +271,36 @@ function WhatsAppAdmin() {
     }
   };
 
+  // The message box follows the newest message only while she is at (or near) the bottom: reading older messages is never
+  // interrupted by the 10-second refresh, and the round arrow brings her back down.
+  const stickToBottom = useRef(true);
+  const [awayFromBottom, setAwayFromBottom] = useState(false);
   useEffect(() => {
-    // block: "nearest" scrolls only the message box, not the whole page (matters on a phone, where the page itself scrolls).
-    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }, [thread.data, showThread]);
+    stickToBottom.current = true;
+    setAwayFromBottom(false);
+  }, [activePhone]);
+  const messageCount = thread.data?.length ?? 0;
+  useEffect(() => {
+    // block: "nearest" scrolls only the message box, not the whole page.
+    if (stickToBottom.current) bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [messageCount, activePhone, showThread]);
+
+  // Phone: the device "back" button closes the open conversation and returns to the list (like WhatsApp) instead of leaving the page.
+  useEffect(() => {
+    if (!showThread || typeof window === "undefined" || window.matchMedia("(min-width: 768px)").matches) return;
+    window.history.pushState({ waChat: true }, "");
+    const onPop = () => setShowThread(false);
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [showThread]);
+
+  function closeThread() {
+    if (typeof window !== "undefined" && window.history.state?.waChat) window.history.back();
+    else setShowThread(false);
+  }
 
   const refreshAfterSend = () => {
+    stickToBottom.current = true;
     qc.invalidateQueries({ queryKey: ["whatsapp-conversations"] });
     qc.invalidateQueries({ queryKey: ["whatsapp-thread", activePhone] });
   };
@@ -367,19 +452,37 @@ function WhatsAppAdmin() {
   }, [convos.data, activePhone]);
 
   return (
-    <div dir="rtl" className="kind-michal space-y-4 sm:space-y-5">
-      <AdminPageHeader
-        icon={MessageSquare}
-        title="וואטסאפ"
-        description={
-          <span className="hidden sm:inline">קבלה ושליחה של הודעות, תמונות וסרטונים — ישירות מכאן, בלי טלפון חכם</span>
-        }
-        actions={
-          <Button variant="outline" className="rounded-full gap-2 shrink-0" onClick={() => setNewConvoOpen(true)}>
-            <MessageSquarePlus className="h-4 w-4" /> שיחה חדשה
+    // Full-screen chat app, same look as /admin/mail-chat: WhatsApp green band on a computer, a green app bar on a phone.
+    <div
+      dir="rtl"
+      className="fixed inset-0 z-50 flex flex-col md:gap-3 md:p-3 md:bg-[linear-gradient(#00a884_0,#00a884_110px,#d1d7db_110px)] max-md:bg-white max-md:pt-[env(safe-area-inset-top)]"
+    >
+      {/* On a phone the page title hides (the list has its own back arrow), so the lists and chats get the whole screen. */}
+      <div className="hidden md:flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2 md:gap-3 min-w-0">
+          <a href="/admin" aria-label="חזרה לניהול" title="חזרה לניהול" className="h-10 w-10 shrink-0 rounded-full flex items-center justify-center text-white hover:bg-white/15">
+            <ArrowRight className="h-5 w-5" />
+          </a>
+          <div className="h-10 w-10 shrink-0 rounded-full flex items-center justify-center bg-white" style={{ color: WA.green }}>
+            <MessageSquare className="h-5 w-5" />
+          </div>
+          <div className="min-w-0">
+            <h2 className="font-display text-xl md:text-2xl text-white truncate">וואטסאפ</h2>
+            <p className="hidden sm:block text-sm text-white/85">קבלה ושליחה של הודעות, תמונות וסרטונים — ישירות מכאן, בלי טלפון חכם</p>
+            <p className="text-[10px] text-white/60" dir="rtl">גרסת מסך {WHATSAPP_SCREEN_VERSION}</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
+          <Button
+            aria-label="שיחה חדשה"
+            className="rounded-full gap-2 px-3 md:px-4 bg-white hover:bg-white/90 shadow-sm"
+            style={{ color: WA.greenDark }}
+            onClick={() => setNewConvoOpen(true)}
+          >
+            <MessageSquarePlus className="h-4 w-4" /> <span className="hidden sm:inline">שיחה חדשה</span>
           </Button>
-        }
-      />
+        </div>
+      </div>
 
       <Dialog open={newConvoOpen} onOpenChange={setNewConvoOpen}>
         <DialogContent dir="rtl">
@@ -442,7 +545,7 @@ function WhatsAppAdmin() {
       </Dialog>
 
       {config.data && !config.data.configured && (
-        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5 text-sm text-amber-900 space-y-2">
+        <div className="bg-amber-50 border border-amber-200 md:rounded-2xl p-4 text-sm text-amber-900 space-y-1 shrink-0">
           <p className="font-semibold">וואטסאפ עדיין לא מחובר</p>
           <p>
             כדי להפעיל, חברי את חשבון הוואטסאפ ביזנס דרך הגדרות הפרויקט ← Connectors ← WhatsApp
@@ -451,36 +554,54 @@ function WhatsAppAdmin() {
         </div>
       )}
 
-      {config.data?.configured &&
-        (sendProblem ? (
-          <div className="bg-red-50 border border-red-200 rounded-2xl p-4 text-sm text-red-900 space-y-1">
-            <p className="font-semibold">⚠️ שליחת הודעות לא עובדת כרגע</p>
-            <p>{sendProblem.reason}</p>
-            <p className="text-xs text-red-800/80">
-              {sendProblem.count} שיחות עם הודעה אחרונה שנכשלה. קבלת הודעות מלקוחות ממשיכה לעבוד.
-            </p>
-          </div>
-        ) : (
-          <div className="bg-emerald-50 border border-emerald-200 rounded-2xl px-4 py-2.5 text-sm text-emerald-900">
-            ✅ אין כשלונות שליחה ב-3 הימים האחרונים
-          </div>
-        ))}
+      {config.data?.configured && sendProblem && (
+        <div className="bg-red-50 border border-red-200 md:rounded-2xl px-3 py-2 md:px-4 md:py-3 text-xs md:text-sm text-red-900 space-y-0.5 shrink-0">
+          <p className="font-semibold">⚠️ שליחת הודעות לא עובדת כרגע</p>
+          <p>{sendProblem.reason}</p>
+          <p className="text-[11px] md:text-xs text-red-800/80">
+            {sendProblem.count} שיחות עם הודעה אחרונה שנכשלה. קבלת הודעות מלקוחות ממשיכה לעבוד.
+          </p>
+        </div>
+      )}
 
-      <div className="grid grid-rows-[minmax(0,1fr)] md:grid-rows-none md:grid-cols-[280px_1fr] gap-0 bg-card rounded-2xl border border-primary/5 overflow-hidden h-[calc(100dvh-13rem)] min-h-[420px] md:h-auto md:min-h-[520px]">
-        <div className={`min-h-0 min-w-0 border-l border-primary/5 overflow-y-auto overflow-x-hidden h-full md:h-auto md:max-h-[70vh] ${showThread ? "hidden md:block" : "block"}`}>
-          <div className="sticky top-0 bg-card z-10 border-b border-primary/5">
-            <div className="p-2.5 pb-1.5">
-              <div className="relative">
-                <Search className="h-4 w-4 absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+      <div
+        className="grid grid-cols-[minmax(0,1fr)] md:grid-cols-[400px_minmax(0,1fr)] overflow-hidden flex-1 min-h-0 min-w-0 w-full md:rounded-lg md:shadow-[0_6px_18px_rgba(11,20,26,0.18)]"
+        style={{ background: "#fff" }}
+      >
+        {/* ── conversation list ── */}
+        <aside className={`relative min-h-0 min-w-0 flex-col border-l ${showThread ? "hidden md:flex" : "flex"}`} style={{ borderColor: WA.line }}>
+          <div className="shrink-0 px-3 pt-2 md:pt-3 pb-2 space-y-2 bg-white">
+            <div className="flex items-center gap-1.5">
+              <a href="/admin" aria-label="חזרה לניהול" title="חזרה לניהול" className="md:hidden h-9 w-9 shrink-0 rounded-full flex items-center justify-center" style={{ background: WA.panel, color: WA.greenDark }}>
+                <ArrowRight className="h-4 w-4" />
+              </a>
+              <div className="relative flex-1 min-w-0">
+                <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4" style={{ color: WA.muted }} />
                 <input
                   value={searchText}
                   onChange={(e) => setSearchText(e.target.value)}
                   placeholder="חיפוש שם, מספר או הודעה"
-                  className="w-full h-10 md:h-9 rounded-full border border-input bg-background pr-9 pl-3 text-base md:text-sm"
+                  className="w-full h-10 rounded-lg pr-9 pl-8 text-base md:text-sm outline-none"
+                  style={{ background: WA.panel, color: WA.ink }}
                 />
+                {searchText && (
+                  <button type="button" aria-label="ניקוי חיפוש" onClick={() => setSearchText("")} className="absolute left-2 top-1/2 -translate-y-1/2 p-1">
+                    <X className="h-4 w-4" style={{ color: WA.muted }} />
+                  </button>
+                )}
               </div>
+              <button
+                type="button"
+                aria-label="שיחה חדשה"
+                title="שיחה חדשה"
+                onClick={() => setNewConvoOpen(true)}
+                className="md:hidden h-9 w-9 shrink-0 rounded-full flex items-center justify-center"
+                style={{ background: WA.panel, color: WA.greenDark }}
+              >
+                <MessageSquarePlus className="h-4 w-4" />
+              </button>
             </div>
-            <div className="flex gap-1.5 px-2.5 pb-2.5 overflow-x-auto md:flex-wrap">
+            <div className="flex gap-1.5 overflow-x-auto pb-0.5">
               {(
                 [
                   ["all", `הכל (${(convos.data ?? []).length})`],
@@ -493,77 +614,108 @@ function WhatsAppAdmin() {
                   key={key}
                   type="button"
                   onClick={() => setFilter(key)}
-                  className={`h-8 md:h-7 px-3 rounded-full text-xs transition shrink-0 whitespace-nowrap ${
-                    filter === key ? "bg-primary text-primary-foreground" : "bg-cream/60 hover:bg-cream text-primary"
-                  }`}
+                  className="shrink-0 h-8 px-3 rounded-full text-xs font-medium transition whitespace-nowrap"
+                  style={filter === key ? { background: "#d9fdd3", color: WA.greenDark } : { background: WA.panel, color: WA.muted }}
                 >
                   {label}
                 </button>
               ))}
             </div>
           </div>
-          {visibleConvos.map((c: any) => (
-            <button
-              key={c.phone}
-              type="button"
-              onClick={() => {
-                setActivePhone(c.phone);
-                setShowThread(true);
-              }}
-              className={`w-full min-w-0 text-right p-3.5 border-b border-primary/5 hover:bg-cream/40 transition ${
-                activePhone === c.phone ? "bg-cream/60" : ""
-              }`}
-            >
-              <div className="flex flex-wrap items-center gap-1.5">
-                <div className="text-sm font-medium break-words [overflow-wrap:anywhere]" dir="auto">
-                  {c.contact_name || c.phone}
-                </div>
-                {labelForBusinessPhone(c.business_phone) && (
-                  <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded-full bg-primary/10 text-primary">
-                    {labelForBusinessPhone(c.business_phone)}
-                  </span>
-                )}
-              </div>
-              {/* the whole text, wrapped: nothing is cut off (owner, 2026-12-09) */}
-              <div className="text-xs text-muted-foreground mt-0.5 whitespace-pre-line break-words [overflow-wrap:anywhere]" dir="auto">
-                {previewOfMessage(c)}
-              </div>
-              <div className="flex flex-wrap items-center gap-2 mt-1 text-[10px]">
-                <span className="text-muted-foreground">
-                  {new Date(c.created_at).toLocaleDateString("he-IL", { day: "2-digit", month: "2-digit" })}{" "}
-                  {new Date(c.created_at).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" })}
-                </span>
-                {c.direction === "in" && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-900">ממתינה לתשובה</span>
-                )}
-                {c.direction === "out" && c.status === "failed" && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-red-100 text-red-800">לא נשלחה</span>
-                )}
-                {c.direction === "out" && c.status !== "failed" && (senderKind(c) === "bot" || senderKind(c) === "bot_handoff") && (
-                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-primary/10 text-primary">
-                    <Bot className="h-3 w-3" /> הבוט ענה
-                  </span>
-                )}
-                {c.direction === "out" && c.status !== "failed" && senderKind(c) === "admin" && (
-                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900">
-                    <PenLine className="h-3 w-3" /> ענית
-                  </span>
-                )}
-              </div>
-            </button>
-          ))}
-          {convos.data && visibleConvos.length === 0 && convos.data.length > 0 && (
-            <p className="text-sm text-muted-foreground p-4 text-center">{searchText.trim() ? "לא נמצאה שיחה שמתאימה לחיפוש." : "אין שיחות בסינון הזה."}</p>
-          )}
-          {convos.data?.length === 0 && (
-            <p className="text-sm text-muted-foreground p-4 text-center">
-              עדיין אין הודעות וואטסאפ.
-            </p>
-          )}
-        </div>
 
-        <div
-          className={`min-h-0 flex-col relative ${showThread ? "flex" : "hidden md:flex"}`}
+          <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+            {convos.isLoading && (
+              <div className="flex justify-center py-10">
+                <Loader2 className="h-6 w-6 animate-spin" style={{ color: WA.muted }} />
+              </div>
+            )}
+            {visibleConvos.map((c: any) => {
+              const waiting = c.direction === "in";
+              const kind = senderKind(c);
+              const name = c.contact_name || c.phone;
+              return (
+                <button
+                  key={c.phone}
+                  type="button"
+                  onClick={() => {
+                    setActivePhone(c.phone);
+                    setShowThread(true);
+                  }}
+                  className="w-full min-w-0 text-right flex items-start gap-3 px-3 py-2.5 transition hover:bg-[#f5f6f6]"
+                  style={activePhone === c.phone ? { background: WA.panel } : undefined}
+                >
+                  <Avatar name={name} seed={c.phone} />
+                  <div className="min-w-0 flex-1 border-b py-1" style={{ borderColor: "#f0f2f5" }}>
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="min-w-0 text-[15px] break-words [overflow-wrap:anywhere]" dir="auto" style={{ color: WA.ink, fontWeight: waiting ? 700 : 500 }}>
+                        {name}
+                      </span>
+                      <span className="shrink-0 text-[11px] pt-0.5" style={{ color: waiting ? WA.unread : WA.muted, fontWeight: waiting ? 600 : 400 }}>
+                        {listTime(c.created_at)}
+                      </span>
+                    </div>
+                    {/* the whole text, wrapped: nothing is cut off (owner, 2026-12-09) */}
+                    <div className="text-[13px] mt-0.5 whitespace-pre-line break-words [overflow-wrap:anywhere]" dir="auto" style={{ color: WA.muted }}>
+                      {previewOfMessage(c)}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5 mt-1 text-[10px]">
+                      {labelForBusinessPhone(c.business_phone) && (
+                        <span className="shrink-0 px-1.5 py-0.5 rounded-full" style={{ background: WA.panel, color: WA.greenDark }}>
+                          {labelForBusinessPhone(c.business_phone)}
+                        </span>
+                      )}
+                      {waiting && (
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-900">
+                          <span className="h-2 w-2 rounded-full" style={{ background: WA.unread }} aria-hidden />
+                          ממתינה לתשובה
+                        </span>
+                      )}
+                      {c.direction === "out" && c.status === "failed" && (
+                        <span className="px-1.5 py-0.5 rounded-full bg-red-100 text-red-800">לא נשלחה</span>
+                      )}
+                      {c.direction === "out" && c.status !== "failed" && (kind === "bot" || kind === "bot_handoff") && (
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full" style={{ background: "#e3f2fd", color: "#1e6fbf" }}>
+                          <Bot className="h-3 w-3" /> הבוט ענה
+                        </span>
+                      )}
+                      {c.direction === "out" && c.status !== "failed" && kind === "admin" && (
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full" style={{ background: "#d9fdd3", color: WA.greenDark }}>
+                          <PenLine className="h-3 w-3" /> ענית
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+            {convos.data && visibleConvos.length === 0 && convos.data.length > 0 && (
+              <p className="text-sm p-6 text-center" style={{ color: WA.muted }}>
+                {searchText.trim() ? "לא נמצאה שיחה שמתאימה לחיפוש." : "אין שיחות בסינון הזה."}
+              </p>
+            )}
+            {convos.data?.length === 0 && (
+              <p className="text-sm p-6 text-center" style={{ color: WA.muted }}>
+                עדיין אין הודעות וואטסאפ.
+              </p>
+            )}
+          </div>
+
+          <div className="shrink-0 px-3 py-2 text-[11px] flex items-center justify-between gap-2 border-t" style={{ borderColor: WA.line, color: WA.muted }}>
+            {config.data?.configured && !sendProblem ? (
+              <span className="flex items-center gap-1.5">
+                <span className="h-1.5 w-1.5 rounded-full" style={{ background: WA.unread }} aria-hidden />
+                אין כשלונות שליחה ב-3 הימים האחרונים
+              </span>
+            ) : (
+              <span />
+            )}
+            <span className="shrink-0 text-[10px] opacity-70">גרסת מסך {WHATSAPP_SCREEN_VERSION}</span>
+          </div>
+        </aside>
+
+        {/* ── conversation ── */}
+        <section
+          className={`min-h-0 min-w-0 flex-col relative ${showThread ? "flex" : "hidden md:flex"}`}
           onDragOver={(e) => {
             if (activePhone && !windowClosed && e.dataTransfer.types.includes("Files")) {
               e.preventDefault();
@@ -582,30 +734,57 @@ function WhatsAppAdmin() {
           }}
         >
           {dragOver && (
-            <div className="absolute inset-0 z-20 bg-primary/10 border-2 border-dashed border-primary/40 flex items-center justify-center text-primary font-medium pointer-events-none">
+            <div className="absolute inset-0 z-20 bg-[#00a884]/10 border-2 border-dashed border-[#00a884]/50 flex items-center justify-center font-medium pointer-events-none" style={{ color: WA.greenDark }}>
               שחררי כאן לשליחת הקובץ
             </div>
           )}
-          {activePhone ? (
+          {!activePhone ? (
+            <div className="flex-1 flex flex-col items-center justify-center text-center gap-3 p-8" style={{ background: "#f8f9fa", color: WA.muted }}>
+              <div className="h-20 w-20 rounded-full flex items-center justify-center" style={{ background: "#e7f8f2" }}>
+                <MessageSquare className="h-9 w-9" style={{ color: WA.green }} />
+              </div>
+              <div className="text-xl font-light" style={{ color: WA.ink }}>
+                וואטסאפ של הסטודיו
+              </div>
+              <p className="text-sm max-w-sm leading-relaxed">בחרי שיחה מהרשימה כדי לראות את ההתכתבות ולענות — טקסט, תמונות, סרטונים והקלטות.</p>
+            </div>
+          ) : (
             <>
-              <div className="p-3 md:p-4 border-b border-primary/5 font-medium flex items-center gap-2 shrink-0">
+              <header
+                className="relative shrink-0 min-h-14 md:min-h-[60px] py-1 px-1.5 md:px-3 flex items-center gap-1 md:gap-2 border-b max-md:text-white max-md:border-0"
+                style={{ background: WA.panel, borderColor: WA.line }}
+              >
+                <span aria-hidden className="md:hidden absolute inset-0 -z-0" style={{ background: WA.greenDark }} />
                 <button
                   type="button"
-                  onClick={() => setShowThread(false)}
-                  className="md:hidden h-10 w-10 -mr-1 rounded-full hover:bg-cream/60 flex items-center justify-center text-primary shrink-0"
                   aria-label="חזרה לרשימת השיחות"
+                  onClick={closeThread}
+                  className="relative md:hidden h-10 w-10 shrink-0 rounded-full flex items-center justify-center active:bg-white/15"
                 >
-                  <ArrowRight className="h-5 w-5" />
+                  <ArrowRight className="h-5 w-5 text-white" />
                 </button>
-                <span dir="auto" className="min-w-0 break-words [overflow-wrap:anywhere]">
-                  {activeName}
-                </span>
-                {activeBusinessLabel && (
-                  <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded-full bg-primary/10 text-primary">
-                    {activeBusinessLabel}
-                  </span>
-                )}
-              </div>
+                <div className="relative min-w-0 flex-1 flex items-center gap-2.5 md:gap-3">
+                  <Avatar name={activeName} seed={activePhone} size={40} />
+                  <div className="min-w-0 flex-1">
+                    <div className="font-semibold text-[15px] flex flex-wrap items-center gap-x-1.5 md:text-[#111b21]">
+                      <span dir="auto" className="min-w-0 break-words [overflow-wrap:anywhere]">
+                        {activeName}
+                      </span>
+                      {activeBusinessLabel && (
+                        <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded-full font-normal bg-white/20 md:bg-[#e7f8f2] md:text-[#008069]">
+                          {activeBusinessLabel}
+                        </span>
+                      )}
+                    </div>
+                    {activeName !== activePhone && (
+                      <div className="text-xs max-md:text-white/80 md:text-[#667781]" dir="ltr" style={{ textAlign: "right" }}>
+                        {activePhone}
+                      </div>
+                    )}
+                    <div className="md:hidden text-[10px] text-white/60">גרסת מסך {WHATSAPP_SCREEN_VERSION}</div>
+                  </div>
+                </div>
+              </header>
               {handoff.data?.handoffRequestedAt && (
                 <div className="shrink-0 px-4 py-2.5 bg-amber-50 border-b border-amber-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3 text-sm">
                   <div className="flex items-center gap-2 text-amber-900">
@@ -622,81 +801,118 @@ function WhatsAppAdmin() {
                   </button>
                 </div>
               )}
-              <div className="flex-1 min-h-0 overflow-y-auto p-3 md:p-4 space-y-2 md:max-h-[55vh]">
+
+              <div
+                className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-2 md:px-[6%] py-3"
+                style={{ background: WA.wallpaper, backgroundImage: WALLPAPER_IMAGE, backgroundSize: "160px 160px" }}
+                onScroll={(e) => {
+                  const el = e.currentTarget;
+                  const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
+                  stickToBottom.current = distance < 160;
+                  const away = distance > 320;
+                  if (away !== awayFromBottom) setAwayFromBottom(away);
+                }}
+              >
+                {thread.isLoading && (
+                  <div className="flex justify-center py-10">
+                    <Loader2 className="h-6 w-6 animate-spin" style={{ color: WA.muted }} />
+                  </div>
+                )}
+                {thread.data && (thread.data as unknown[]).length === 0 && (
+                  <p className="text-center text-sm py-8" style={{ color: WA.muted }}>
+                    אין הודעות בשיחה הזו עדיין.
+                  </p>
+                )}
                 {((thread.data ?? []) as unknown as Msg[]).map((m, i, arr) => {
-                  const day = new Date(m.created_at).toLocaleDateString("he-IL", {
-                    weekday: "long",
-                    day: "numeric",
-                    month: "long",
-                  });
-                  const prevDay =
-                    i > 0
-                      ? new Date(arr[i - 1].created_at).toLocaleDateString("he-IL", {
-                          weekday: "long",
-                          day: "numeric",
-                          month: "long",
-                        })
-                      : null;
+                  const prev = arr[i - 1];
+                  const out = m.direction === "out";
+                  const kind = senderKind(m);
+                  const isBot = kind === "bot" || kind === "bot_handoff";
+                  const newDay = !prev || dayLabel(prev.created_at) !== dayLabel(m.created_at);
+                  // A new "run" (the little tail on the bubble) starts after a day change or when the writer changes: customer, bot, Michal.
+                  const firstOfRun = newDay || !prev || prev.direction !== m.direction || senderKind(prev) !== kind;
+                  const bg = out ? (isBot ? WA.bubbleBot : WA.bubbleOut) : WA.bubbleIn;
                   return (
-                  <div key={m.id}>
-                  {day !== prevDay && (
-                    <div className="text-center my-2">
-                      <span className="text-[11px] px-3 py-1 rounded-full bg-cream/70 text-muted-foreground">{day}</span>
-                    </div>
-                  )}
-                  <div
-                    className={`flex ${m.direction === "out" ? "justify-start" : "justify-end"}`}
-                  >
-                    <div
-                      className={`min-w-0 max-w-[85%] md:max-w-[75%] break-words [overflow-wrap:anywhere] rounded-2xl px-3 py-2 text-sm ${
-                        m.direction === "out"
-                          ? `rounded-tl-sm ${senderKind(m) === "bot" || senderKind(m) === "bot_handoff" ? "bg-primary/80" : "bg-primary"} text-primary-foreground`
-                          : "rounded-tr-sm bg-cream/60"
-                      }`}
-                    >
-                      {m.media_url && m.media_type && (
-                        <WhatsAppMedia
-                          url={m.media_url}
-                          type={m.media_type}
-                          filename={m.media_filename ?? null}
-                          mime={m.media_mime ?? null}
-                        />
-                      )}
-                      {m.body && <div className="whitespace-pre-line" dir="auto">{m.body}</div>}
-                      {m.status === "failed" && m.error && (
-                        <div className="mt-1 text-[11px] text-destructive font-medium whitespace-pre-line">
-                          לא נשלחה: {explainWhatsAppFailure(m.error)}
+                    <div key={m.id}>
+                      {newDay && (
+                        <div className="flex justify-center my-3">
+                          <span className="text-[12px] px-3 py-1 rounded-lg shadow-sm bg-white" style={{ color: WA.muted }}>
+                            {dayLabel(m.created_at)}
+                          </span>
                         </div>
                       )}
-                      <div
-                        className={`flex items-center gap-1 mt-1 text-[10px] ${
-                          m.direction === "out"
-                            ? "text-primary-foreground/70"
-                            : "text-muted-foreground"
-                        }`}
-                      >
-                        {senderKind(m) === "bot" || senderKind(m) === "bot_handoff" ? (
-                          <span className="inline-flex items-center gap-1 px-1.5 py-px rounded-full bg-white/20 text-primary-foreground">
-                            <Bot className="h-3 w-3" /> {senderKind(m) === "bot_handoff" ? "בוט — העברה אלייך" : "בוט"}
-                          </span>
-                        ) : senderKind(m) === "admin" ? (
-                          <span className="inline-flex items-center gap-1 px-1.5 py-px rounded-full bg-white/20 text-primary-foreground">
-                            <PenLine className="h-3 w-3" /> מיכל
-                          </span>
-                        ) : null}
-                        {new Date(m.created_at).toLocaleTimeString("he-IL", {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
-                        {m.direction === "out" && <StatusIcon status={m.status} />}
+                      <div className={`flex ${out ? "justify-start" : "justify-end"} ${firstOfRun ? "mt-2" : "mt-0.5"}`}>
+                        <div
+                          className="relative min-w-0 max-w-[85%] md:max-w-[70%] rounded-lg px-2.5 pt-1.5 pb-1 shadow-[0_1px_0.5px_rgba(11,20,26,.13)] break-words [overflow-wrap:anywhere]"
+                          style={{
+                            background: bg,
+                            color: WA.ink,
+                            borderTopRightRadius: firstOfRun && out ? 0 : undefined,
+                            borderTopLeftRadius: firstOfRun && !out ? 0 : undefined,
+                            outline: m.status === "failed" ? "1px solid #f3b3ad" : undefined,
+                          }}
+                        >
+                          {firstOfRun && (
+                            <span
+                              aria-hidden
+                              className="absolute top-0 w-2 h-3"
+                              style={
+                                out
+                                  ? { right: -8, background: bg, clipPath: "polygon(0 0, 100% 0, 0 100%)" }
+                                  : { left: -8, background: bg, clipPath: "polygon(0 0, 100% 0, 100% 100%)" }
+                              }
+                            />
+                          )}
+                          {m.media_url && m.media_type && (
+                            <WhatsAppMedia url={m.media_url} type={m.media_type} filename={m.media_filename ?? null} mime={m.media_mime ?? null} />
+                          )}
+                          {m.body && (
+                            <div className="text-[14.2px] leading-[1.45] whitespace-pre-wrap" dir="auto">
+                              <Linkified text={m.body} />
+                            </div>
+                          )}
+                          {m.status === "failed" && m.error && (
+                            <div className="text-[11px] mt-1 rounded px-1.5 py-1 whitespace-pre-line" style={{ background: "#fdecea", color: "#b3261e" }}>
+                              ⚠️ לא נשלחה: {explainWhatsAppFailure(m.error)}
+                            </div>
+                          )}
+                          <div className="flex items-center justify-end gap-1 mt-0.5 text-[11px] leading-none" style={{ color: WA.muted }}>
+                            {isBot ? (
+                              <span className="inline-flex items-center gap-1 px-1.5 py-px rounded-full mr-auto" style={{ background: "rgba(30,111,191,.12)", color: "#1e6fbf" }}>
+                                <Bot className="h-3 w-3" /> {kind === "bot_handoff" ? "בוט — העברה אלייך" : "בוט"}
+                              </span>
+                            ) : kind === "admin" ? (
+                              <span className="inline-flex items-center gap-1 px-1.5 py-px rounded-full mr-auto" style={{ background: "rgba(0,128,105,.12)", color: WA.greenDark }}>
+                                <PenLine className="h-3 w-3" /> מיכל
+                              </span>
+                            ) : null}
+                            {bubbleTime(m.created_at)}
+                            {out && <StatusIcon status={m.status} />}
+                          </div>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  </div>
                   );
                 })}
                 <div ref={bottomRef} />
+                {awayFromBottom && (
+                  <div className="sticky bottom-1 flex justify-start pointer-events-none">
+                    <button
+                      type="button"
+                      aria-label="חזרה להודעה האחרונה"
+                      onClick={() => {
+                        stickToBottom.current = true;
+                        bottomRef.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+                      }}
+                      className="pointer-events-auto h-10 w-10 rounded-full bg-white shadow-md flex items-center justify-center"
+                      style={{ color: WA.muted }}
+                    >
+                      <ChevronDown className="h-6 w-6" />
+                    </button>
+                  </div>
+                )}
               </div>
+
               {windowClosed && (
                 <div className="shrink-0 px-4 py-2.5 bg-amber-50 border-t border-amber-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3 text-sm">
                   <span className="text-amber-900">
@@ -711,133 +927,151 @@ function WhatsAppAdmin() {
                   </button>
                 </div>
               )}
-              <div className="shrink-0 px-3 pt-2 border-t border-primary/5 flex items-center gap-2 overflow-x-auto md:flex-wrap">
-                <span className="shrink-0 text-[11px] text-muted-foreground">תבניות:</span>
-                {MESSAGE_TEMPLATES.map((t) => (
-                  <button
-                    key={t.label}
-                    type="button"
-                    onClick={() => setDraft(t.text)}
-                    className="shrink-0 whitespace-nowrap h-8 md:h-7 px-3 rounded-full bg-cream/60 hover:bg-cream text-xs text-primary transition"
-                  >
-                    {t.label}
-                  </button>
-                ))}
-              </div>
-              {recording && recordingSupport[recording] ? (
-                <WhatsAppRecorder kind={recording} mime={recordingSupport[recording]!} onSend={sendRecording} onClose={() => setRecording(null)} />
-              ) : (
-              <div className="shrink-0 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex flex-wrap md:flex-nowrap items-center gap-1.5 md:gap-2">
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  multiple
-                  className="hidden"
-                  onChange={(e) => {
-                    const files = Array.from(e.target.files ?? []);
-                    if (files.length) sendFiles(files);
-                  }}
-                />
-                <input
-                  ref={stickerInputRef}
-                  type="file"
-                  accept="image/webp"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) sendFiles([file], true);
-                  }}
-                />
-                <div className="order-2 md:order-none flex w-full md:w-auto items-center gap-1 md:gap-2">
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={sending || windowClosed}
-                  className="h-10 w-10 rounded-full hover:bg-cream/60 flex items-center justify-center text-muted-foreground disabled:opacity-50 shrink-0"
-                  title="שליחת קובץ — תמונה, סרטון, הקלטה, Word, Excel, PDF ועוד"
-                  aria-label="שליחת קובץ"
-                >
-                  <Paperclip className="h-5 w-5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => stickerInputRef.current?.click()}
-                  disabled={sending || windowClosed}
-                  className="h-10 w-10 rounded-full hover:bg-cream/60 flex items-center justify-center text-muted-foreground disabled:opacity-50 shrink-0"
-                  title="שליחת מדבקה (קובץ webp)"
-                  aria-label="שליחת מדבקה"
-                >
-                  <Sticker className="h-5 w-5" />
-                </button>
-                <EmojiPicker onPick={insertEmoji} disabled={windowClosed} />
-                {recordingSupport.audio && (
-                  <button
-                    type="button"
-                    onClick={() => setRecording("audio")}
-                    disabled={sending || windowClosed}
-                    className="h-10 w-10 rounded-full hover:bg-cream/60 flex items-center justify-center text-muted-foreground disabled:opacity-50 shrink-0"
-                    title="הקלטה קולית"
-                    aria-label="הקלטה קולית"
-                  >
-                    <Mic className="h-5 w-5" />
-                  </button>
-                )}
-                {recordingSupport.video && (
-                  <button
-                    type="button"
-                    onClick={() => setRecording("video")}
-                    disabled={sending || windowClosed}
-                    className="h-10 w-10 rounded-full hover:bg-cream/60 flex items-center justify-center text-muted-foreground disabled:opacity-50 shrink-0"
-                    title="צילום סרטון קצר"
-                    aria-label="צילום סרטון קצר"
-                  >
-                    <VideoIcon className="h-5 w-5" />
-                  </button>
-                )}
+
+              <footer className="shrink-0 border-t" style={{ background: WA.panel, borderColor: WA.line }}>
+                <div className="px-3 pt-2 flex items-center gap-2 overflow-x-auto">
+                  <span className="shrink-0 text-[11px]" style={{ color: WA.muted }}>
+                    תבניות:
+                  </span>
+                  {MESSAGE_TEMPLATES.map((t) => (
+                    <button
+                      key={t.label}
+                      type="button"
+                      onClick={() => setDraft(t.text)}
+                      className="shrink-0 whitespace-nowrap h-8 px-3 rounded-full bg-white text-xs font-medium transition hover:brightness-95"
+                      style={{ color: WA.greenDark }}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
                 </div>
-                <input
-                  ref={inputRef}
-                  value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) {
-                      e.preventDefault();
-                      sendText();
-                    }
-                  }}
-                  onPaste={(e) => {
-                    const files = Array.from(e.clipboardData?.files ?? []);
-                    if (files.length && !windowClosed) {
-                      e.preventDefault();
-                      sendFiles(files);
-                    }
-                  }}
-                  placeholder={windowClosed ? "אי אפשר לכתוב חופשי — שלחי תבנית" : "הקלידי הודעה…"}
-                  disabled={windowClosed}
-                  className="order-1 md:order-none flex-1 min-w-0 h-11 md:h-10 rounded-full border border-input bg-background px-4 text-base md:text-sm disabled:opacity-60"
-                />
-                <button
-                  type="button"
-                  onClick={sendText}
-                  disabled={sending || !draft.trim() || windowClosed}
-                  aria-label="שליחה"
-                  className="order-1 md:order-none h-11 w-11 md:h-10 md:w-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center disabled:opacity-50 shrink-0"
-                >
-                  {sending ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Send className="h-4 w-4" />
-                  )}
-                </button>
-              </div>
-              )}
+                {recording && recordingSupport[recording] ? (
+                  <WhatsAppRecorder kind={recording} mime={recordingSupport[recording]!} onSend={sendRecording} onClose={() => setRecording(null)} />
+                ) : (
+                  <>
+                    <div className="flex flex-wrap md:flex-nowrap items-end gap-1.5 md:gap-2 p-2.5 pb-[max(0.6rem,env(safe-area-inset-bottom))]">
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        multiple
+                        className="hidden"
+                        onChange={(e) => {
+                          const files = Array.from(e.target.files ?? []);
+                          if (files.length) sendFiles(files);
+                        }}
+                      />
+                      <input
+                        ref={stickerInputRef}
+                        type="file"
+                        accept="image/webp"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) sendFiles([file], true);
+                        }}
+                      />
+                      <div className="order-2 md:order-none flex w-full md:w-auto items-center gap-0.5 md:gap-1">
+                        <EmojiPicker
+                          onPick={insertEmoji}
+                          disabled={windowClosed}
+                          className="h-11 w-10 shrink-0 rounded-full flex items-center justify-center hover:bg-black/5 disabled:opacity-50 text-[#667781]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => fileInputRef.current?.click()}
+                          disabled={sending || windowClosed}
+                          className="h-11 w-10 shrink-0 rounded-full flex items-center justify-center hover:bg-black/5 disabled:opacity-50"
+                          style={{ color: WA.muted }}
+                          title="שליחת קובץ — תמונה, סרטון, הקלטה, Word, Excel, PDF ועוד"
+                          aria-label="שליחת קובץ"
+                        >
+                          <Paperclip className="h-5 w-5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => stickerInputRef.current?.click()}
+                          disabled={sending || windowClosed}
+                          className="h-11 w-10 shrink-0 rounded-full flex items-center justify-center hover:bg-black/5 disabled:opacity-50"
+                          style={{ color: WA.muted }}
+                          title="שליחת מדבקה (קובץ webp)"
+                          aria-label="שליחת מדבקה"
+                        >
+                          <Sticker className="h-5 w-5" />
+                        </button>
+                        {recordingSupport.audio && (
+                          <button
+                            type="button"
+                            onClick={() => setRecording("audio")}
+                            disabled={sending || windowClosed}
+                            className="h-11 w-10 shrink-0 rounded-full flex items-center justify-center hover:bg-black/5 disabled:opacity-50"
+                            style={{ color: WA.muted }}
+                            title="הקלטה קולית"
+                            aria-label="הקלטה קולית"
+                          >
+                            <Mic className="h-5 w-5" />
+                          </button>
+                        )}
+                        {recordingSupport.video && (
+                          <button
+                            type="button"
+                            onClick={() => setRecording("video")}
+                            disabled={sending || windowClosed}
+                            className="h-11 w-10 shrink-0 rounded-full flex items-center justify-center hover:bg-black/5 disabled:opacity-50"
+                            style={{ color: WA.muted }}
+                            title="צילום סרטון קצר"
+                            aria-label="צילום סרטון קצר"
+                          >
+                            <VideoIcon className="h-5 w-5" />
+                          </button>
+                        )}
+                      </div>
+                      <textarea
+                        ref={inputRef}
+                        value={draft}
+                        onChange={(e) => setDraft(e.target.value)}
+                        onKeyDown={(e) => {
+                          // Computer: Enter sends, Shift+Enter is a new line. Phone: Enter is a new line (send with the green button), like WhatsApp.
+                          const isPhone = typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
+                          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && !isPhone) {
+                            e.preventDefault();
+                            sendText();
+                          }
+                        }}
+                        onPaste={(e) => {
+                          const files = Array.from(e.clipboardData?.files ?? []);
+                          if (files.length && !windowClosed) {
+                            e.preventDefault();
+                            sendFiles(files);
+                          }
+                        }}
+                        rows={1}
+                        placeholder={windowClosed ? "אי אפשר לכתוב חופשי — שלחי תבנית" : "הקלידי הודעה…"}
+                        disabled={windowClosed}
+                        dir="auto"
+                        className="order-1 md:order-none flex-1 min-w-0 resize-none rounded-lg px-3 py-2.5 text-base md:text-[15px] outline-none bg-white max-h-48 disabled:opacity-60"
+                        style={{ color: WA.ink, fieldSizing: "content" } as any}
+                      />
+                      <button
+                        type="button"
+                        onClick={sendText}
+                        disabled={sending || !draft.trim() || windowClosed}
+                        aria-label="שליחה"
+                        className="order-1 md:order-none h-11 w-11 shrink-0 rounded-full flex items-center justify-center text-white transition disabled:opacity-40"
+                        style={{ background: WA.green }}
+                      >
+                        {sending ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5 -scale-x-100" />}
+                      </button>
+                    </div>
+                    <div className="hidden md:block px-3 pb-2 -mt-1 text-[11px]" style={{ color: WA.muted }}>
+                      Enter לשליחה · Shift+Enter לשורה חדשה · אפשר גם להדביק או לגרור קבצים לשיחה
+                      {activeBusinessLabel ? ` · נשלח מ: ${activeBusinessLabel}` : ""}
+                    </div>
+                  </>
+                )}
+              </footer>
             </>
-          ) : (
-            <div className="flex-1 flex items-center justify-center text-sm text-muted-foreground">
-              בחרי שיחה מהרשימה
-            </div>
           )}
-        </div>
+        </section>
       </div>
     </div>
   );
