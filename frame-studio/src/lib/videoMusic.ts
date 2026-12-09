@@ -1,6 +1,8 @@
 // פסי קול מקוריים לתבניות הווידאו. הכול נוצר בקוד (סינתזה ב-Web Audio), בלי דגימות ובלי זכויות יוצרים.
 // כל קטע הוא 30 שניות בדיוק: BPM = 8 × מספר התיבות, והשיא נופל על 26 השניות, כשהלוגו עולה.
 
+import { FREEZE, FREEZE_RAMP, rampTimes } from './videoTiming';
+
 type Ctx = OfflineAudioContext;
 type Node = AudioNode;
 
@@ -13,7 +15,7 @@ function rng(seed: number) {
   return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
-const MAJOR = [0, 2, 4, 5, 7, 9, 11], MINOR = [0, 2, 3, 5, 7, 8, 10], MIXO = [0, 2, 4, 5, 7, 9, 10];
+const MAJOR = [0, 2, 4, 5, 7, 9, 11], MINOR = [0, 2, 3, 5, 7, 8, 10], MIXO = [0, 2, 4, 5, 7, 9, 10], PHRYG = [0, 1, 4, 5, 7, 8, 10];
 const degMidi = (tonic: number, sc: number[], d: number) => { const n = sc.length, o = Math.floor(d / n), i = ((d % n) + n) % n; return tonic + sc[i] + 12 * o; };
 const triad = (tonic: number, sc: number[], root: number, seventh = false) => [0, 2, 4, ...(seventh ? [6] : [])].map((k) => degMidi(tonic, sc, root + k));
 
@@ -211,7 +213,14 @@ interface Style {
   bass?: { vol: number; from: number; to?: number; pat: [number, number, number][]; inst?: Inst };
   kit?: { from: number; to?: number; kick?: number[]; snare?: number[]; clap?: number[]; hat?: number[]; openHat?: number[]; shaker?: number[]; dum?: number[]; tak?: number[]; vol: number; swing?: number; half?: [number, number] };
   taiko?: number[]; fx: { riserFrom: number; impactDeep: boolean; chime: Inst; crackle?: boolean; boomEvery?: number };
+  /** חלונות השתקה של כל המוזיקה: [מ-, עד-, שניות לחזרה הדרגתית] */
+  mute?: [number, number, number][];
+  /** אירועים מיוחדים שעוברים דרך הרצועה (מעורבלים עם השאר) */
+  custom?: (k: K) => void;
+  /** אירועים שעוקפים את ההשתקה (דופק, קליק): נשלחים ישר לפלט */
+  raw?: (k: K) => void;
 }
+interface K { ctx: Ctx; bus: Bus; out: AudioNode; B: number; beat: number; st: Style }
 
 /** מנגינה: מקצבי תיבה שחוזרים, צעדים בסולם, ובכל פעמה חזקה נוחתים על צליל של האקורד */
 function composeMelody(st: Style, t0: number, B: number) {
@@ -258,6 +267,8 @@ function composeStyle(ctx: Ctx, st: Style, only?: string, trim: Record<string, n
   const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.2; comp.knee.value = 12;
   const mg = ctx.createGain(); mg.gain.setValueAtTime(0, 0); mg.gain.linearRampToValueAtTime(0.92, 0.06); mg.gain.setValueAtTime(0.92, MUSIC_SECONDS - 1.6); mg.gain.linearRampToValueAtTime(0, MUSIC_SECONDS);
   out.connect(comp); comp.connect(mg); mg.connect(ctx.destination);
+  const rawOut = ctx.createGain(); rawOut.gain.value = 1; rawOut.connect(ctx.destination);
+  for (const [a0, b0, fi] of st.mute ?? []) { mg.gain.setValueAtTime(0.92, a0 - 0.02); mg.gain.linearRampToValueAtTime(0, a0); mg.gain.setValueAtTime(0, b0); mg.gain.linearRampToValueAtTime(0.92, b0 + fi); }
   const r = rng(st.seed);
   const tAt = (bar: number, b16: number) => bar * B + b16 * step;
   const LOGO = 26;
@@ -311,6 +322,7 @@ function composeStyle(ctx: Ctx, st: Style, only?: string, trim: Record<string, n
   if (st.taiko && on('kit')) for (const t of st.taiko) drum(bus, t, 'tom', 1, { vol: 0.9, rev: 0.4 });
 
   if (only && only !== 'fx') return;
+  { const K0: K = { ctx, bus, out: rawOut, B, beat, st }; st.custom?.(K0); st.raw?.(K0); }
   // בנייה לקראת הלוגו ופגיעה ב-26 שניות
   riser(bus, st.fx.riserFrom, LOGO, 0.5);
   impact(bus, LOGO, 0.8, st.fx.impactDeep);
@@ -322,6 +334,90 @@ function composeStyle(ctx: Ctx, st: Style, only?: string, trim: Record<string, n
   pad(bus, LOGO, 4, [...endCh, endCh[0] + 12], 0.7, { atk: 0.15, rel: 1.5, cut: 2400, rev: 0.6 });
   if (st.fx.crackle) crackle(bus, 0.5, 0, MUSIC_SECONDS - 1, st.seed + 3);
 }
+
+
+// ---------- צלילים מיוחדים לתבניות האינסטגרם ----------
+/** תקתוק מכני קצר, בגובה שעולה ככל שהזמן דוהר */
+const tickSound = (b: Bus, t: number, v: number, f: number) => {
+  const ctx = b.ctx, osc = ctx.createOscillator(); osc.type = 'square'; osc.frequency.value = f;
+  const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f * 1.4; bp.Q.value = 5;
+  const g = ctx.createGain(); decay(g, t, 0.5, 0.011, 0.0008); osc.connect(bp); bp.connect(g); osc.start(t); osc.stop(t + 0.06);
+  const s = nz(b, t, 0.03), hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 3500; const ng = ctx.createGain(); decay(ng, t, 0.25, 0.006, 0.0005); s.connect(hp); hp.connect(ng);
+  const m = ctx.createGain(); g.connect(m); ng.connect(m); send(b, m, { vol: v, rev: 0.12 });
+};
+/** שאגת אוויר שעוברת על פנינו (עולה: מתקרבת, יורדת: מתרחקת) */
+const whoosh = (b: Bus, t: number, dur: number, vol: number, up = true) => {
+  const ctx = b.ctx, s = nz(b, t, dur + 0.1), bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.3;
+  bp.frequency.setValueAtTime(up ? 300 : 5200, t); bp.frequency.exponentialRampToValueAtTime(up ? 5200 : 260, t + dur);
+  const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.7, t + dur * (up ? 0.82 : 0.18)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(bp); bp.connect(g); send(b, g, { vol, rev: 0.35, pan: up ? -0.3 : 0.3 });
+};
+/** גלגול סנרים מואץ לקראת ירידה */
+const snareRoll = (b: Bus, from: number, to: number, vol: number) => {
+  let t = from; const total = to - from;
+  while (t < to - 0.02) { const k = (t - from) / total; snare(b, t, 0.45 + 0.55 * k, { vol, rev: 0.15 }); t += 0.25 * Math.pow(0.11 / 0.25, k); }
+};
+/** דופק לב: פעימה נמוכה ורכה, ישר לפלט */
+const rawThump = (ctx: Ctx, out: AudioNode, t: number, v: number) => {
+  for (const [f0, f1, a] of [[72, 38, 1], [150, 90, 0.45]] as const) {
+    const osc = ctx.createOscillator(); osc.type = 'sine'; osc.frequency.setValueAtTime(f0, t); osc.frequency.exponentialRampToValueAtTime(f1, t + 0.16);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * a, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0008, t + 0.3); osc.connect(g); g.connect(out); osc.start(t); osc.stop(t + 0.4);
+  }
+};
+/** קליק של תריס מצלמה: שני קליקים חדים וקצה עמום */
+const rawClick = (ctx: Ctx, out: AudioNode, noise: AudioBuffer, t: number, v: number) => {
+  const burst = (dt: number, f: number, tau: number, pk: number) => { const s = ctx.createBufferSource(); s.buffer = noise; s.start(t + dt, nzRand() * 1.5, 0.2); const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = 1.6; const g = ctx.createGain(); g.gain.setValueAtTime(pk * v, t + dt); g.gain.exponentialRampToValueAtTime(0.0008, t + dt + tau * 6); s.connect(bp); bp.connect(g); g.connect(out); };
+  burst(0, 2600, 0.012, 1); burst(0.052, 1300, 0.018, 0.8); burst(0.16, 800, 0.03, 0.3);
+  rawThump(ctx, out, t + 0.01, v * 0.5);
+};
+/** יניקת אוויר כשהאיריס נסגר */
+const rawSuck = (ctx: Ctx, out: AudioNode, noise: AudioBuffer, t: number, dur: number, v: number) => {
+  const s = ctx.createBufferSource(); s.buffer = noise; s.start(t, nzRand() * 1.5, dur + 0.1); const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.2;
+  bp.frequency.setValueAtTime(6500, t); bp.frequency.exponentialRampToValueAtTime(160, t + dur);
+  const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + dur * 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(bp); bp.connect(g); g.connect(out);
+};
+
+const freezeCustom = (k: K) => {
+  const { bus, B, st } = k;
+  // תקתוק מואץ, זהה לחיתוכי התמונות בסרטון
+  rampTimes(FREEZE_RAMP.dur, FREEZE_RAMP.p0, FREEZE_RAMP.p1).forEach((t) => { const u = t / FREEZE_RAMP.dur; tickSound(bus, t, 0.5 + 0.7 * u, 650 + 1900 * u); });
+  riser(bus, 8.4, FREEZE.at - 0.02, 0.4);
+  // אחרי ההקפאה: בס ארוך וחם ודופק רך שמתחזק לקראת השם
+  for (let bar = 8; bar < 13; bar++) bass(bus, { t: bar * B, d: B, m: st.tonic - 12 + st.scale[st.prog[bar % st.prog.length] % 7], v: 0.9 }, { vol: 0.13 });
+  for (let t = 22; t < 26 - 0.01; t += 0.5) kick(bus, t, 0.3 + 0.4 * ((t - 22) / 4), { vol: 0.45, pitch: 0.8 });
+};
+const freezeRaw = (k: K) => {
+  const { ctx, out, bus } = k, t0 = FREEZE.at;
+  rawSuck(ctx, out, bus.noise, t0, 0.45, 0.3);
+  FREEZE.beats.forEach((b, i) => rawThump(ctx, out, t0 + b, i % 2 ? 0.26 : 0.4));
+  rawClick(ctx, out, bus.noise, t0 + FREEZE.click, 0.62);
+};
+
+const WARP_WORDS: [number, number][] = [[2.0, 3.2], [5.6, 3.0], [9.0, 2.8], [12.2, 3.4], [16.0, 2.5]];
+const warpCustom = (k: K) => {
+  const { bus, B, st } = k;
+  WARP_WORDS.forEach(([t, d]) => whoosh(bus, t + d * 0.35, 1.2, 0.42, true));
+  riser(bus, 3.6, 7.6, 0.22); riser(bus, 11.6, 15.6, 0.3); riser(bus, 17.4, 19.93, 0.5);
+  impact(bus, 20.46, 0.8, true);
+  for (let bar = 10; bar < 13; bar++) bass(bus, { t: bar * B + 0.46, d: B, m: st.tonic - 12 + st.scale[st.prog[bar % st.prog.length] % 7], v: 0.9 }, { vol: 0.14 });
+};
+
+const kaleidoCustom = (k: K) => {
+  const { bus, B, beat } = k, step = beat / 4;
+  // בנייה: סנרים מואצים ורייזר, ואז ירידה ב-12.0
+  riser(bus, 8.0, 11.8, 0.4); snareRoll(bus, 10.0, 11.8, 0.5);
+  impact(bus, 12.0, 0.95, true);
+  // גרוב מלא אחרי הירידה: קיק בכל פעמה, כפיים ושקשוק
+  for (let bar = 6; bar < 11; bar++) {
+    const t0 = bar * B;
+    for (let q = 0; q < 4; q++) kick(bus, t0 + q * beat, 1, { vol: 0.62 });
+    clap(bus, t0 + 4 * step, 0.9, { vol: 0.5 }); clap(bus, t0 + 12 * step, 0.9, { vol: 0.5 });
+    for (let q = 0; q < 16; q += 2) hat(bus, t0 + q * step, q % 4 === 2 ? 1 : 0.6, { vol: 0.4, pan: (q % 4 - 1) * 0.2 });
+    hat(bus, t0 + 14 * step, 1, { vol: 0.5, open: true });
+  }
+  [2, 4, 6, 8, 10].forEach((t) => whoosh(bus, t - 0.3, 0.5, 0.25, true));
+  snareRoll(bus, 23.5, 25.97, 0.55);
+};
 
 // ---------- הסגנונות ----------
 const R = (arr: [number, number][]) => arr;
@@ -454,12 +550,40 @@ const STYLES: Record<string, Style> = {
     melody: { inst: piano, range: [67, 88], rhythms: [R([[0, 6], [6, 2], [8, 4], [12, 4]]), R([[0, 4], [4, 4], [8, 8]])], vol: 0.8, from: 2, maxStep: 2 },
     kit: { from: 3, kick: [0, 8], clap: [4, 12], shaker: [0, 2, 4, 6, 8, 10, 12, 14], vol: 0.4 },
     fx: { riserFrom: 23.2, impactDeep: true, chime: bell } },
+  // ---------- משפחת אינסטגרם ----------
+  // 17. עצור את הזמן: תקתוק מואץ, השתקה, דופק לב וקליק, ואז פסנתר חם
+  freeze: { id: 'freeze', bpm: 120, bars: 15, tonic: 57, scale: MINOR, prog: [0, 5, 3, 4], seed: 171, rev: { secs: 2.8, wet: 0.5, bright: 0.5 }, dly: { beat: 0.75, fb: 0.38, wet: 0.3 },
+    pad: { vol: 0.3, atk: 1.2, rel: 1.4, cut: 1400, from: 0, wave: 'sawtooth' },
+    arp: { inst: pluck, vol: 0.28, from: 1, to: 7, per: 2, pat: [0, 1, 2, 1, 2, 1, 0, 1], oct: 12, rev: 0.3, dly: 0.35 },
+    bass: { vol: 0.62, from: 2, to: 7, pat: [[0, 2, 0], [2, 2, 0], [4, 2, 0], [6, 2, 0], [8, 2, 0], [10, 2, 0], [12, 2, 0], [14, 2, 2]] },
+    melody: { inst: piano, range: [64, 86], rhythms: [R([[0, 6], [6, 2], [8, 4], [12, 4]]), R([[0, 4], [4, 4], [8, 8]]), R([[0, 8], [8, 4], [12, 4]])], vol: 0.5, from: 8, rev: 0.55, dly: 0.25, maxStep: 2 },
+    kit: { from: 3, to: 7, kick: [0, 4, 8, 12], clap: [4, 12], hat: [2, 6, 10, 14], openHat: [14], vol: 0.6 },
+    mute: [[FREEZE.at, FREEZE.at + FREEZE.openEnd - 0.05, 0.5]], custom: freezeCustom, raw: freezeRaw,
+    fx: { riserFrom: 23.5, impactDeep: true, chime: bell } },
+  // 18. מנהרת הזכרונות: סינת'ווייב דוהר, שאגות אוויר, הפסקה בהבזק ואז פעמונים
+  warp: { id: 'warp', bpm: 120, bars: 15, tonic: 52, scale: MINOR, prog: [0, 5, 2, 6], seed: 181, rev: { secs: 2.0, wet: 0.35, bright: 0.6 }, dly: { beat: 0.75, fb: 0.4, wet: 0.4 },
+    pad: { vol: 0.3, atk: 1.0, rel: 1.4, cut: 1700, from: 0, wave: 'sawtooth' },
+    arp: { inst: pluck, vol: 0.36, from: 1, to: 10, per: 2, pat: [0, 2, 1, 2, 0, 2, 1, 2], oct: 12, rev: 0.28, dly: 0.4 },
+    bass: { vol: 0.7, from: 2, to: 10, pat: [[0, 2, 0], [2, 2, 0], [4, 2, 0], [6, 2, 0], [8, 2, 0], [10, 2, 0], [12, 2, 0], [14, 2, 2]] },
+    melody: { inst: bell, range: [72, 94], rhythms: [R([[0, 2], [2, 2], [4, 4], [8, 4], [12, 4]]), R([[0, 4], [4, 4], [8, 2], [10, 2], [12, 4]])], vol: 0.42, from: 10, rev: 0.55, dly: 0.4, maxStep: 2 },
+    kit: { from: 2, to: 10, kick: [0, 4, 8, 12], clap: [4, 12], hat: [2, 6, 10, 14], openHat: [6, 14], vol: 0.62 },
+    mute: [[19.95, 20.42, 0.12]], custom: warpCustom,
+    fx: { riserFrom: 23.5, impactDeep: true, chime: bell } },
+  // 19. קליידוסקופ: סולם פריגי דומיננטי היפנוטי, תופי דום-טק ואחר כך ירידה כבדה
+  kaleido: { id: 'kaleido', bpm: 120, bars: 15, tonic: 50, scale: PHRYG, prog: [0, 1, 0, 5], seed: 191, rev: { secs: 2.4, wet: 0.45, bright: 0.6 }, dly: { beat: 0.75, fb: 0.42, wet: 0.45 },
+    pad: { vol: 0.26, atk: 1.4, rel: 1.6, cut: 1500, from: 0, wave: 'sawtooth' },
+    arp: { inst: vibes, vol: 0.34, from: 0, to: 6, per: 2, pat: [0, 1, 2, 3, 4, 5, 4, 3], oct: 12, rev: 0.4, dly: 0.45 },
+    melody: { inst: bell, range: [69, 93], rhythms: [R([[0, 2], [2, 2], [4, 3], [7, 1], [8, 4], [12, 4]]), R([[0, 4], [4, 4], [8, 2], [10, 2], [12, 4]])], vol: 0.42, from: 6, rev: 0.5, dly: 0.4, maxStep: 2 },
+    bass: { vol: 0.7, from: 6, to: 12, pat: [[0, 3, 0], [4, 3, 0], [8, 3, 0], [10, 2, 2], [12, 3, 0]] },
+    kit: { from: 1, to: 6, dum: [0, 6, 10], tak: [4, 12, 14], shaker: [0, 2, 4, 6, 8, 10, 12, 14], vol: 0.55 },
+    mute: [[11.82, 11.99, 0.02]], custom: kaleidoCustom,
+    fx: { riserFrom: 23.5, impactDeep: true, chime: bell } },
 };
 
 export const MUSIC_IDS = Object.keys(STYLES);
 
 /** תיקוני עוצמה לכל שכבה, נמדדו אוטומטית כך שהמנגינה בולטת על פני הליווי */
-const TRIM: Record<string, Record<string, number>> = {"lullaby": {"melody": 0.807, "arp": 0.894, "pad": 0.505, "bass": 0.104}, "acoustic": {"melody": 0.687, "arp": 3.297, "pad": 1.191, "bass": 0.208, "kit": 1.354}, "cinema": {"melody": 0.516, "arp": 0.617, "pad": 0.709, "bass": 0.186, "kit": 0.299}, "modern": {"melody": 0.752, "arp": 3.295, "pad": 1.237, "bass": 0.183, "kit": 0.812}, "energy": {"melody": 1.846, "arp": 2.418, "pad": 1.262, "bass": 0.167, "kit": 0.871}, "vintage": {"melody": 0.652, "arp": 0.893, "pad": 1.156, "bass": 0.187, "kit": 4.571}, "dream": {"melody": 1.044, "arp": 1.046, "pad": 0.627, "bass": 0.155}, "playful": {"melody": 0.767, "arp": 1.039, "pad": 1.294, "bass": 0.239, "kit": 1.34}, "emotional": {"melody": 0.612, "arp": 0.667, "pad": 0.646, "bass": 0.19, "kit": 0.285}, "festive": {"melody": 2.572, "arp": 1.033, "pad": 1.35, "bass": 0.222, "kit": 0.751}, "pulse": {"melody": 0.48, "arp": 2.631, "pad": 1.167, "bass": 0.172, "kit": 0.956}, "neon": {"melody": 0.508, "arp": 2.422, "pad": 1.191, "bass": 0.181, "kit": 1.12}, "tension": {"melody": 0.576, "arp": 0.575, "pad": 0.731, "bass": 0.188, "kit": 0.205}, "glass": {"melody": 0.548, "arp": 0.668, "pad": 0.857, "bass": 0.221, "kit": 1.055}, "sleek": {"melody": 2.028, "arp": 0.811, "pad": 0.835, "bass": 0.184, "kit": 1.021}, "gold": {"melody": 0.815, "arp": 0.626, "pad": 0.758, "bass": 0.197, "kit": 0.968}};
+const TRIM: Record<string, Record<string, number>> = {"lullaby": {"melody": 0.807, "arp": 0.894, "pad": 0.505, "bass": 0.104}, "acoustic": {"melody": 0.687, "arp": 3.297, "pad": 1.191, "bass": 0.208, "kit": 1.354}, "cinema": {"melody": 0.516, "arp": 0.617, "pad": 0.709, "bass": 0.186, "kit": 0.299}, "modern": {"melody": 0.752, "arp": 3.295, "pad": 1.237, "bass": 0.183, "kit": 0.812}, "energy": {"melody": 1.846, "arp": 2.418, "pad": 1.262, "bass": 0.167, "kit": 0.871}, "vintage": {"melody": 0.652, "arp": 0.893, "pad": 1.156, "bass": 0.187, "kit": 4.571}, "dream": {"melody": 1.044, "arp": 1.046, "pad": 0.627, "bass": 0.155}, "playful": {"melody": 0.767, "arp": 1.039, "pad": 1.294, "bass": 0.239, "kit": 1.34}, "emotional": {"melody": 0.612, "arp": 0.667, "pad": 0.646, "bass": 0.19, "kit": 0.285}, "festive": {"melody": 2.572, "arp": 1.033, "pad": 1.35, "bass": 0.222, "kit": 0.751}, "pulse": {"melody": 0.48, "arp": 2.631, "pad": 1.167, "bass": 0.172, "kit": 0.956}, "neon": {"melody": 0.508, "arp": 2.422, "pad": 1.191, "bass": 0.181, "kit": 1.12}, "tension": {"melody": 0.576, "arp": 0.575, "pad": 0.731, "bass": 0.188, "kit": 0.205}, "glass": {"melody": 0.548, "arp": 0.668, "pad": 0.857, "bass": 0.221, "kit": 1.055}, "sleek": {"melody": 2.028, "arp": 0.811, "pad": 0.835, "bass": 0.184, "kit": 1.021}, "gold": {"melody": 0.815, "arp": 0.626, "pad": 0.758, "bass": 0.197, "kit": 0.968}, "freeze": {"melody": 0.628, "arp": 3.85, "pad": 1.238, "bass": 0.195, "kit": 1.045}, "warp": {"melody": 0.512, "arp": 2.916, "pad": 1.195, "bass": 0.183, "kit": 1.046}, "kaleido": {"melody": 0.561, "arp": 0.862, "pad": 1.45, "bass": 0.18, "kit": 1.192}};
 
 /** מרנדר פס קול של 30 שניות (סטריאו). לוקח כמה שניות, ולכן יש להפעיל אותו פעם אחת ולשמור במטמון */
 export async function renderMusic(id: string, only?: string, trim?: Record<string, number>): Promise<AudioBuffer> {

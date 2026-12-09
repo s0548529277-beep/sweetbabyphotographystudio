@@ -1,4 +1,5 @@
 import type { Plan, Scene, Theme, TplInput, TransKind } from './videoScenes';
+import { FREEZE, FREEZE_RAMP } from './videoTiming';
 
 // עשר תבניות וידאו של 30 שניות. כל תבנית נבנית מסצנות, ותזמון הסצנות צמוד לקצב המוזיקה שלה:
 // BPM = 8 × מספר התיבות, כך ש-30 שניות = מספר שלם של תיבות.
@@ -8,7 +9,7 @@ const LOGO_AT = 26;
 
 export interface TemplateMeta {
   id: string; name: string; blurb: string; bpm: number; bars: number; music: string;
-  usesAge?: boolean; defaultAge?: string; swatch: [string, string]; theme: Theme; family?: 'classic' | 'kinetic';
+  usesAge?: boolean; defaultAge?: string; swatch: [string, string]; theme: Theme; family?: 'classic' | 'kinetic' | 'insta';
 }
 
 const mk = (o: Partial<Theme> & Pick<Theme, 'bg' | 'bg2' | 'ink' | 'accent' | 'he' | 'en'>): Theme => ({
@@ -58,6 +59,13 @@ export const TEMPLATES: TemplateMeta[] = [
     theme: mk({ bg: '#0A0614', bg2: '#1B1034', ink: '#FFFFFF', accent: '#00E5B0', he: 'Rubik', en: 'Montserrat', dark: true, grad: ['#7DFFE0', '#FF7AC0'], glows: ['#00E5B0', '#FF3D9A', '#25155A'], palette: ['#00E5B0', '#FF3D9A', '#7DFFE0', '#FFFFFF'] }) },
   { id: 'bronze', name: 'ברונזה', blurb: 'בצבעי המותג: חום וברונזה חמים, מסך מצלמה אלגנטי וסיום עדין.', bpm: 88, bars: 11, music: 'gold', swatch: ['#1D130E', '#C99A6B'], family: 'kinetic',
     theme: mk({ bg: '#1D130E', bg2: '#5A3A28', ink: '#F6EBDC', accent: '#C99A6B', he: 'Rubik', en: 'Montserrat', dark: true, grad: ['#F6EBDC', '#D9B48B'], glows: ['#8A5A3C', '#3D2417', '#2A1A12'] }) },
+  // ---------- משפחת אינסטגרם: שלושה רעיונות מקוריים ----------
+  { id: 'freeze', name: 'עצור את הזמן', blurb: 'הזמן דוהר על שעון ותמונות, ואז תריס, קליק והקפאה: הרגע נשאר לתמיד.', bpm: 120, bars: 15, music: 'freeze', swatch: ['#08070C', '#FF6B81'], family: 'insta',
+    theme: mk({ bg: '#08070C', bg2: '#1A1226', ink: '#FFFFFF', accent: '#FF6B81', he: 'Rubik', en: 'Montserrat', dark: true, grad: ['#FFFFFF', '#FFB3C1'], glows: ['#7B2FF7', '#FF4D6D', '#1A1226'], palette: ['#FF6B81', '#FFD3DC', '#C4B5FD', '#FFFFFF'] }) },
+  { id: 'tunnel', name: 'מנהרת הזכרונות', blurb: 'טיסה תלת-ממדית דרך מסגרות צפות, מילים שחולפות לידך ופריצה אל התמונה.', bpm: 120, bars: 15, music: 'warp', swatch: ['#050410', '#8B5CF6'], family: 'insta',
+    theme: mk({ bg: '#050410', bg2: '#1B1050', ink: '#FFFFFF', accent: '#8B5CF6', he: 'Rubik', en: 'Montserrat', dark: true, grad: ['#FFFFFF', '#C4B5FD'], glows: ['#4C1D95', '#0EA5E9', '#1E1B4B'], palette: ['#8B5CF6', '#38BDF8', '#F0ABFC', '#FFFFFF'] }) },
+  { id: 'kaleido', name: 'קליידוסקופ', blurb: 'טריזים מוחזרים של התמונות מסתובבים בקצב, וההפתעה: את/ה במרכז התכשיט.', bpm: 120, bars: 15, music: 'kaleido', swatch: ['#0A0716', '#FFC857'], family: 'insta',
+    theme: mk({ bg: '#0A0716', bg2: '#2A0E4A', ink: '#FFFFFF', accent: '#FFC857', he: 'Rubik', en: 'Montserrat', dark: true, grad: ['#FFE29A', '#FF7AC6'], glows: ['#6D28D9', '#DB2777', '#0F172A'], palette: ['#FFC857', '#FF7AC6', '#A78BFA', '#FFFFFF'] }) },
 ];
 
 export const tplById = (id: string) => TEMPLATES.find((t) => t.id === id) ?? TEMPLATES[0];
@@ -87,6 +95,9 @@ export function defaultsFor(id: string, gender: 'boy' | 'girl', name = ''): Pick
     forest: ['גדלים ביחד', 'שורשים חזקים', 'ענפים לשמיים'],
     neon: ['וואו', 'איזה כיף', 'להיות ילד'],
     bronze: ['זכרונות', 'ששווה לשמור', 'מזל טוב'],
+    freeze: ['הם גדלים כל כך מהר', 'אז עוצרים את הזמן', 'ושומרים אותו לתמיד'],
+    tunnel: ['כל תמונה', 'היא דלת', 'לרגע שנשאר'],
+    kaleido: ['תסתכלו מקרוב', 'כל רגע הוא עולם שלם', boy ? 'ובמרכז שלו — הוא' : 'ובמרכז שלו — היא'],
   };
   const [line1, line2, line3] = d[id] ?? d.lullaby;
   return { line1, line2, line3, age: tplById(id).defaultAge ?? '' };
@@ -114,6 +125,7 @@ function logoScene(T: Theme): Scene {
 export function buildPlan(id: string, I: TplInput): Plan {
   const meta = tplById(id), T = meta.theme;
   if (meta.family === 'kinetic') return buildKinetic(id, I, meta);
+  if (meta.family === 'insta') return buildInsta(id, I, meta);
   const B = TEMPLATE_SECONDS / meta.bars;
   const sc: Scene[] = [];
   const END = 26.6;
@@ -336,5 +348,85 @@ function buildKinetic(id: string, I: TplInput, meta: TemplateMeta): Plan {
   // סיום: רקע זוהר והלוגו
   sc.push(S('bg', LOGO_AT - 0.4, TEMPLATE_SECONDS, glowP, 'fade', 0.5));
   sc.push(S('logo', LOGO_AT, TEMPLATE_SECONDS, { bg: 'none', ink: light ? T.ink : '#ffffff', mark: grad[0] === '#FFFFFF' ? ['#ffffff', T.accent] : [grad[1], grad[0]], markGlow: !light, line: true }, 'fade', 0.7));
+  return { id, total: TEMPLATE_SECONDS, bpm: meta.bpm, theme: T, scenes: sc };
+}
+
+// ---------- משפחת אינסטגרם: שלושה סרטונים מקוריים ----------
+function instaLogo(sc: Scene[], T: Theme) {
+  sc.push(S('bg', LOGO_AT - 0.4, TEMPLATE_SECONDS, { type: 'glow', c1: T.bg, glows: T.glows, gridRgb: '255,255,255', gridA: 0.04, dotColor: '#ffffff', seed: 9 }, 'fade', 0.5));
+  sc.push(S('logo', LOGO_AT, TEMPLATE_SECONDS, { bg: 'none', ink: '#ffffff', mark: [T.grad![1], T.grad![0]], markGlow: true, line: true }, 'fade', 0.7));
+}
+
+function buildInsta(id: string, I: TplInput, meta: TemplateMeta): Plan {
+  const T = meta.theme, name = nm(I), sc: Scene[] = [], H = { font: 'he', weight: 800 } as const, grad = T.grad!;
+  const kb = (z0: number, z1: number, x0 = 0, x1 = 0) => ({ z0, z1, x0, x1, y0: 0, y1: 0 });
+  const second = I.date || I.nameEn || '';
+  if (id === 'freeze') {
+    // 0-14: האצה, 14-17.8: תריס והקפאה, 17.8-26: תנועה איטית ואור חם
+    sc.push(S('bg', 0, 26.6, { type: 'glow', c1: T.bg, glows: T.glows, gridA: 0.03, seed: 4 }));
+    sc.push(S('ramp', 0, FREEZE_RAMP.dur, { dur: FREEZE_RAMP.dur, p0: FREEZE_RAMP.p0, p1: FREEZE_RAMP.p1, labels: ['יום ראשון', 'שבוע', 'חודש', 'שלושה חודשים', 'חצי שנה', 'שנה', 'שנתיים'], accent: T.accent, cy: 0.4 }));
+    sc.push(S('title', 1.0, 6.4, { lines: [{ text: I.line1 || 'הם גדלים כל כך מהר', ...H, size: 0.085, y: 0.15, anim: 'slam', color: '#fff', shadow: true, delay: 0 }], out: 0.4 }));
+    sc.push(S('title', 7.0, 13.6, { lines: [{ text: name, ...H, size: 0.07, y: 0.15, anim: 'whip', color: '#fff', shadow: true, delay: 0 }], out: 0.4 }));
+    sc.push(S('shutter', FREEZE.at, 17.8, { i: 0, closeEnd: 0.45, openAt: FREEZE.openAt, openEnd: FREEZE.openEnd, clickAt: FREEZE.click, flood0: FREEZE.openEnd, flood1: 3.5, beats: FREEZE.beats, tag: 'FREEZE' }));
+    // הזמן הולך לאט
+    sc.push(S('cover', 17.8, 21.6, { i: 1, kb: kb(1.02, 1.1, 0.4, -0.2), tint: { color: T.accent, a: 0.05 } }, 'blur', 0.7));
+    sc.push(S('cover', 21.6, 24.4, { i: 2, kb: kb(1.1, 1.02, -0.3, 0.3), tint: { color: T.accent, a: 0.05 } }, 'zoomBlur', 0.6));
+    sc.push(S('cover', 24.4, 26.6, { i: 3, kb: kb(1.02, 1.08, 0, 0), tint: { color: '#000000', a: 0.28 } }, 'zoomBlur', 0.6));
+    sc.push(S('fx', 17.8, 26.6, { type: 'shade', top: 0.3, bot: 0.55 }));
+    sc.push(S('fx', 17.8, 26.6, { type: 'bokeh', colors: ['#ffffff', '#ffd3dc', T.accent], n: 16, add: true, a: 0.55, seed: 8 }));
+    sc.push(S('fx', 17.8, 26.6, { type: 'dust' }));
+    sc.push(S('title', 18.3, 21.3, { lines: [{ text: I.line2 || 'אז עוצרים את הזמן', ...H, size: 0.085, y: 0.8, anim: 'blur', color: '#fff', shadow: true, dur: 1.1 }], out: 0.5 }));
+    sc.push(S('title', 21.9, 24.2, { lines: [{ text: I.line3 || 'ושומרים אותו לתמיד', ...H, size: 0.082, y: 0.8, anim: 'blur', color: '#fff', shadow: true, dur: 1.1 }], out: 0.5 }));
+    sc.push(S('title', 24.6, 26.6, { lines: [{ text: name, ...H, size: 0.22, y: 0.46, anim: 'zoom', color: '#fff', grad, glow: T.accent, dur: 0.8 }, ...(second ? [{ text: second, ...H, size: 0.05, y: 0.6, anim: 'rise', color: '#fff', delay: 0.5 }] : [])], out: 0.3, drift: 0.05 }));
+    sc.push(S('fx', 0, 26.6, { type: 'flash', times: [FREEZE.at + FREEZE.click, FREEZE.at], a: 0.9, rate: 12, color: '#ffffff' }));
+    instaLogo(sc, T);
+  } else if (id === 'tunnel') {
+    const BR = 19.6;
+    sc.push(S('tunnel', 0, BR + 0.2, {
+      n: 30, dz: 0.55, v0: 1.5, v1: 9, beat: 0.5, core: ['#ffffff', '#8b5cf6'], i0: 1, hero: 0, breakAt: BR,
+      words: [
+        { text: I.line1 || 'כל תמונה', t: 2.0, dur: 3.2, grad: ['#ffffff', '#c4b5fd'] },
+        { text: I.line2 || 'היא דלת', t: 5.6, dur: 3.0, grad: ['#ffffff', '#a5f3fc'] },
+        { text: I.line3 || 'לרגע שנשאר', t: 9.0, dur: 2.8, grad: ['#ffffff', '#f5d0fe'] },
+        { text: name, t: 12.2, dur: 3.4, size: 0.2, grad: ['#fff7ad', '#ff9ad5'] },
+        { text: second || 'לתמיד', t: 16.0, dur: 2.5, size: 0.14, grad: ['#ffffff', '#c4b5fd'] },
+      ],
+    }));
+    // נשימה: התמונה הגיבורה בשקט
+    sc.push(S('cover', BR, 26.6, { i: 0, kb: kb(1.0, 1.1, 0.2, -0.2), tint: { color: '#8b5cf6', a: 0.05 } }));
+    sc.push(S('fx', BR + 0.4, 26.6, { type: 'shade', top: 0.25, bot: 0.55 }));
+    sc.push(S('fx', BR + 0.4, 26.6, { type: 'bokeh', colors: ['#ffffff', '#c4b5fd', '#a5f3fc'], n: 18, add: true, a: 0.5, seed: 12 }));
+    sc.push(S('fx', BR + 0.4, 26.6, { type: 'sparkle', color: '#ffffff', n: 14, seed: 4 }));
+    sc.push(S('title', BR + 1.2, 26.6, { lines: [{ text: name, ...H, size: 0.2, y: 0.5, anim: 'zoom', color: '#fff', grad, glow: T.accent, dur: 0.9 }, { text: I.line3 || second || 'לרגע שנשאר', ...H, size: 0.05, y: 0.62, anim: 'blur', color: '#fff', delay: 0.9, shadow: true }], out: 0.3, drift: 0.05 }));
+    sc.push(S('fx', 0, 26.6, { type: 'flash', times: [BR], a: 1, rate: 5.5, color: '#ffffff' }));
+    instaLogo(sc, T);
+  } else if (id === 'kaleido') {
+    // כל "פעמה" = 0.5 שניות; ירידה (drop) ב-12.0
+    sc.push(S('bg', 0, 26.6, { type: 'glow', c1: T.bg, glows: T.glows, gridA: 0.03, seed: 6 }));
+    const KS = (t0: number, t1: number, o: Record<string, any>, inK?: TransKind, inDur?: number) => sc.push(S('kaleido', t0, t1, { beat: 0.5, ox: 0.12, ...o }, inK, inDur));
+    KS(0, 2, { segs: 6, i: 1, spin: 0.35, hue: 280, hueA: 0.3 }, 'fade', 0.8);
+    KS(2, 4, { segs: 8, i: 2, spin: 0.4, hue: 330, hueA: 0.34 }, 'zoomBlur', 0.3);
+    KS(4, 6, { segs: 8, i: 3, spin: -0.5, spin0: 1, hue: 40, hueA: 0.34 }, 'whipH', 0.3);
+    KS(6, 8, { segs: 12, i: 4, spin: 0.6, hue: 190, hueA: 0.34 }, 'zoomBlur', 0.3);
+    KS(8, 10, { segs: 12, i: 5, spin: -0.8, spin0: 2, hue: 300, hueA: 0.36 }, 'glitch', 0.3);
+    for (let q = 0; q < 4; q++) KS(10 + q * 0.5, 10.5 + q * 0.5, { segs: 16, i: 6 + q, spin: 1.2, spin0: q, hue: 60 + q * 70, hueA: 0.4 }, q === 0 ? 'zoomBlur' : undefined, 0.2);
+    sc.push(S('title', 0.8, 4.0, { lines: [{ text: I.line1 || 'תסתכלו מקרוב', ...H, size: 0.09, y: 0.14, anim: 'whip', color: '#fff', shadow: true }], out: 0.3 }));
+    sc.push(S('title', 4.5, 7.8, { lines: [{ text: I.line2 || 'כל רגע הוא עולם שלם', ...H, size: 0.075, y: 0.86, anim: 'smear', color: '#fff', shadow: true }], out: 0.3 }));
+    // הירידה: הפתעה ושם גדול
+    sc.push(S('cover', 12, 16, { i: 0, kb: kb(1.5, 1.02, 0, 0), tint: { color: T.accent, a: 0.05 } }, 'zoomIn', 0.35));
+    sc.push(S('fx', 12, 16, { type: 'shade', top: 0.15, bot: 0.6 }));
+    sc.push(S('fx', 12, 16, { type: 'confetti', bursts: [12.05], colors: T.palette, n: 70, ox: 0.5, oy: 0.55, seed: 3 }));
+    sc.push(S('fx', 12, 16, { type: 'shapes', bursts: [12.05, 13.0], colors: T.palette, ox: 0.5, oy: 0.4, n: 24, seed: 9 }));
+    sc.push(S('title', 12.1, 16, { lines: [{ text: name, ...H, size: 0.26, y: 0.46, anim: 'slam', color: '#fff', grad, glow: T.accent }, { text: second || I.line3 || '', ...H, size: 0.05, y: 0.6, anim: 'whip', color: '#fff', delay: 0.5, shadow: true }], out: 0.3, drift: 0.05 }));
+    // תכשיט: התמונה האמיתית במרכז הקליידוסקופ
+    KS(16, 22, { segs: 8, i: 2, spin: 0.22, jewel: { i: 0, r: 0.22, r0: 0.05 }, hue: 320, hueA: 0.28 }, 'circle', 0.5);
+    sc.push(S('title', 17.0, 21.6, { lines: [{ text: I.line3 || 'ובמרכז שלו', ...H, size: 0.075, y: 0.12, anim: 'blur', color: '#fff', shadow: true }, ...(second ? [{ text: second, ...H, size: 0.045, y: 0.9, anim: 'rise', color: '#fff', delay: 0.6, shadow: true }] : [])], out: 0.4 }));
+    KS(22, 24, { segs: 6, i: 3, spin: 0.5, jewel: { i: 0, r: 0.27 }, hue: 40, hueA: 0.3 }, 'zoomBlur', 0.3);
+    KS(24, 25.2, { segs: 4, i: 4, spin: 0.7, jewel: { i: 0, r: 0.34 }, hue: 200, hueA: 0.3 }, 'zoomBlur', 0.2);
+    KS(25.2, 26.6, { segs: 2, i: 0, spin: 0.8, jewel: { i: 0, r: 0.46 }, hue: 280, hueA: 0.2 }, 'zoomBlur', 0.2);
+    sc.push(S('fx', 0, 26.6, { type: 'flash', times: [2, 4, 6, 8, 10, 10.5, 11, 11.5, 12, 16, 22, 24, 25.2], a: 0.35, rate: 10, color: '#ffffff' }));
+    sc.push(S('fx', 11.9, 12.4, { type: 'flash', times: [12], a: 1, rate: 8, color: '#ffffff' }));
+    instaLogo(sc, T);
+  }
   return { id, total: TEMPLATE_SECONDS, bpm: meta.bpm, theme: T, scenes: sc };
 }

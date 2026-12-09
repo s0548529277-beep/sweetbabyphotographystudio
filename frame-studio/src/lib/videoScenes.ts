@@ -1,4 +1,5 @@
 // מנוע ציור לתבניות וידאו: סצנות, מעברים ואפקטים. הכול נצבע על קנבס, פריים לפי זמן.
+import { rampTimes } from './videoTiming';
 
 type C = CanvasRenderingContext2D;
 export type Img = ImageBitmap | HTMLCanvasElement;
@@ -681,6 +682,220 @@ function drawBtn(c: C, W: number, H: number, l: number, d: number, g: number, p:
   c.restore();
 }
 
+
+// ---------- סצנות אינסטגרם: האצה, תריס, מנהרה, קליידוסקופ ----------
+const hex = (c: string, a: number) => { const m = /^#?([0-9a-f]{6})$/i.exec(c); if (!m) return c; const n = parseInt(m[1], 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+
+/** מונטאז' מואץ של תמונות עם שעון דוהר ומונה זמן: "הם גדלים כל כך מהר" */
+function drawRamp(c: C, W: number, H: number, l: number, d: number, p: any, A: Assets, T: Theme) {
+  const S = Math.min(W, H), times = rampTimes(p.dur ?? d, p.p0 ?? 1, p.p1 ?? 0.075), last = times.length - 1;
+  let k = 0; for (let i = 0; i < times.length; i++) if (l >= times[i]) k = i; else break;
+  const per = (times[k + 1] ?? (p.dur ?? d)) - times[k], since = l - times[k], u = clamp(l / (p.dur ?? d)), ph = clamp(since / Math.max(0.03, per));
+  const shake = Math.exp(-since * 16) * S * 0.014 * (0.4 + u), r = rng(k * 31 + 7);
+  c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip();
+  c.translate((r() - 0.5) * shake * 2, (r() - 0.5) * shake * 2);
+  const zoom = 1.02 + 0.1 * (1 - ph) + 0.05 * u;
+  if (u > 0.35) { try { c.filter = `blur(${(S * 0.0035 * u * (1 - ph)).toFixed(1)}px)`; } catch { /* ללא תמיכה */ } }
+  cover(c, imgOf(A, last - k), -S * 0.02, -S * 0.02, W + S * 0.04, H + S * 0.04, zoom, ((k % 5) - 2) * 0.18, 0);
+  c.filter = 'none';
+  // צבע נשטף ככל שהזמן דוהר
+  if (u > 0.5) { c.globalAlpha = (u - 0.5) * 0.5 * 0.9; c.fillStyle = '#14101c'; c.fillRect(-S, -S, W + 2 * S, H + 2 * S); c.globalAlpha = 1; }
+  // הבזק בכל חיתוך + פיצול צבע
+  c.globalCompositeOperation = 'lighter';
+  c.globalAlpha = Math.exp(-since * 20) * (0.1 + 0.14 * u); c.fillStyle = p.flash ?? '#ffffff'; c.fillRect(-S, -S, W + 2 * S, H + 2 * S);
+  c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+  c.restore();
+  // קווי מהירות
+  const sp = rng(11);
+  c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+  const n = Math.round(34 * u * u);
+  for (let i = 0; i < n; i++) { const a = sp() * 6.2832, rr0 = S * (0.18 + sp() * 0.2), len = S * (0.12 + sp() * 0.5) * (0.4 + u), ph2 = (l * (1.5 + sp() * 3) + sp()) % 1; const x0 = W / 2 + Math.cos(a) * (rr0 + ph2 * S * 0.9), y0 = H / 2 + Math.sin(a) * (rr0 + ph2 * S * 0.9); c.strokeStyle = `rgba(255,255,255,${0.1 + 0.25 * u})`; c.lineWidth = S * 0.0035; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0 + Math.cos(a) * len, y0 + Math.sin(a) * len); c.stroke(); }
+  c.restore();
+  // שעון
+  const cx = W / 2, cy = H * (p.cy ?? 0.4), rad = S * 0.22, vis = clamp(l / 0.5);
+  c.save(); c.globalAlpha = vis * 0.95; c.translate(cx, cy);
+  c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = S * 0.05;
+  c.strokeStyle = '#fff'; c.lineWidth = S * 0.006; c.beginPath(); c.arc(0, 0, rad, 0, 6.2832); c.stroke();
+  c.shadowBlur = 0;
+  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; c.lineWidth = S * (i % 3 === 0 ? 0.006 : 0.003); c.beginPath(); c.moveTo(Math.sin(a) * rad * 0.86, -Math.cos(a) * rad * 0.86); c.lineTo(Math.sin(a) * rad * 0.97, -Math.cos(a) * rad * 0.97); c.stroke(); }
+  const ang = (k + ph * 0.9) * 0.5 + l * 0.3, hour = ang / 12;
+  c.lineCap = 'round'; c.strokeStyle = '#fff'; c.lineWidth = S * 0.009; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.sin(hour) * rad * 0.5, -Math.cos(hour) * rad * 0.5); c.stroke();
+  c.lineWidth = S * 0.006; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.sin(ang) * rad * 0.8, -Math.cos(ang) * rad * 0.8); c.stroke();
+  c.strokeStyle = p.accent ?? T.accent; c.lineWidth = S * 0.003; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.sin(ang * 6) * rad * 0.92, -Math.cos(ang * 6) * rad * 0.92); c.stroke();
+  c.fillStyle = p.accent ?? T.accent; c.beginPath(); c.arc(0, 0, S * 0.011, 0, 6.2832); c.fill();
+  c.restore();
+  // מונה זמן גדול למטה
+  const labels: string[] = p.labels ?? [];
+  if (labels.length) {
+    const li = Math.min(labels.length - 1, Math.floor(u * labels.length)), lt = (u * labels.length) % 1, txt = labels[li];
+    const sl = eO(clamp(lt / 0.16));
+    c.save(); c.globalAlpha = clamp(vis * 1.5) * (lt > 0.88 ? 1 - (lt - 0.88) / 0.12 : 1); c.translate(W / 2, H * 0.8); c.scale(lerp(1.5, 1, sl), lerp(1.5, 1, sl));
+    setFont(c, 'normal', 800, S * 0.11, famOf(T, 'he')); c.textAlign = 'center'; c.textBaseline = 'middle'; c.direction = isHeb(txt) ? 'rtl' : 'ltr';
+    c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = S * 0.03; c.fillStyle = '#fff'; c.fillText(txt, 0, 0);
+    c.restore();
+  }
+  // שורת מסגרת עליונה: זמן שחולף
+  c.save(); c.globalAlpha = vis * 0.9; c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.direction = 'ltr';
+  setFont(c, 'normal', 500, S * 0.032, 'Montserrat'); (c as any).letterSpacing = `${S * 0.006}px`;
+  const secs = Math.floor(l * (6 + 40 * u * u)); c.fillText(`${two(secs / 60)}:${two(secs % 60)}:${two((l * 100) % 100)}`, W / 2, H * 0.07); (c as any).letterSpacing = '0px';
+  c.restore();
+}
+
+/** תריס מצלמה: הקפאה בשחור-לבן, קליק, ופתיחה שבה הצבע חוזר לאט */
+function drawShutter(c: C, W: number, H: number, l: number, d: number, p: any, A: Assets, T: Theme) {
+  const S = Math.min(W, H), R = Math.hypot(W, H) / 2 * 1.08;
+  const closeEnd = p.closeEnd ?? 0.45, openAt = p.openAt ?? 1.2, openEnd = p.openEnd ?? 2.0, clickAt = p.clickAt ?? 0.95, flood0 = p.flood0 ?? 2.0, flood1 = p.flood1 ?? 3.5;
+  const gray = l < flood0 ? 1 : 1 - eIO(clamp((l - flood0) / (flood1 - flood0)));
+  const zoom = 1.0 + 0.1 * (1 - clamp(l / d));
+  // התמונה
+  c.save();
+  try { c.filter = `grayscale(${gray.toFixed(3)}) contrast(${(1.05 + 0.08 * gray).toFixed(2)})`; } catch { /* ללא תמיכה */ }
+  cover(c, imgOf(A, p.i ?? 0), 0, 0, W, H, zoom, 0, 0);
+  c.filter = 'none'; c.restore();
+  // איריס: סגירה ופתיחה
+  let rad = R;
+  if (l < closeEnd) rad = R * (1 - eIO(l / closeEnd));
+  else if (l < openAt) rad = 0;
+  else if (l < openEnd) rad = R * eO((l - openAt) / (openEnd - openAt));
+  const rot = Math.PI / 6 + l * 0.9;
+  if (rad < R * 0.999) {
+    c.save(); c.beginPath(); c.rect(-2, -2, W + 4, H + 4);
+    if (rad > 0.5) { for (let i = 0; i < 6; i++) { const a = rot + (i * Math.PI) / 3, x = W / 2 + Math.cos(a) * rad, y = H / 2 + Math.sin(a) * rad; if (i === 0) c.moveTo(x, y); else c.lineTo(x, y); } c.closePath(); }
+    c.fillStyle = '#000'; c.fill('evenodd');
+    if (rad > 0.5) { c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = S * 0.0025; for (let i = 0; i < 6; i++) { const a = rot + (i * Math.PI) / 3, x = W / 2 + Math.cos(a) * rad, y = H / 2 + Math.sin(a) * rad, b = a + Math.PI * 0.62; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(b) * R, y + Math.sin(b) * R); c.stroke(); } }
+    c.restore();
+  }
+  // לב דופק בחושך
+  if (l > closeEnd - 0.05 && l < openAt + 0.2) {
+    const beats: number[] = p.beats ?? [0.55, 0.75, 1.5, 1.7];
+    let glow = 0; for (const b of beats) { const x = l - b; if (x >= 0 && x < 0.5) glow = Math.max(glow, Math.exp(-x * 7)); }
+    const fadeB = clamp((l - closeEnd + 0.05) / 0.15) * (1 - clamp((l - openAt) / 0.2));
+    if (glow > 0.01 && fadeB > 0) {
+      const gr = c.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, S * (0.12 + 0.12 * glow));
+      gr.addColorStop(0, `rgba(255,90,120,${0.9 * glow * fadeB})`); gr.addColorStop(1, 'rgba(255,90,120,0)');
+      c.save(); c.fillStyle = gr; c.fillRect(0, 0, W, H); c.restore();
+    }
+  }
+  // קליק: הבזק וסמן מסגרת
+  const ck = l - clickAt;
+  if (ck >= 0 && ck < 0.5) {
+    c.save(); c.globalAlpha = Math.exp(-ck * 14) * 0.9; c.fillStyle = '#fff'; c.fillRect(0, 0, W, H);
+    c.globalAlpha = Math.exp(-ck * 7); c.strokeStyle = '#fff'; c.lineWidth = S * 0.004; const m = S * 0.09, L2 = S * 0.07;
+    for (const [x, y, sx, sy] of [[m, m, 1, 1], [W - m, m, -1, 1], [m, H - m, 1, -1], [W - m, H - m, -1, -1]] as const) { c.beginPath(); c.moveTo(x + sx * L2, y); c.lineTo(x, y); c.lineTo(x, y + sy * L2); c.stroke(); }
+    c.restore();
+  }
+  // סימון הקפאה אחרי הפתיחה
+  if (l > openEnd - 0.3 && l < flood1 + 0.4) {
+    const a = clamp((l - openEnd + 0.3) / 0.4) * (1 - clamp((l - flood1) / 0.4));
+    c.save(); c.globalAlpha = a * 0.85; c.strokeStyle = '#fff'; c.lineWidth = S * 0.003; const m = S * 0.09, L2 = S * 0.07;
+    for (const [x, y, sx, sy] of [[m, m, 1, 1], [W - m, m, -1, 1], [m, H - m, 1, -1], [W - m, H - m, -1, -1]] as const) { c.beginPath(); c.moveTo(x + sx * L2, y); c.lineTo(x, y); c.lineTo(x, y + sy * L2); c.stroke(); }
+    c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.direction = 'ltr'; setFont(c, 'normal', 500, S * 0.03, 'Montserrat'); (c as any).letterSpacing = `${S * 0.008}px`; c.fillText(p.tag ?? 'FREEZE', W / 2, H * 0.095); (c as any).letterSpacing = '0px';
+    c.restore();
+  }
+}
+
+/** מנהרת מסגרות תלת-ממדית: מצלמה שדוהרת קדימה, מילים שעוברות דרכנו, ובסוף פריצה אל התמונה */
+function drawTunnel(c: C, W: number, H: number, l: number, d: number, p: any, A: Assets, T: Theme) {
+  const S = Math.min(W, H), cx = W / 2, cy = H * 0.5, N = p.n ?? 24, f = W * 0.62, u = clamp(l / d), dz = p.dz ?? 1;
+  const v0 = p.v0 ?? 1.1, v1 = p.v1 ?? 7.5, Z = v0 * l + (v1 - v0) * d * Math.pow(u, 3.2) / 3.2, speed = (v0 + (v1 - v0) * Math.pow(u, 2.2)) / v1;
+  const beat = p.beat ?? 0.5, sb = l % beat, pulse = Math.exp(-sb * 9);
+  const intro = clamp(l / 1.2);
+  c.save();
+  // רקע: ליבת אור במרכז
+  const core = p.core ?? ['#ffffff', '#8b5cf6'];
+  const rcore = S * (0.1 + 0.55 * speed * speed + 0.06 * pulse);
+  const gr = c.createRadialGradient(cx, cy, 0, cx, cy, rcore);
+  gr.addColorStop(0, hex(core[0], 0.95 * intro)); gr.addColorStop(0.35, hex(core[1], 0.55 * intro)); gr.addColorStop(1, hex(core[1], 0));
+  c.fillStyle = gr; c.fillRect(0, 0, W, H);
+  // מצלמה: גלגול וזום על הפעמה
+  const roll = Math.sin(l * 0.55) * 0.22 + (p.spin ?? 0.03) * l * (0.4 + speed);
+  c.translate(cx, cy); const z = 1 + 0.035 * pulse * (0.4 + speed); c.scale(z, z); c.rotate(roll); c.translate(-cx, -cy);
+  // קווי מהירות
+  c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+  const sr = rng(23), ns = Math.round(70 * Math.min(1, speed * 1.3));
+  for (let i = 0; i < ns; i++) { const a = sr() * 6.2832, ph = (sr() + l * (0.5 + sr() * 2.2) * (0.35 + speed)) % 1, r0 = S * (0.04 + ph * ph * 0.95), len = S * (0.02 + ph * 0.5 * speed); c.strokeStyle = hex(i % 3 === 0 ? core[1] : '#ffffff', (0.12 + 0.3 * ph) * speed + 0.05); c.lineWidth = S * (0.0015 + ph * 0.004); c.beginPath(); c.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); c.lineTo(cx + Math.cos(a) * (r0 + len), cy + Math.sin(a) * (r0 + len)); c.stroke(); }
+  c.restore();
+  // מסגרות
+  const fr: { d: number; i: number }[] = [];
+  for (let i = 0; i < N; i++) { const dd = (((i * dz - Z) % (N * dz)) + N * dz) % (N * dz) + 0.18; fr.push({ d: dd, i }); }
+  fr.sort((a, b) => b.d - a.d);
+  const w0 = 0.95, h0 = 1.25, off = p.i0 ?? 0;
+  for (const q of fr) {
+    const th = q.i * 2.39996 + 0.7, R = 0.92 + 0.28 * Math.sin(q.i * 1.7), sc = f / q.d;
+    const vr = 0.8 + 0.4 * ((q.i * 0.618) % 1), px = cx + Math.cos(th) * R * sc, py = cy + Math.sin(th) * R * sc, w = w0 * sc * vr, h = h0 * sc * vr;
+    if (w < 3 || w > W * 3.2) continue;
+    const fog = clamp(1 - q.d / (N * dz * 0.9)), near = clamp((q.d - 0.18) / 0.5);
+    const a = Math.pow(fog, 0.7) * near * intro; if (a <= 0.01) continue;
+    c.save(); c.translate(px, py); c.rotate(Math.sin(th * 1.3) * 0.55 + Math.sin(q.i + l * 0.6) * 0.1 + l * 0.02 * (q.i % 2 ? 1 : -1)); c.globalAlpha = a;
+    c.fillStyle = '#fff'; rr(c, -w / 2, -h / 2, w, h, w * 0.04); c.fill();
+    const m = w * 0.045; c.save(); rr(c, -w / 2 + m, -h / 2 + m, w - 2 * m, h - 2 * m, w * 0.02); c.clip();
+    cover(c, imgOf(A, off + q.i), -w / 2 + m, -h / 2 + m, w - 2 * m, h - 2 * m, 1.05, 0, 0);
+    c.fillStyle = hex(core[1], 0.28 * (1 - fog) + 0.0); c.globalCompositeOperation = 'multiply'; c.fillRect(-w / 2, -h / 2, w, h); c.restore();
+    c.restore();
+  }
+  c.restore();
+  // הבהוב חם בקצה
+  c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.16 * speed * (0.5 + pulse); const g2 = c.createRadialGradient(cx, cy, S * 0.05, cx, cy, S * 0.9); g2.addColorStop(0, hex(core[1], 0.7)); g2.addColorStop(1, hex(core[1], 0)); c.fillStyle = g2; c.fillRect(0, 0, W, H); c.restore();
+  // מילים שעוברות דרכנו: מופיעות מרחוק, נשארות קריאות רגע, ואז חולפות על פנינו
+  for (const w of (p.words ?? []) as { text: string; t: number; dur: number; color?: string; grad?: [string, string]; size?: number }[]) {
+    const k = clamp((l - w.t) / w.dur); if (k <= 0 || k >= 1) continue;
+    const s = k < 0.55 ? 0.04 + 0.96 * Math.pow(k / 0.55, 1.6) : k < 0.8 ? 1 + 0.12 * ((k - 0.55) / 0.25) : 1.12 + 1.6 * Math.pow((k - 0.8) / 0.2, 2.2);
+    const al = clamp(k * 8) * (1 - clamp((k - 0.82) / 0.18));
+    let px0 = (w.size ?? 0.15) * S; c.save(); c.translate(cx, cy + S * 0.015 * Math.sin(k * 3)); c.scale(s, s); c.globalAlpha = al; c.textAlign = 'center'; c.textBaseline = 'middle'; c.direction = isHeb(w.text) ? 'rtl' : 'ltr';
+    setFont(c, 'normal', 800, px0, famOf(T, 'he')); let tw = c.measureText(w.text).width; if (tw > W * 0.84) { px0 *= (W * 0.84) / tw; setFont(c, 'normal', 800, px0, famOf(T, 'he')); tw = W * 0.84; }
+    if (w.grad) { const g = c.createLinearGradient(-tw / 2, 0, tw / 2, 0); g.addColorStop(0, w.grad[0]); g.addColorStop(1, w.grad[1]); c.fillStyle = g; } else c.fillStyle = w.color ?? '#fff';
+    const bd = c.createRadialGradient(0, 0, 0, 0, 0, Math.max(tw * 0.62, px0 * 1.2)); bd.addColorStop(0, 'rgba(6,4,20,.62)'); bd.addColorStop(1, 'rgba(6,4,20,0)'); c.fillStyle = bd; c.fillRect(-tw, -px0 * 2.4, tw * 2, px0 * 4.8);
+    if (w.grad) { const g = c.createLinearGradient(-tw / 2, 0, tw / 2, 0); g.addColorStop(0, w.grad[0]); g.addColorStop(1, w.grad[1]); c.fillStyle = g; } else c.fillStyle = w.color ?? '#fff';
+    c.shadowColor = hex(core[1], 0.9); c.shadowBlur = S * 0.05; c.fillText(w.text, 0, 0); c.restore();
+  }
+  // פריצה: התמונה הגיבורה גדלה עד שממלאת את המסך
+  if (p.breakAt && l > p.breakAt - 1.8) {
+    const k = clamp((l - (p.breakAt - 1.8)) / 1.8), e = Math.pow(k, 2.6), w = lerp(0.18 * W, W, e), h = lerp(0.24 * W * 1.1, H, e), rot = (1 - e) * 0.5;
+    c.save(); c.translate(cx, cy); c.rotate(rot); c.globalAlpha = clamp(k * 4);
+    c.shadowColor = hex(core[1], 0.9); c.shadowBlur = S * 0.08 * (1 - e);
+    c.fillStyle = '#fff'; rr(c, -w / 2, -h / 2, w, h, (1 - e) * w * 0.04); c.fill(); c.shadowColor = 'transparent';
+    const m = (1 - e) * w * 0.045; rr(c, -w / 2 + m, -h / 2 + m, w - 2 * m, h - 2 * m, (1 - e) * w * 0.02); c.clip();
+    cover(c, imgOf(A, p.hero ?? 0), -w / 2 + m, -h / 2 + m, w - 2 * m, h - 2 * m, lerp(1.1, 1.0, e), 0, 0);
+    c.restore();
+  }
+  // כהות בהתחלה
+  if (intro < 1) { c.save(); c.globalAlpha = 1 - intro; c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.restore(); }
+}
+
+/** קליידוסקופ: טריזים מוחזרים של תמונה אחת שמסתובבת, עם תכשיט מרכזי אופציונלי */
+function drawKaleido(c: C, W: number, H: number, l: number, d: number, p: any, A: Assets) {
+  const S = Math.min(W, H), N = p.segs ?? 8, a = (Math.PI * 2) / N, R = Math.hypot(W, H) / 2 * 1.06, cx = W / 2, cy = H * (p.cy ?? 0.5);
+  const beat = p.beat ?? 0.5, pulse = Math.exp(-(l % beat) * 8), sz = R * 1.7 * (p.zoom ?? 1) * (1 + 0.05 * pulse * (p.pulse ?? 1));
+  const spin = (p.spin0 ?? 0) + (p.spin ?? 0.3) * l, drift = Math.sin(l * 0.8) * 0.25;
+  const img = imgOf(A, p.i ?? 0), fro = frosted(img, 540, 540);
+  c.save();
+  c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
+  c.beginPath(); c.rect(0, 0, W, H); c.clip();
+  for (let k = 0; k < N; k++) {
+    c.save(); c.translate(cx, cy); c.rotate(k * a + spin * 0.4);
+    c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, R, -a / 2 - 0.004, a / 2 + 0.004); c.closePath(); c.clip();
+    if (k % 2 === 1) c.scale(1, -1);
+    c.rotate(spin * 0.6);
+    c.drawImage(fro, -R, -R, R * 2, R * 2);
+    c.translate(R * (p.ox ?? 0.12), 0);
+    cover(c, img, -sz / 2, -sz / 2, sz, sz, 1, drift, Math.cos(l * 0.6) * 0.3);
+    c.restore();
+  }
+  // צבע משתנה
+  if (p.hue !== undefined) { c.globalCompositeOperation = 'color'; c.globalAlpha = p.hueA ?? 0.4; c.fillStyle = `hsl(${(p.hue + l * (p.hueSp ?? 40)) % 360},85%,55%)`; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
+  // זוהר במרכז, קצוות כהים
+  const gr = c.createRadialGradient(cx, cy, 0, cx, cy, S * 0.32); gr.addColorStop(0, `rgba(255,255,255,${0.16 + 0.2 * pulse})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.globalCompositeOperation = 'lighter'; c.fillStyle = gr; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over';
+  const vg = c.createRadialGradient(cx, cy, S * 0.5, cx, cy, Math.hypot(W, H) * 0.55); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.6)'); c.fillStyle = vg; c.fillRect(0, 0, W, H);
+  // תכשיט: תמונה אמיתית בעיגול במרכז
+  if (p.jewel) {
+    const jr = S * lerp(p.jewel.r0 ?? p.jewel.r, p.jewel.r, eO(clamp(l / 0.9))) * (1 + 0.025 * pulse);
+    c.save(); c.shadowColor = 'rgba(255,255,255,.8)'; c.shadowBlur = S * 0.06; c.fillStyle = '#fff'; c.beginPath(); c.arc(cx, cy, jr + S * 0.008, 0, 6.2832); c.fill(); c.restore();
+    c.save(); c.beginPath(); c.arc(cx, cy, jr, 0, 6.2832); c.clip(); cover(c, imgOf(A, p.jewel.i), cx - jr, cy - jr, jr * 2, jr * 2, 1.15 + 0.05 * (l / Math.max(1, d)), 0, -0.2); c.restore();
+    c.save(); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = S * 0.003; c.beginPath(); c.arc(cx, cy, jr + S * 0.03 + S * 0.01 * pulse, 0, 6.2832); c.stroke(); c.restore();
+  } else { const jr = S * 0.035; c.save(); c.shadowColor = '#fff'; c.shadowBlur = S * 0.05; c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.arc(cx, cy, jr * (1 + 0.3 * pulse), 0, 6.2832); c.fill(); c.restore(); }
+  c.restore();
+}
+
 // ---------- מעברים ----------
 let layerCv: HTMLCanvasElement | null = null;
 function layer(W: number, H: number) {
@@ -739,6 +954,10 @@ function drawScene(c: C, W: number, H: number, s: Scene, t: number, plan: Plan, 
     case 'cards': drawCards(c, W, H, l, d, t, p, A); break;
     case 'duo': drawDuo(c, W, H, l, d, p, A); break;
     case 'btn': drawBtn(c, W, H, l, d, t, p, T); break;
+    case 'ramp': drawRamp(c, W, H, l, d, p, A, T); break;
+    case 'shutter': drawShutter(c, W, H, l, d, p, A, T); break;
+    case 'tunnel': drawTunnel(c, W, H, l, d, p, A, T); break;
+    case 'kaleido': drawKaleido(c, W, H, l, d, p, A); break;
     default: break;
   }
 }

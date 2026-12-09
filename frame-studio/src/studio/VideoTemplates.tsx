@@ -10,7 +10,7 @@ import { hebFull } from '../lib/hebrew';
 import { download } from '../lib/images';
 import { Chip, Progress, useToast } from '../components/ui';
 
-const THUMB_T: Record<string, number> = { lullaby: 6, polaroid: 17, cinema: 10, collage: 14.5, reel: 9, film: 8, dream: 6, birthday: 9, wall: 19, halaka: 7, rec: 13.5, kinetic: 15, flashw: 16, goldblk: 13, rose: 9.5, ocean: 10.5, ember: 22, forest: 15, neon: 14.4, bronze: 14 };
+const THUMB_T: Record<string, number> = { lullaby: 6, polaroid: 17, cinema: 10, collage: 14.5, reel: 9, film: 8, dream: 6, birthday: 9, wall: 19, halaka: 7, rec: 13.5, kinetic: 15, flashw: 16, goldblk: 13, rose: 9.5, ocean: 10.5, ember: 22, forest: 15, neon: 14.4, bronze: 14, freeze: 7.5, tunnel: 12.8, kaleido: 9 };
 const PREVIEW_W = 270;
 
 interface Props { client?: Client; brand: Brand; imgs: ImageBitmap[]; logo: ImageBitmap | null; photoCount: number }
@@ -38,7 +38,7 @@ function Thumb({ id, input, imgs, fonts, active, onClick }: { id: string; input:
 export default function VideoTemplates({ client, brand, imgs, logo, photoCount }: Props) {
   const toast = useToast();
   const [tplId, setTplId] = useState('lullaby');
-  const [fam, setFam] = useState<'all' | 'kinetic' | 'classic'>('all');
+  const [fam, setFam] = useState<'all' | 'kinetic' | 'classic' | 'insta'>('all');
   const tpl = tplById(tplId);
   const [gender, setGender] = useState<'boy' | 'girl'>(client?.baby.gender ?? 'boy');
   const [name, setName] = useState(client?.baby.nameHe ?? '');
@@ -151,7 +151,7 @@ export default function VideoTemplates({ client, brand, imgs, logo, photoCount }
       <div className="card p-3">
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <div className="text-sm font-semibold">בחרי תבנית</div>
-          {([['all', 'כולן (20)'], ['kinetic', 'קינטיות — טיפוגרפיה, מסך מצלמה ותנועה'], ['classic', 'קלאסיות — רכות וחמות']] as const).map(([k, l]) => <button key={k} onClick={() => setFam(k)} className={`rounded-full px-3 py-1 text-xs font-medium ${fam === k ? 'bg-brand text-brand-ink' : 'bg-ink/5 text-ink/70'}`}>{l}</button>)}
+          {([['all', 'כולן (' + TEMPLATES.length + ')'], ['insta', 'אינסטגרם — שלוש יצירות מקוריות'], ['kinetic', 'קינטיות — טיפוגרפיה, מסך מצלמה ותנועה'], ['classic', 'קלאסיות — רכות וחמות']] as const).map(([k, l]) => <button key={k} onClick={() => setFam(k)} className={`rounded-full px-3 py-1 text-xs font-medium ${fam === k ? 'bg-brand text-brand-ink' : 'bg-ink/5 text-ink/70'}`}>{l}</button>)}
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {TEMPLATES.filter((m) => fam === 'all' || (m.family ?? 'classic') === fam).map((m) => <Thumb key={m.id} id={m.id} input={input} imgs={shown} fonts={fonts} active={m.id === tplId} onClick={() => setTplId(m.id)} />)}
