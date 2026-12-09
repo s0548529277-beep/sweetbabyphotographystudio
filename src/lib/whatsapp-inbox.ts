@@ -29,7 +29,8 @@ export function senderKind(row: { direction: string; sent_by?: string | null }):
 /** One-line description of a message for lists: a media label or the text, with a robot in front of bot messages. */
 export function previewOfMessage(row: Pick<WhatsAppSummaryRow, "direction" | "body" | "media_type" | "media_filename" | "media_mime" | "sent_by">): string {
   const who = senderKind(row);
-  const prefix = who === "bot" || who === "bot_handoff" ? "🤖 " : "";
+  // The bot's messages themselves start with 🤖 now (marked for the customer), so no second robot is added in front.
+  const prefix = (who === "bot" || who === "bot_handoff") && !(row.body ?? "").startsWith("🤖") ? "🤖 " : "";
   if (row.media_type) {
     const label =
       row.media_type === "image"
@@ -78,6 +79,8 @@ export function summarizeWhatsAppInbox(rows: WhatsAppSummaryRow[], now = Date.no
   let waiting = 0;
   let failed = 0;
   for (const r of rows) {
+    // "unknown" = a delivery-status marker row (the status callback arrived before the sent message was saved), not a conversation
+    if (r.phone === "unknown") continue;
     if (seen.has(r.phone)) continue;
     seen.add(r.phone);
     const age = now - new Date(r.created_at).getTime();

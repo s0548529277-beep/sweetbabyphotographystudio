@@ -42,6 +42,8 @@ type StoredMedia = {
   type: "image" | "video" | "document" | "audio";
   filename: string | null;
   mime: string;
+  /** Size in bytes of the stored file (lets the bot decide whether it can read it without downloading it again). */
+  size: number;
 };
 
 type StatusUpdate = {
@@ -86,7 +88,7 @@ async function storeIncomingMedia(
         : mime.startsWith("audio/")
           ? "audio"
           : "document";
-    return { media: { url: data.signedUrl, type, filename, mime }, failure: null };
+    return { media: { url: data.signedUrl, type, filename, mime, size: bytes.byteLength }, failure: null };
   } catch (e) {
     console.error("[SWEETBABY] whatsapp incoming media download failed", e);
     return { media: null, failure: "שמירת הקובץ באתר נכשלה" };
@@ -217,7 +219,14 @@ async function handleIncomingMessage(
   if (msg.type === "text" && body) {
     await runWhatsAppBotReply(msg.from, contactName, body);
   } else if (msg.type !== "text" && !error) {
-    await runWhatsAppNonTextReply(msg.from, contactName, msg.type, caption);
+    // The stored file travels along so the bot can open it (option "whatsapp_bot_reads_files"); nothing is stored again.
+    await runWhatsAppNonTextReply(
+      msg.from,
+      contactName,
+      msg.type,
+      caption,
+      stored ? { url: stored.url, mime: stored.mime, filename: stored.filename, size: stored.size, wamid: msg.id } : null,
+    );
   }
 }
 

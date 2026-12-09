@@ -44,3 +44,17 @@ test("summarize: waiting first, bot answered after, old conversations dropped, o
   assert.equal(s.items[0].name, "דנה");
   assert.equal(s.items[2].state, "bot");
 });
+
+test("summarize ignores delivery-status marker rows (phone = unknown)", () => {
+  const rows: WhatsAppSummaryRow[] = [
+    row({ phone: "unknown", direction: "out", body: null, status: "failed", created_at: "2026-12-09T19:50:00Z" }),
+    row({ phone: "A", created_at: "2026-12-09T19:30:00Z" }),
+  ];
+  const s = summarizeWhatsAppInbox(rows, NOW);
+  assert.deepEqual(s.items.map((i) => i.phone), ["A"]);
+  assert.equal(s.failed, 0);
+});
+
+test("previewOfMessage does not put a second robot before a bot message that already starts with one", () => {
+  assert.equal(previewOfMessage(row({ direction: "out", sent_by: "bot", body: "🤖 שלום" })), "🤖 שלום");
+});

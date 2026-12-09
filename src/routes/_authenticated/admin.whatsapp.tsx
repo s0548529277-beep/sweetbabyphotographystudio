@@ -54,9 +54,12 @@ import type { RecordKind } from "@/lib/whatsapp-recording";
 
 export const Route = createFileRoute("/_authenticated/admin/whatsapp")({
   // ?phone=972... opens that conversation (used by the "new messages" card on the admin home).
-  validateSearch: (s: Record<string, unknown>): { phone?: string } => ({
-    phone: typeof s.phone === "string" && /^\d{6,20}$/.test(s.phone) ? s.phone : undefined,
-  }),
+  // The router parses a bare number in the address (?phone=972501234567) as a NUMBER, a quoted one as text: accept both
+  // (the "unanswered" mail links the plain form).
+  validateSearch: (s: Record<string, unknown>): { phone?: string } => {
+    const raw = typeof s.phone === "number" ? String(s.phone) : typeof s.phone === "string" ? s.phone : "";
+    return { phone: /^\d{6,20}$/.test(raw) ? raw : undefined };
+  },
   component: WhatsAppAdmin,
 });
 
