@@ -49,13 +49,14 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { WhatsAppMedia } from "@/components/WhatsAppMedia";
-import { WA, NAME_COLORS, AVATAR_BG, WALLPAPER_IMAGE, hashIdx, initials } from "@/lib/chat-look";
+// This screen wears Michal's own brown / cream palette (same key names as the shared WhatsApp-green `WA` that /admin/mail-chat keeps).
+import { WA_MICHAL as WA, NAME_COLORS_MICHAL as NAME_COLORS, AVATAR_BG_MICHAL as AVATAR_BG, WALLPAPER_IMAGE_MICHAL as WALLPAPER_IMAGE, hashIdx, initials } from "@/lib/chat-look";
 import { WhatsAppRecorder, useRecordingSupport } from "@/components/WhatsAppRecorder";
 import { previewOfMessage, senderKind } from "@/lib/whatsapp-inbox";
 import type { RecordKind } from "@/lib/whatsapp-recording";
 
 /** Shown in small letters in the header of this screen, so it is visible to the eye whether the newest code was loaded (format: date-number; bump it with every change of this screen). */
-const WHATSAPP_SCREEN_VERSION = "20261209-4";
+const WHATSAPP_SCREEN_VERSION = "20261210-1";
 
 export const Route = createFileRoute("/_authenticated/admin/whatsapp")({
   // ?phone=972... opens that conversation (used by the "new messages" card on the admin home).
@@ -155,7 +156,7 @@ function Linkified({ text }: { text: string }) {
     <>
       {parts.map((part, i) =>
         /^https?:\/\//.test(part) ? (
-          <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="underline break-all" style={{ color: "#027eb5" }} dir="ltr">
+          <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="underline break-all" style={{ color: WA.link }} dir="ltr">
             {part}
           </a>
         ) : (
@@ -427,7 +428,7 @@ function WhatsAppAdmin() {
     return rows;
   }, [convos.data, filter, searchText]);
 
-  /** WhatsApp only allows free-form messages within 24h of the customer's last message; after that only an approved template works. Evaluated once the thread has loaded. */
+  /** Only a HINT, never a block: WhatsApp allows free-form messages within 24h of the customer's last message, but this site may simply not have her newest message (a reply can reach another project's webhook), so Meta decides on send and a refusal is explained in Hebrew. Evaluated once the thread has loaded. */
   const windowClosed = useMemo(() => {
     if (!activePhone || thread.data === undefined) return false;
     const incoming = ((thread.data ?? []) as unknown as Msg[]).filter((m) => m.direction === "in");
@@ -455,7 +456,7 @@ function WhatsAppAdmin() {
     // Full-screen chat app, same look as /admin/mail-chat: WhatsApp green band on a computer, a green app bar on a phone.
     <div
       dir="rtl"
-      className="fixed inset-0 z-50 flex flex-col md:gap-3 md:p-3 md:bg-[linear-gradient(#00a884_0,#00a884_110px,#d1d7db_110px)] max-md:bg-white max-md:pt-[env(safe-area-inset-top)]"
+      className="fixed inset-0 z-50 flex flex-col md:gap-3 md:p-3 md:bg-[linear-gradient(#4a2f26_0,#4a2f26_110px,#e9e1d4_110px)] max-md:bg-white max-md:pt-[env(safe-area-inset-top)]"
     >
       {/* On a phone the page title hides (the list has its own back arrow), so the lists and chats get the whole screen. */}
       <div className="hidden md:flex items-center justify-between gap-3">
@@ -463,7 +464,7 @@ function WhatsAppAdmin() {
           <a href="/admin" aria-label="חזרה לניהול" title="חזרה לניהול" className="h-10 w-10 shrink-0 rounded-full flex items-center justify-center text-white hover:bg-white/15">
             <ArrowRight className="h-5 w-5" />
           </a>
-          <div className="h-10 w-10 shrink-0 rounded-full flex items-center justify-center bg-white" style={{ color: WA.green }}>
+          <div className="h-10 w-10 shrink-0 rounded-full flex items-center justify-center bg-white" style={{ color: WA.accent }}>
             <MessageSquare className="h-5 w-5" />
           </div>
           <div className="min-w-0">
@@ -476,7 +477,7 @@ function WhatsAppAdmin() {
           <Button
             aria-label="שיחה חדשה"
             className="rounded-full gap-2 px-3 md:px-4 bg-white hover:bg-white/90 shadow-sm"
-            style={{ color: WA.greenDark }}
+            style={{ color: WA.accentDark }}
             onClick={() => setNewConvoOpen(true)}
           >
             <MessageSquarePlus className="h-4 w-4" /> <span className="hidden sm:inline">שיחה חדשה</span>
@@ -572,7 +573,7 @@ function WhatsAppAdmin() {
         <aside className={`relative min-h-0 min-w-0 flex-col border-l ${showThread ? "hidden md:flex" : "flex"}`} style={{ borderColor: WA.line }}>
           <div className="shrink-0 px-3 pt-2 md:pt-3 pb-2 space-y-2 bg-white">
             <div className="flex items-center gap-1.5">
-              <a href="/admin" aria-label="חזרה לניהול" title="חזרה לניהול" className="md:hidden h-9 w-9 shrink-0 rounded-full flex items-center justify-center" style={{ background: WA.panel, color: WA.greenDark }}>
+              <a href="/admin" aria-label="חזרה לניהול" title="חזרה לניהול" className="md:hidden h-9 w-9 shrink-0 rounded-full flex items-center justify-center" style={{ background: WA.panel, color: WA.accentDark }}>
                 <ArrowRight className="h-4 w-4" />
               </a>
               <div className="relative flex-1 min-w-0">
@@ -596,7 +597,7 @@ function WhatsAppAdmin() {
                 title="שיחה חדשה"
                 onClick={() => setNewConvoOpen(true)}
                 className="md:hidden h-9 w-9 shrink-0 rounded-full flex items-center justify-center"
-                style={{ background: WA.panel, color: WA.greenDark }}
+                style={{ background: WA.panel, color: WA.accentDark }}
               >
                 <MessageSquarePlus className="h-4 w-4" />
               </button>
@@ -615,7 +616,7 @@ function WhatsAppAdmin() {
                   type="button"
                   onClick={() => setFilter(key)}
                   className="shrink-0 h-8 px-3 rounded-full text-xs font-medium transition whitespace-nowrap"
-                  style={filter === key ? { background: "#d9fdd3", color: WA.greenDark } : { background: WA.panel, color: WA.muted }}
+                  style={filter === key ? { background: WA.tint, color: WA.accentDark } : { background: WA.panel, color: WA.muted }}
                 >
                   {label}
                 </button>
@@ -641,11 +642,11 @@ function WhatsAppAdmin() {
                     setActivePhone(c.phone);
                     setShowThread(true);
                   }}
-                  className="w-full min-w-0 text-right flex items-start gap-3 px-3 py-2.5 transition hover:bg-[#f5f6f6]"
+                  className="w-full min-w-0 text-right flex items-start gap-3 px-3 py-2.5 transition hover:bg-[#f6f0e6]"
                   style={activePhone === c.phone ? { background: WA.panel } : undefined}
                 >
                   <Avatar name={name} seed={c.phone} />
-                  <div className="min-w-0 flex-1 border-b py-1" style={{ borderColor: "#f0f2f5" }}>
+                  <div className="min-w-0 flex-1 border-b py-1" style={{ borderColor: WA.panel }}>
                     <div className="flex items-start justify-between gap-2">
                       <span className="min-w-0 text-[15px] break-words [overflow-wrap:anywhere]" dir="auto" style={{ color: WA.ink, fontWeight: waiting ? 700 : 500 }}>
                         {name}
@@ -660,7 +661,7 @@ function WhatsAppAdmin() {
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5 mt-1 text-[10px]">
                       {labelForBusinessPhone(c.business_phone) && (
-                        <span className="shrink-0 px-1.5 py-0.5 rounded-full" style={{ background: WA.panel, color: WA.greenDark }}>
+                        <span className="shrink-0 px-1.5 py-0.5 rounded-full" style={{ background: WA.panel, color: WA.accentDark }}>
                           {labelForBusinessPhone(c.business_phone)}
                         </span>
                       )}
@@ -674,12 +675,12 @@ function WhatsAppAdmin() {
                         <span className="px-1.5 py-0.5 rounded-full bg-red-100 text-red-800">לא נשלחה</span>
                       )}
                       {c.direction === "out" && c.status !== "failed" && (kind === "bot" || kind === "bot_handoff") && (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full" style={{ background: "#e3f2fd", color: "#1e6fbf" }}>
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full" style={{ background: WA.bubbleBot, color: "#9c4a3a" }}>
                           <Bot className="h-3 w-3" /> הבוט ענה
                         </span>
                       )}
                       {c.direction === "out" && c.status !== "failed" && kind === "admin" && (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full" style={{ background: "#d9fdd3", color: WA.greenDark }}>
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full" style={{ background: WA.tint, color: WA.accentDark }}>
                           <PenLine className="h-3 w-3" /> ענית
                         </span>
                       )}
@@ -717,7 +718,7 @@ function WhatsAppAdmin() {
         <section
           className={`min-h-0 min-w-0 flex-col relative ${showThread ? "flex" : "hidden md:flex"}`}
           onDragOver={(e) => {
-            if (activePhone && !windowClosed && e.dataTransfer.types.includes("Files")) {
+            if (activePhone && e.dataTransfer.types.includes("Files")) {
               e.preventDefault();
               setDragOver(true);
             }
@@ -725,7 +726,7 @@ function WhatsAppAdmin() {
           onDragLeave={() => setDragOver(false)}
           onDrop={(e) => {
             setDragOver(false);
-            if (!activePhone || windowClosed) return;
+            if (!activePhone) return;
             const files = Array.from(e.dataTransfer.files ?? []);
             if (files.length) {
               e.preventDefault();
@@ -734,14 +735,14 @@ function WhatsAppAdmin() {
           }}
         >
           {dragOver && (
-            <div className="absolute inset-0 z-20 bg-[#00a884]/10 border-2 border-dashed border-[#00a884]/50 flex items-center justify-center font-medium pointer-events-none" style={{ color: WA.greenDark }}>
+            <div className="absolute inset-0 z-20 bg-[#7a5a44]/10 border-2 border-dashed border-[#7a5a44]/50 flex items-center justify-center font-medium pointer-events-none" style={{ color: WA.accentDark }}>
               שחררי כאן לשליחת הקובץ
             </div>
           )}
           {!activePhone ? (
-            <div className="flex-1 flex flex-col items-center justify-center text-center gap-3 p-8" style={{ background: "#f8f9fa", color: WA.muted }}>
-              <div className="h-20 w-20 rounded-full flex items-center justify-center" style={{ background: "#e7f8f2" }}>
-                <MessageSquare className="h-9 w-9" style={{ color: WA.green }} />
+            <div className="flex-1 flex flex-col items-center justify-center text-center gap-3 p-8" style={{ background: WA.hover, color: WA.muted }}>
+              <div className="h-20 w-20 rounded-full flex items-center justify-center" style={{ background: WA.tintSoft }}>
+                <MessageSquare className="h-9 w-9" style={{ color: WA.accent }} />
               </div>
               <div className="text-xl font-light" style={{ color: WA.ink }}>
                 וואטסאפ של הסטודיו
@@ -754,7 +755,7 @@ function WhatsAppAdmin() {
                 className="relative shrink-0 min-h-14 md:min-h-[60px] py-1 px-1.5 md:px-3 flex items-center gap-1 md:gap-2 border-b max-md:text-white max-md:border-0"
                 style={{ background: WA.panel, borderColor: WA.line }}
               >
-                <span aria-hidden className="md:hidden absolute inset-0 -z-0" style={{ background: WA.greenDark }} />
+                <span aria-hidden className="md:hidden absolute inset-0 -z-0" style={{ background: WA.accentDark }} />
                 <button
                   type="button"
                   aria-label="חזרה לרשימת השיחות"
@@ -766,18 +767,18 @@ function WhatsAppAdmin() {
                 <div className="relative min-w-0 flex-1 flex items-center gap-2.5 md:gap-3">
                   <Avatar name={activeName} seed={activePhone} size={40} />
                   <div className="min-w-0 flex-1">
-                    <div className="font-semibold text-[15px] flex flex-wrap items-center gap-x-1.5 md:text-[#111b21]">
+                    <div className="font-semibold text-[15px] flex flex-wrap items-center gap-x-1.5 md:text-[#3e3029]">
                       <span dir="auto" className="min-w-0 break-words [overflow-wrap:anywhere]">
                         {activeName}
                       </span>
                       {activeBusinessLabel && (
-                        <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded-full font-normal bg-white/20 md:bg-[#e7f8f2] md:text-[#008069]">
+                        <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded-full font-normal bg-white/20 md:bg-[#f3ebdd] md:text-[#4a2f26]">
                           {activeBusinessLabel}
                         </span>
                       )}
                     </div>
                     {activeName !== activePhone && (
-                      <div className="text-xs max-md:text-white/80 md:text-[#667781]" dir="ltr" style={{ textAlign: "right" }}>
+                      <div className="text-xs max-md:text-white/80 md:text-[#7a6b60]" dir="ltr" style={{ textAlign: "right" }}>
                         {activePhone}
                       </div>
                     )}
@@ -878,11 +879,11 @@ function WhatsAppAdmin() {
                           )}
                           <div className="flex items-center justify-end gap-1 mt-0.5 text-[11px] leading-none" style={{ color: WA.muted }}>
                             {isBot ? (
-                              <span className="inline-flex items-center gap-1 px-1.5 py-px rounded-full mr-auto" style={{ background: "rgba(30,111,191,.12)", color: "#1e6fbf" }}>
+                              <span className="inline-flex items-center gap-1 px-1.5 py-px rounded-full mr-auto" style={{ background: "rgba(156,74,58,.12)", color: "#9c4a3a" }}>
                                 <Bot className="h-3 w-3" /> {kind === "bot_handoff" ? "בוט — העברה אלייך" : "בוט"}
                               </span>
                             ) : kind === "admin" ? (
-                              <span className="inline-flex items-center gap-1 px-1.5 py-px rounded-full mr-auto" style={{ background: "rgba(0,128,105,.12)", color: WA.greenDark }}>
+                              <span className="inline-flex items-center gap-1 px-1.5 py-px rounded-full mr-auto" style={{ background: "rgba(74,47,38,.10)", color: WA.accentDark }}>
                                 <PenLine className="h-3 w-3" /> מיכל
                               </span>
                             ) : null}
@@ -916,7 +917,7 @@ function WhatsAppAdmin() {
               {windowClosed && (
                 <div className="shrink-0 px-4 py-2.5 bg-amber-50 border-t border-amber-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3 text-sm">
                   <span className="text-amber-900">
-                    עברו יותר מ-24 שעות מההודעה האחרונה של הלקוחה — וואטסאפ מאפשר רק תבנית מאושרת.
+                    לא נרשמה הודעה נכנסת מהלקוחה ב־24 השעות האחרונות — אפשר לנסות לשלוח, ואם וואטסאפ יסרב שלחי תבנית מאושרת.
                   </span>
                   <button
                     type="button"
@@ -939,7 +940,7 @@ function WhatsAppAdmin() {
                       type="button"
                       onClick={() => setDraft(t.text)}
                       className="shrink-0 whitespace-nowrap h-8 px-3 rounded-full bg-white text-xs font-medium transition hover:brightness-95"
-                      style={{ color: WA.greenDark }}
+                      style={{ color: WA.accentDark }}
                     >
                       {t.label}
                     </button>
@@ -973,13 +974,12 @@ function WhatsAppAdmin() {
                       <div className="order-2 md:order-none flex w-full md:w-auto items-center gap-0.5 md:gap-1">
                         <EmojiPicker
                           onPick={insertEmoji}
-                          disabled={windowClosed}
-                          className="h-11 w-10 shrink-0 rounded-full flex items-center justify-center hover:bg-black/5 disabled:opacity-50 text-[#667781]"
+                          className="h-11 w-10 shrink-0 rounded-full flex items-center justify-center hover:bg-black/5 disabled:opacity-50 text-[#7a6b60]"
                         />
                         <button
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
-                          disabled={sending || windowClosed}
+                          disabled={sending}
                           className="h-11 w-10 shrink-0 rounded-full flex items-center justify-center hover:bg-black/5 disabled:opacity-50"
                           style={{ color: WA.muted }}
                           title="שליחת קובץ — תמונה, סרטון, הקלטה, Word, Excel, PDF ועוד"
@@ -990,7 +990,7 @@ function WhatsAppAdmin() {
                         <button
                           type="button"
                           onClick={() => stickerInputRef.current?.click()}
-                          disabled={sending || windowClosed}
+                          disabled={sending}
                           className="h-11 w-10 shrink-0 rounded-full flex items-center justify-center hover:bg-black/5 disabled:opacity-50"
                           style={{ color: WA.muted }}
                           title="שליחת מדבקה (קובץ webp)"
@@ -1002,7 +1002,7 @@ function WhatsAppAdmin() {
                           <button
                             type="button"
                             onClick={() => setRecording("audio")}
-                            disabled={sending || windowClosed}
+                            disabled={sending}
                             className="h-11 w-10 shrink-0 rounded-full flex items-center justify-center hover:bg-black/5 disabled:opacity-50"
                             style={{ color: WA.muted }}
                             title="הקלטה קולית"
@@ -1015,7 +1015,7 @@ function WhatsAppAdmin() {
                           <button
                             type="button"
                             onClick={() => setRecording("video")}
-                            disabled={sending || windowClosed}
+                            disabled={sending}
                             className="h-11 w-10 shrink-0 rounded-full flex items-center justify-center hover:bg-black/5 disabled:opacity-50"
                             style={{ color: WA.muted }}
                             title="צילום סרטון קצר"
@@ -1030,7 +1030,7 @@ function WhatsAppAdmin() {
                         value={draft}
                         onChange={(e) => setDraft(e.target.value)}
                         onKeyDown={(e) => {
-                          // Computer: Enter sends, Shift+Enter is a new line. Phone: Enter is a new line (send with the green button), like WhatsApp.
+                          // Computer: Enter sends, Shift+Enter is a new line. Phone: Enter is a new line (send with the round button), like WhatsApp.
                           const isPhone = typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
                           if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && !isPhone) {
                             e.preventDefault();
@@ -1039,14 +1039,13 @@ function WhatsAppAdmin() {
                         }}
                         onPaste={(e) => {
                           const files = Array.from(e.clipboardData?.files ?? []);
-                          if (files.length && !windowClosed) {
+                          if (files.length) {
                             e.preventDefault();
                             sendFiles(files);
                           }
                         }}
                         rows={1}
-                        placeholder={windowClosed ? "אי אפשר לכתוב חופשי — שלחי תבנית" : "הקלידי הודעה…"}
-                        disabled={windowClosed}
+                        placeholder="הקלידי הודעה…"
                         dir="auto"
                         className="order-1 md:order-none flex-1 min-w-0 resize-none rounded-lg px-3 py-2.5 text-base md:text-[15px] outline-none bg-white max-h-48 disabled:opacity-60"
                         style={{ color: WA.ink, fieldSizing: "content" } as any}
@@ -1054,10 +1053,10 @@ function WhatsAppAdmin() {
                       <button
                         type="button"
                         onClick={sendText}
-                        disabled={sending || !draft.trim() || windowClosed}
+                        disabled={sending || !draft.trim()}
                         aria-label="שליחה"
                         className="order-1 md:order-none h-11 w-11 shrink-0 rounded-full flex items-center justify-center text-white transition disabled:opacity-40"
-                        style={{ background: WA.green }}
+                        style={{ background: WA.accent }}
                       >
                         {sending ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5 -scale-x-100" />}
                       </button>
