@@ -5,6 +5,7 @@ import { sendWhatsAppText, sendWhatsAppMedia, sendWhatsAppTemplate, type WhatsAp
 import { DEFAULT_BUSINESS_PHONE, toWhatsAppPhone } from "@/lib/whatsapp-numbers";
 import { findWhatsAppTemplate, templateSummary } from "@/lib/whatsapp-templates";
 import { summarizeWhatsAppInbox, type WhatsAppSummaryRow } from "@/lib/whatsapp-inbox";
+import { KIND_STATE_KEY, kindOfPhone, parseKindState } from "@/lib/whatsapp-conversation-kind";
 
 async function assertAdmin(supabase: any, userId: string) {
   const { data } = await supabase.from("user_roles").select("role").eq("user_id", userId);
@@ -44,7 +45,17 @@ export const listWhatsAppConversations = createServerFn({ method: "POST" })
     for (const row of rows) {
       if (!byPhone.has(row.phone)) byPhone.set(row.phone, row);
     }
-    return Array.from(byPhone.values());
+    // Each conversation also carries the kind the studio bot gave it (סטודיו / צילום / אישי / לא ברור), shown as a tag.
+    // Best effort: when the map cannot be read the list is returned without tags.
+    let kinds: ReturnType<typeof parseKindState> = {};
+    try {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data: kindRow } = await (supabaseAdmin as any).from("app_settings").select("value").eq("key", KIND_STATE_KEY).maybeSingle();
+      kinds = parseKindState(kindRow?.value);
+    } catch (e) {
+      console.error("[SWEETBABY] whatsapp conversation kinds read failed", e);
+    }
+    return Array.from(byPhone.values()).map((row) => ({ ...row, conversation_kind: kindOfPhone(kinds, row.phone) }));
   });
 
 /**

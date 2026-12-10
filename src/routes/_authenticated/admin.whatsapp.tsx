@@ -37,6 +37,7 @@ import {
   resumeWhatsAppBot,
 } from "@/lib/admin-whatsapp.functions";
 import { businessPhoneName, orderBusinessPhones } from "@/lib/whatsapp-numbers";
+import { CONVERSATION_KIND_LABELS, type ConversationKind } from "@/lib/whatsapp-conversation-kind";
 import { explainWhatsAppFailure, incomingTypeLabel } from "@/lib/whatsapp-errors";
 import { WHATSAPP_TEMPLATES, findWhatsAppTemplate, templateDefaultParams } from "@/lib/whatsapp-templates";
 import {
@@ -55,8 +56,16 @@ import { WhatsAppRecorder, useRecordingSupport } from "@/components/WhatsAppReco
 import { previewOfMessage, senderKind } from "@/lib/whatsapp-inbox";
 import type { RecordKind } from "@/lib/whatsapp-recording";
 
+/** Small tag colours of the bot's classification of a conversation (סטודיו / צילום / אישי / לא ברור). */
+const KIND_TAG_CLASS: Record<ConversationKind, string> = {
+  studio: "bg-emerald-100 text-emerald-900",
+  photo: "bg-pink-100 text-pink-900",
+  personal: "bg-stone-200 text-stone-700",
+  unclear: "bg-yellow-100 text-yellow-900",
+};
+
 /** Shown in small letters in the header of this screen, so it is visible to the eye whether the newest code was loaded (format: date-number; bump it with every change of this screen). */
-const WHATSAPP_SCREEN_VERSION = "20261210-3";
+const WHATSAPP_SCREEN_VERSION = "20261210-4";
 
 export const Route = createFileRoute("/_authenticated/admin/whatsapp")({
   // ?phone=972... opens that conversation (used by the "new messages" card on the admin home).
@@ -694,6 +703,14 @@ function WhatsAppAdmin() {
                       {businessPhoneName(c.business_phone) && (
                         <span className="shrink-0 px-1.5 py-0.5 rounded-full" style={{ background: WA.panel, color: WA.accentDark }}>
                           {businessPhoneName(c.business_phone)}
+                        </span>
+                      )}
+                      {c.conversation_kind && CONVERSATION_KIND_LABELS[c.conversation_kind as ConversationKind] && (
+                        <span
+                          className={`shrink-0 px-1.5 py-0.5 rounded-full ${KIND_TAG_CLASS[c.conversation_kind as ConversationKind] ?? ""}`}
+                          title="הסיווג של הבוט לשיחה הזו"
+                        >
+                          {CONVERSATION_KIND_LABELS[c.conversation_kind as ConversationKind]}
                         </span>
                       )}
                       {waiting && (

@@ -23,6 +23,17 @@ import {
   withBotMark,
   type ReadableBotFileKind,
 } from "./whatsapp-bot-files";
+import {
+  CONVERSATION_KIND_NOTE,
+  KIND_STATE_KEY,
+  appendUserOnly,
+  extractConversationKind,
+  kindOfPhone,
+  parseKindState,
+  previousKindNote,
+  withKind,
+  type ConversationKind,
+} from "./whatsapp-conversation-kind";
 import { DEFAULT_BUSINESS_PHONE } from "./whatsapp-numbers";
 import { planNonTextReply, type LegacyNonTextPlan, type ReadNonTextPlan } from "./whatsapp-nontext";
 
@@ -207,7 +218,7 @@ async function generateBotAiReply(args: {
   const { text } = await generateTextResilient(
     {
       system: await (await import("./site-options.server")).adaptPromptToOptions(
-        SYSTEM + channelNote + toolRules + extraKnowledge + (args.extraSystem ?? ""),
+        SYSTEM + channelNote + toolRules + extraKnowledge + CONVERSATION_KIND_NOTE + (args.extraSystem ?? ""),
       ),
       // WhatsApp has no real account/login concept here — treated the same
       // as an unauthenticated site visitor (no create_studio_booking access).
@@ -218,6 +229,37 @@ async function generateBotAiReply(args: {
     args.timeoutMs,
   );
   return text;
+}
+
+/** The saved kind of every conversation (map in app_settings). Never throws: any failure means "nothing known". */
+async function recallKinds(supabaseAdmin: any) {
+  try {
+    const { data } = await supabaseAdmin.from("app_settings").select("value").eq("key", KIND_STATE_KEY).maybeSingle();
+    return parseKindState(data?.value);
+  } catch (e) {
+    console.error("[SWEETBABY] whatsapp conversation kinds read failed", e);
+    return parseKindState(null);
+  }
+}
+
+/** The hint "this conversation was classified as X before" for the next AI turn (empty when nothing is known). */
+async function previousKindOf(supabaseAdmin: any, phone: string): Promise<string> {
+  return previousKindNote(kindOfPhone(await recallKinds(supabaseAdmin), phone));
+}
+
+/**
+ * Remembers the latest kind of this conversation, shown as a tag in /admin/whatsapp. Best effort and never throws: a
+ * failed save must not stop the answer (or the silence for a personal message).
+ */
+async function rememberKind(supabaseAdmin: any, phone: string, kind: ConversationKind): Promise<void> {
+  try {
+    const state = await recallKinds(supabaseAdmin);
+    await supabaseAdmin
+      .from("app_settings")
+      .upsert({ key: KIND_STATE_KEY, value: JSON.stringify(withKind(state, phone, kind)), updated_at: new Date().toISOString() });
+  } catch (e) {
+    console.error("[SWEETBABY] whatsapp conversation kind save failed", e);
+  }
 }
 
 /**
@@ -272,7 +314,25 @@ export async function runWhatsAppBotReply(
     }
 
     const history: HistoryMsg[] = [...session.messages, { role: "user", content: incomingText }];
-    const text = await botIo.generate({ history: session.messages, userContent: incomingText });
+    const raw = await botIo.generate({
+      history: session.messages,
+      userContent: incomingText,
+      extraSystem: (await previousKindOf(supabaseAdmin, phone)) || undefined,
+    });
+    // The model ends its answer with [[סוג: …]]; it is cut here and never sent.
+    const { reply: text, kind } = extractConversationKind(raw);
+    if (kind) await rememberKind(supabaseAdmin, phone, kind);
+
+    // A personal message (family, friends, suppliers) gets no answer at all. The text stays in the history, so a
+    // later question from the same number still has its context.
+    if (kind === "personal") {
+      await saveSession(supabaseAdmin, phone, appendUserOnly(session.messages, incomingText), null);
+      return;
+    }
+    if (!text) {
+      console.error("[SWEETBABY] whatsapp bot produced an empty reply, nothing sent");
+      return;
+    }
 
     const { wamid, sent } = await sendBotText(phone, text);
     await saveSession(supabaseAdmin, phone, [...history, { role: "assistant", content: text }], null);
@@ -406,9 +466,10 @@ async function runFileReadTurn(
   if (shouldSkipFileBurst(position, !!plan.caption)) return "done";
 
   // ---- everything up to the AI answer: any failure here leaves the customer untouched --------------------------
-  let answer: string;
-  let summary: string | null;
-  let extractedText: string | null;
+  let answer = "";
+  let summary: string | null = null;
+  let extractedText: string | null = null;
+  let kind: ConversationKind | null = null;
   try {
     const read = await botIo.readFile(plan.fileKind, { url: file.url, mime: file.mime, filename: file.filename });
     extractedText = read.extractedText;
@@ -419,19 +480,31 @@ async function runFileReadTurn(
     const raw = await botIo.generate({
       history: session.messages,
       userContent,
-      extraSystem: FILE_READ_SYSTEM_NOTE,
+      extraSystem: FILE_READ_SYSTEM_NOTE + (await previousKindOf(supabaseAdmin, phone)),
       timeoutMs: FILE_READ_AI_TIMEOUT_MS,
     }).catch((e) => {
       throw new AiStageError(e);
     });
-    const parsed = extractReadSummary(raw);
-    if (!parsed.reply) throw new AiStageError("empty answer");
+    const kinded = extractConversationKind(raw);
+    kind = kinded.kind;
+    const parsed = extractReadSummary(kinded.reply);
+    // A personal file (a family photo, a supplier's invoice) is deliberately answered with nothing; any other empty
+    // answer means the AI failed and the old fixed reply is used.
+    if (!parsed.reply && kind !== "personal") throw new AiStageError("empty answer");
     answer = parsed.reply;
     summary = parsed.summary;
   } catch (e) {
     const why = e instanceof AiStageError ? e.reason : e;
     console.error("[SWEETBABY] whatsapp file read failed, using the fixed reply", plan.fileKind, why instanceof Error ? why.message : why);
     return "fallback";
+  }
+
+  if (kind) await rememberKind(supabaseAdmin, phone, kind);
+  if (kind === "personal") {
+    // No reply for a personal message; the history keeps a text note of the file for later context.
+    const note = buildFileHistoryNote(plan.fileKind, file.filename, summary ?? excerptOf(extractedText), plan.caption);
+    await saveSession(supabaseAdmin, phone, appendUserOnly(session.messages, note), null);
+    return "done";
   }
 
   // ---- from here on the answer is going out: no fallback any more -----------------------------------------------

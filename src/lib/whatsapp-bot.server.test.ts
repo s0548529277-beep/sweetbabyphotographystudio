@@ -4,6 +4,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { BotFileError } from "./whatsapp-bot-files.server";
 import { botIo, runWhatsAppBotReply, runWhatsAppNonTextReply } from "./whatsapp-bot.server";
+import { KIND_STATE_KEY, parseKindState } from "./whatsapp-conversation-kind";
 
 type Row = Record<string, any>;
 
@@ -14,12 +15,17 @@ type FakeState = {
   /** Simulates a live table that has no sent_by column yet. */
   noSentByColumn: boolean;
   inserts: Row[];
+  /** Upserts into whatsapp_bot_sessions (the saved conversation history). */
   upserts: Row[];
+  /** app_settings: the conversation-kind map lives here. */
+  settings: Record<string, string>;
+  settingsUpserts: Row[];
 };
 
 function makeDb(state: FakeState) {
   const from = (table: string) => {
     const ctx = { table, filters: [] as Array<[string, string, unknown]> };
+    const settingKey = () => String(ctx.filters.find((f) => f[1] === "key")?.[2] ?? "");
     const b: any = {
       select: () => b,
       eq: (k: string, v: unknown) => (ctx.filters.push(["eq", k, v]), b),
@@ -28,7 +34,13 @@ function makeDb(state: FakeState) {
       gte: () => b,
       order: () => b,
       limit: () => b,
-      maybeSingle: () => Promise.resolve({ data: ctx.table === "whatsapp_bot_sessions" ? state.session : null, error: null }),
+      maybeSingle: () => {
+        if (ctx.table === "app_settings") {
+          const v = state.settings[settingKey()];
+          return Promise.resolve({ data: v === undefined ? null : { value: v }, error: null });
+        }
+        return Promise.resolve({ data: ctx.table === "whatsapp_bot_sessions" ? state.session : null, error: null });
+      },
       insert: (row: Row) => {
         if (state.noSentByColumn && "sent_by" in row) {
           return Promise.resolve({ error: { message: "Could not find the 'sent_by' column of 'whatsapp_messages' in the schema cache" } });
@@ -37,7 +49,12 @@ function makeDb(state: FakeState) {
         return Promise.resolve({ error: null });
       },
       upsert: (row: Row) => {
-        state.upserts.push(row);
+        if (ctx.table === "app_settings") {
+          state.settings[String(row.key)] = String(row.value);
+          state.settingsUpserts.push(row);
+        } else {
+          state.upserts.push(row);
+        }
         return Promise.resolve({ error: null });
       },
       then: (res: any, rej: any) => {
@@ -61,7 +78,7 @@ let readImpl: () => Promise<any>;
 let sendImpl: () => void;
 
 beforeEach(() => {
-  state = { session: null, inboundMedia: [{ wa_message_id: "wamid.me" }], recentOut: [], noSentByColumn: false, inserts: [], upserts: [] };
+  state = { session: null, inboundMedia: [{ wa_message_id: "wamid.me" }], recentOut: [], noSentByColumn: false, inserts: [], upserts: [], settings: {}, settingsUpserts: [] };
   sent = [];
   generated = [];
   options = { whatsapp_bot_reads_files: true, whatsapp_bot_mark: true };
@@ -316,5 +333,143 @@ describe("text replies and the log", () => {
     expect(state.inserts).toHaveLength(1);
     expect("sent_by" in state.inserts[0]).toBe(false);
     expect(state.inserts[0].body.startsWith("🤖 ")).toBe(true);
+  });
+});
+
+// ---- classification of the conversation: סטודיו / צילום / אישי / לא ברור ---------------------------------------------------
+
+const savedKinds = () => parseKindState(state.settings[KIND_STATE_KEY]);
+
+describe("conversation kind (text)", () => {
+  test("the tag is cut from the answer, the kind is remembered and the history stays clean", async () => {
+    genImpl = async () => "אפשר! השעה הראשונה 180 ₪.\n[[סוג: סטודיו]]";
+    await runWhatsAppBotReply("972501234567", "דנה", "כמה עולה הסטודיו?");
+    expect(sent).toHaveLength(1);
+    expect(sent[0].body).toBe("🤖 אפשר! השעה הראשונה 180 ₪.");
+    expect(sent[0].body).not.toContain("סוג");
+    expect(state.inserts[0].body).toBe(sent[0].body);
+    expect(state.upserts[0].messages.at(-1)).toEqual({ role: "assistant", content: "אפשר! השעה הראשונה 180 ₪." });
+    expect(savedKinds()["501234567"].kind).toBe("studio");
+  });
+
+  test("a personal message gets NO reply at all, but is remembered and kept in the history", async () => {
+    state.session = { messages: [{ role: "user", content: "שלום" }, { role: "assistant", content: "היי" }], handoff_requested_at: null };
+    genImpl = async () => "[[סוג: אישי]]";
+    await runWhatsAppBotReply("972501234567", "אמא", "מותק, באת לשבת?");
+    expect(sent).toHaveLength(0);
+    expect(state.inserts).toHaveLength(0);
+    expect(savedKinds()["501234567"].kind).toBe("personal");
+    expect(state.upserts).toHaveLength(1);
+    expect(state.upserts[0].messages.at(-1)).toEqual({ role: "user", content: "מותק, באת לשבת?" });
+  });
+
+  test("two personal messages in a row are merged in the history (alternation is kept)", async () => {
+    state.session = { messages: [{ role: "user", content: "הודעה ראשונה" }], handoff_requested_at: null };
+    genImpl = async () => "[[סוג: אישי]]";
+    await runWhatsAppBotReply("972501234567", null, "הודעה שנייה");
+    expect(state.upserts[0].messages).toEqual([{ role: "user", content: "הודעה ראשונה\nהודעה שנייה" }]);
+  });
+
+  test("a personal tag wins even when the model also wrote text", async () => {
+    genImpl = async () => "היי אמא! 💗\n[[סוג: אישי]]";
+    await runWhatsAppBotReply("972501234567", null, "מה נשמע");
+    expect(sent).toHaveLength(0);
+    expect(state.inserts).toHaveLength(0);
+  });
+
+  test("an unclear conversation sends the clarifying question and is remembered as unclear", async () => {
+    genImpl = async () => "את מחפשת שמיכל תצלם אותך, לשכור את הסטודיו לצילום עצמאי, או לשכור אביזרים?\n[[סוג: לא ברור]]";
+    await runWhatsAppBotReply("972501234567", null, "היי, אפשר לשאול משהו?");
+    expect(sent).toHaveLength(1);
+    expect(sent[0].body).toBe("🤖 את מחפשת שמיכל תצלם אותך, לשכור את הסטודיו לצילום עצמאי, או לשכור אביזרים?");
+    expect(savedKinds()["501234567"].kind).toBe("unclear");
+  });
+
+  test("a photography conversation is remembered as photo", async () => {
+    genImpl = async () => "בשמחה! כדי שמיכל תחזור אלייך עם המחירון, אשמח לשם, טלפון ואימייל.\n[[סוג: צילום]]";
+    await runWhatsAppBotReply("972501234567", null, "כמה עולה צילום ניו בורן?");
+    expect(sent).toHaveLength(1);
+    expect(savedKinds()["501234567"].kind).toBe("photo");
+  });
+
+  test("an answer with no tag is sent as before and writes nothing to the kind map", async () => {
+    genImpl = async () => "שלום וברכה";
+    await runWhatsAppBotReply("972501234567", null, "היי");
+    expect(sent).toHaveLength(1);
+    expect(state.settingsUpserts).toHaveLength(0);
+  });
+
+  test("a bad tag (the template echoed back) is cut but changes nothing", async () => {
+    genImpl = async () => "אשמח לעזור.\n[[סוג: סטודיו|צילום|אישי|לא ברור]]";
+    await runWhatsAppBotReply("972501234567", null, "היי");
+    expect(sent[0].body).toBe("🤖 אשמח לעזור.");
+    expect(state.settingsUpserts).toHaveLength(0);
+  });
+
+  test("an answer that is only a studio tag (no text) sends nothing", async () => {
+    genImpl = async () => "[[סוג: סטודיו]]";
+    await runWhatsAppBotReply("972501234567", null, "היי");
+    expect(sent).toHaveLength(0);
+    expect(state.inserts).toHaveLength(0);
+  });
+
+  test("the kind saved earlier is given to the model as a hint", async () => {
+    state.settings[KIND_STATE_KEY] = JSON.stringify({ "501234567": { kind: "photo", at: "2026-12-10T08:00:00.000Z" } });
+    genImpl = async () => "בשמחה.\n[[סוג: צילום]]";
+    await runWhatsAppBotReply("972501234567", null, "ומה לגבי חלאקה?");
+    expect(generated[0].extraSystem).toContain("צילום");
+  });
+
+  test("the kind map keeps one entry per phone and updates it", async () => {
+    state.settings[KIND_STATE_KEY] = JSON.stringify({ "501234567": { kind: "unclear", at: "2026-12-10T08:00:00.000Z" }, "509999999": { kind: "studio", at: "2026-12-10T08:01:00.000Z" } });
+    genImpl = async () => "קיבלתי.\n[[סוג: סטודיו]]";
+    await runWhatsAppBotReply("972501234567", null, "אני רוצה לשכור את הסטודיו");
+    const kinds = savedKinds();
+    expect(Object.keys(kinds).sort()).toEqual(["501234567", "509999999"]);
+    expect(kinds["501234567"].kind).toBe("studio");
+    expect(kinds["509999999"].kind).toBe("studio");
+  });
+
+  test("a handed-off conversation stays silent and is not classified", async () => {
+    state.session = { messages: [], handoff_requested_at: "2026-12-10T08:00:00.000Z" };
+    await runWhatsAppBotReply("972501234567", null, "היי");
+    expect(generated).toHaveLength(0);
+    expect(sent).toHaveLength(0);
+  });
+});
+
+describe("conversation kind (files)", () => {
+  test("a personal file gets no reply and NO fallback reply either", async () => {
+    genImpl = async () => "[[סוג: אישי]]";
+    await runWhatsAppNonTextReply("972501234567", "אחותי", "audio", null, voice);
+    expect(sent).toHaveLength(0);
+    expect(state.inserts).toHaveLength(0);
+    expect(savedKinds()["501234567"].kind).toBe("personal");
+    // the history keeps a text note, never bytes
+    expect(state.upserts[0].messages.at(-1)).toEqual({ role: "user", content: "[הלקוחה שלחה הקלטה קולית]" });
+    expect(JSON.stringify(state.upserts)).not.toContain("Uint8Array");
+  });
+
+  test("a file answer with both tags is sent clean", async () => {
+    genImpl = async () => "קיבלתי את הקובץ, זו הצעת מחיר.\n[[סיכום: הצעת מחיר לצילום משפחה]]\n[[סוג: צילום]]";
+    await runWhatsAppNonTextReply("972501234567", null, "audio", null, voice);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].body).toBe("🤖 קיבלתי את הקובץ, זו הצעת מחיר.");
+    expect(savedKinds()["501234567"].kind).toBe("photo");
+    expect(state.upserts[0].messages[0].content).toContain("הצעת מחיר לצילום משפחה");
+  });
+
+  test("an empty file answer that is not personal still falls back to the old fixed reply", async () => {
+    genImpl = async () => "[[סוג: סטודיו]]";
+    await runWhatsAppNonTextReply("972501234567", null, "audio", null, voice);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].body.startsWith("🤖 " + FIXED_PREFIX)).toBe(true);
+  });
+
+  test("the file turn gets the kind note together with the file note", async () => {
+    state.settings[KIND_STATE_KEY] = JSON.stringify({ "501234567": { kind: "studio", at: "2026-12-10T08:00:00.000Z" } });
+    await runWhatsAppNonTextReply("972501234567", null, "audio", null, voice);
+    expect(generated[0].extraSystem).toContain("[[סיכום:");
+    expect(generated[0].extraSystem).toContain("סטודיו");
   });
 });
