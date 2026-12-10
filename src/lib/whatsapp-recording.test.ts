@@ -15,10 +15,14 @@ describe("pickRecordingMime", () => {
     expect(pickRecordingMime("audio", firefox)).toBe("audio/ogg;codecs=opus");
     expect(pickRecordingMime("video", firefox)).toBeNull();
   });
-  test("Safari / Chrome with AAC: mp4 with AAC for both", () => {
+  test("Chrome with AAC: voice still goes as webm re-wrapped to ogg (mp4 voice notes were refused by Meta), video as mp4", () => {
     const aac = (m: string) => m.includes("mp4a.40.2") || m.startsWith("audio/webm");
-    expect(pickRecordingMime("audio", aac)).toBe("audio/mp4;codecs=mp4a.40.2");
+    expect(pickRecordingMime("audio", aac)).toBe("audio/webm;codecs=opus");
     expect(pickRecordingMime("video", aac)).toBe("video/mp4;codecs=avc1.42E01E,mp4a.40.2");
+  });
+  test("Safari (no ogg, no webm): mp4 with AAC is the last resort for voice", () => {
+    const safari = (m: string) => m.includes("mp4a.40.2");
+    expect(pickRecordingMime("audio", safari)).toBe("audio/mp4;codecs=mp4a.40.2");
   });
   test("Chrome without AAC (real Chrome 158 answers): voice falls back to webm to re-wrap, video is hidden", () => {
     const chromeLinux = (m: string) => m === "audio/mp4" || m === "video/mp4" || m === "video/mp4;codecs=avc1" || m.includes("webm");

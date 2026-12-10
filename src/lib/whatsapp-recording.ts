@@ -11,11 +11,13 @@
 
 export type RecordKind = "audio" | "video";
 
+// Order matters. ogg/opus is the format of WhatsApp's own voice notes; Chrome's webm/opus is re-wrapped into ogg (needsOggRemux).
+// mp4 with AAC is LAST: a recording that Chrome made as audio/mp4 was refused by Meta with "Media upload error" on 2026-12-10
+// (browsers write FRAGMENTED mp4, which WhatsApp does not take), so it is only a last resort for browsers with no ogg / webm.
 export const AUDIO_MIME_CANDIDATES = [
   "audio/ogg;codecs=opus",
-  "audio/mp4;codecs=mp4a.40.2",
-  // Chrome: recorded as webm, then re-wrapped as ogg (needsOggRemux)
   "audio/webm;codecs=opus",
+  "audio/mp4;codecs=mp4a.40.2",
 ];
 
 export const VIDEO_MIME_CANDIDATES = [

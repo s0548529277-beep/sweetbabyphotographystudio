@@ -8,12 +8,14 @@ describe("whatsapp-errors", () => {
     expect(classifyWhatsAppError(null, 131031)).toBe("locked");
     expect(classifyWhatsAppError(null, "131047")).toBe("window");
     expect(classifyWhatsAppError("something else")).toBe("other");
+    expect(classifyWhatsAppError("Media upload error")).toBe("media");
   });
 
   test("explains in Hebrew and falls back to the raw text", () => {
     expect(explainWhatsAppFailure("Business Account locked")).toContain("נעול");
     expect(explainWhatsAppFailure("Re-engagement message")).toContain("24 שעות");
     expect(explainWhatsAppFailure("weird")).toContain("weird");
+    expect(explainWhatsAppFailure("Media upload error")).toContain("לא קיבלה את הקובץ");
     expect(explainWhatsAppFailure(null)).toContain("לא ידועה");
   });
 
