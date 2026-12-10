@@ -166,7 +166,7 @@ export function WhatsAppRecorder({
 
   const Icon = kind === "audio" ? Mic : VideoIcon;
   return (
-    <div className="shrink-0 border-t border-[#e9edef] bg-[#f0f2f5] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" dir="rtl">
+    <div className="shrink-0 border-t border-[#e6dccd] bg-[#f1ebe2] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" dir="rtl">
       {kind === "video" && (phase === "starting" || phase === "recording") && (
         <video ref={liveVideoRef} muted playsInline className="mx-auto mb-2 max-h-56 w-full max-w-xs rounded-2xl bg-black object-cover" />
       )}
@@ -189,7 +189,7 @@ export function WhatsAppRecorder({
           <Trash2 className="h-5 w-5" />
         </button>
 
-        <div className="flex min-w-0 flex-1 items-center justify-center gap-2 text-sm text-[#111b21]">
+        <div className="flex min-w-0 flex-1 items-center justify-center gap-2 text-sm text-[#3e3029]">
           {phase === "starting" && (
             <>
               <Loader2 className="h-4 w-4 animate-spin" /> מתחילה…
@@ -234,7 +234,7 @@ export function WhatsAppRecorder({
               disabled={sending}
               aria-label="הקלטה מחדש"
               title="הקלטה מחדש"
-              className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-[#667781] hover:bg-black/5 disabled:opacity-50"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-[#7a6b60] hover:bg-black/5 disabled:opacity-50"
             >
               <RotateCcw className="h-5 w-5" />
             </button>
@@ -244,7 +244,7 @@ export function WhatsAppRecorder({
                 onClick={send}
                 disabled={sending}
                 aria-label="שליחה"
-                className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#00a884] text-white disabled:opacity-50"
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#7a5a44] text-white disabled:opacity-50"
               >
                 {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               </button>

@@ -56,7 +56,7 @@ import { previewOfMessage, senderKind } from "@/lib/whatsapp-inbox";
 import type { RecordKind } from "@/lib/whatsapp-recording";
 
 /** Shown in small letters in the header of this screen, so it is visible to the eye whether the newest code was loaded (format: date-number; bump it with every change of this screen). */
-const WHATSAPP_SCREEN_VERSION = "20261210-1";
+const WHATSAPP_SCREEN_VERSION = "20261210-2";
 
 export const Route = createFileRoute("/_authenticated/admin/whatsapp")({
   // ?phone=972... opens that conversation (used by the "new messages" card on the admin home).
