@@ -20,6 +20,7 @@ import { StudioGuideModal } from "@/components/StudioGuideModal";
 import { PrizeWheel } from "@/components/PrizeWheel";
 import { isEligibleForWheel } from "@/lib/wheel-prizes";
 import { isWheelEnabled } from "@/lib/wheel.functions";
+import { heError } from "@/lib/he-errors";
 
 
 export const Route = createFileRoute("/deposit/$type/$id")({
@@ -198,7 +199,7 @@ function Deposit() {
       setDone(true);
 
     } catch (err: any) {
-      toast.error(err?.message ?? "שגיאה בשליחה");
+      toast.error(heError(err, "שגיאה בשליחה"));
     } finally {
       setUploading(false);
     }
@@ -392,8 +393,8 @@ function Deposit() {
                   </div>
                 ) : method === "bit" ? (
                   <div className="space-y-3 pt-2">
-                    <CopyRow label="Bit" value={BIT_PAYBOX.bit} />
-                    <CopyRow label="PayBox" value={BIT_PAYBOX.paybox} />
+                    <CopyRow label="ביט" value={BIT_PAYBOX.bit} />
+                    <CopyRow label="פייבוקס" value={BIT_PAYBOX.paybox} />
                     <CopyRow label="על שם" value={BANK.name} />
                   </div>
                 ) : (

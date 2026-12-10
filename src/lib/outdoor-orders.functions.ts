@@ -11,6 +11,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { NEWBORN_TIMELINE_STEP_KEYS } from "@/lib/newborn-packages";
 import { emailHeartImgTag } from "@/lib/page-images";
 import { CM_SETTINGS_KEY, NEWBORN_ZIP_DOWNLOAD_LIMIT, fillEmailTemplate, parseCmSettings, textToEmailHtml } from "@/lib/client-management";
+import { heError } from "@/lib/he-errors";
 
 /** Editable email texts etc. (/admin/outdoor-packages → הגדרות). Never throws. */
 async function loadCmSettings(db: any) {
@@ -1276,7 +1277,7 @@ export const sendOutdoorPaymentReminderEmails = createServerFn({ method: "POST" 
           });
           return { orderId: o.id, sent: ok, reason: ok ? undefined : "שליחת המייל נכשלה" };
         } catch (e: any) {
-          return { orderId: o.id, sent: false, reason: e?.message ?? "שליחת המייל נכשלה" };
+          return { orderId: o.id, sent: false, reason: heError(e, "שליחת המייל נכשלה") };
         }
       }),
     );

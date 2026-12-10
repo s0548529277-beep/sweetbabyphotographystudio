@@ -1,5 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { compressImage } from "@/lib/image-compress";
+import { uploadWhatsAppMediaAdmin } from "@/lib/admin-whatsapp.functions";
+import { hebrewSendError } from "@/lib/whatsapp-errors";
 
 export type OutgoingMediaType = "image" | "video" | "document" | "audio" | "sticker";
 
@@ -35,6 +37,23 @@ const EXT_MIME: Record<string, string> = {
 
 const MB = 1024 * 1024;
 
+/** Files up to this size go through the server (base64 inside a server function); bigger ones use the direct browser upload as a fallback. */
+const SERVER_UPLOAD_MAX = 8 * MB;
+
+/** Reads a file as the bare base64 string (no "data:...;base64," prefix). */
+function fileToBase64(file: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const res = String(reader.result ?? "");
+      const comma = res.indexOf(",");
+      resolve(comma >= 0 ? res.slice(comma + 1) : res);
+    };
+    reader.onerror = () => reject(new Error("לא הצלחתי לקרוא את הקובץ מהמחשב — נסי לבחור אותו שוב"));
+    reader.readAsDataURL(file);
+  });
+}
+
 /** Uploads an outgoing file to the same "items" storage bucket the photo galleries already use and returns a signed URL — WhatsApp's Cloud API sends media by URL ("link" method). `asSticker` sends a .webp as a sticker (no compression, no caption). */
 export async function uploadMediaToStorage(
   file: File,
@@ -67,10 +86,22 @@ export async function uploadMediaToStorage(
     throw new Error("הקובץ גדול מדי — וואטסאפ מאפשר עד 100MB");
   }
 
+  // Preferred route: the server stores the file (service role) and returns the signed URL, so a browser that cannot
+  // reach the storage host directly (an internet filter) still works. Larger files fall back to the direct upload.
+  if (toUpload.size <= SERVER_UPLOAD_MAX) {
+    try {
+      const fileBase64 = await fileToBase64(toUpload);
+      const { url } = await uploadWhatsAppMediaAdmin({ data: { fileBase64, ext, contentType: mime } });
+      return { url, type, filename, mime };
+    } catch (e) {
+      throw new Error(hebrewSendError(e, "העלאת הקובץ נכשלה — נסי שוב"));
+    }
+  }
+
   const path = `whatsapp-outgoing/${crypto.randomUUID()}.${ext}`;
   const { error } = await supabase.storage.from("items").upload(path, toUpload, { upsert: false, contentType: mime });
-  if (error) throw error;
+  if (error) throw new Error(hebrewSendError(error, "העלאת הקובץ נכשלה — נסי שוב"));
   const { data, error: signErr } = await supabase.storage.from("items").createSignedUrl(path, 60 * 60 * 24 * 7);
-  if (signErr || !data?.signedUrl) throw signErr ?? new Error("שגיאה ביצירת קישור לקובץ");
+  if (signErr || !data?.signedUrl) throw new Error(hebrewSendError(signErr, "יצירת הקישור לקובץ נכשלה — נסי שוב"));
   return { url: data.signedUrl, type, filename, mime };
 }

@@ -22,6 +22,7 @@ import { uploadReceiptFile } from "@/lib/receipt-upload";
 import { useAuth } from "@/lib/auth";
 import { toast } from "sonner";
 import { Camera, Check, Download, FileArchive, Heart, Loader2, SendHorizonal, X } from "lucide-react";
+import { heError } from "@/lib/he-errors";
 
 export const Route = createFileRoute("/_authenticated/my-photos")({
   component: MyPhotosPage,
@@ -63,7 +64,7 @@ function PhotoNote({ img, onSaved }: { img: Img; onSaved: () => void }) {
       await save({ data: { imageId: img.id, note: value } });
       onSaved();
     } catch (e: any) {
-      toast.error(e?.message ?? "שמירת ההערה נכשלה");
+      toast.error(heError(e, "שמירת ההערה נכשלה"));
     } finally {
       setSaving(false);
     }
@@ -121,7 +122,7 @@ function ProofGrid({ gallery, onRefetch }: { gallery: Gallery; onRefetch: () => 
       await toggle({ data: { imageId: img.id, selected: !img.selected } });
       onRefetch();
     } catch (e: any) {
-      toast.error(e?.message ?? "עדכון הבחירה נכשל");
+      toast.error(heError(e, "עדכון הבחירה נכשל"));
     }
   };
 
@@ -132,7 +133,7 @@ function ProofGrid({ gallery, onRefetch }: { gallery: Gallery; onRefetch: () => 
       toast.success(`הבחירה נשלחה — ${res.count} תמונות`);
       onRefetch();
     } catch (e: any) {
-      toast.error(e?.message ?? "שליחת הבחירה נכשלה");
+      toast.error(heError(e, "שליחת הבחירה נכשלה"));
     } finally {
       setSubmitting(false);
     }
@@ -309,7 +310,7 @@ function AlbumGrid({ gallery, name }: { gallery: Gallery; name: string }) {
         onProgress: (done, total) => setZipping({ done, total }),
       });
     } catch (e: any) {
-      toast.error(e?.message ?? "הורדת האלבום נכשלה");
+      toast.error(heError(e, "הורדת האלבום נכשלה"));
     } finally {
       setZipping(null);
     }

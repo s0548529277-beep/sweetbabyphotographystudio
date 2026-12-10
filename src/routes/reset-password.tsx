@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { MIN_PIN, toAuthPassword } from "@/lib/password";
+import { heError } from "@/lib/he-errors";
 
 export const Route = createFileRoute("/reset-password")({
   component: ResetPasswordPage,
@@ -63,7 +64,7 @@ function ResetPasswordPage() {
     const { error } = await supabase.auth.updateUser({ password: toAuthPassword(password) });
     setBusy(false);
     if (error) {
-      toast.error(error.message);
+      toast.error(heError(error.message));
       return;
     }
     toast.success("הסיסמה עודכנה");

@@ -14,6 +14,7 @@ import { OptionGate } from "@/components/OptionGate";
 import { inspirationFor } from "@/lib/inspiration";
 import { useWishlist } from "@/lib/wishlist";
 import { propCategoryPageByName } from "@/lib/prop-category-pages";
+import { heError } from "@/lib/he-errors";
 
 const SITE = "https://sweetbabyphoto.shop";
 
@@ -119,7 +120,7 @@ export const Route = createFileRoute("/items/$id")({
     <div className="min-h-screen flex items-center justify-center" dir="rtl">
       <div className="text-center">
         <p className="text-lg mb-2">שגיאה בטעינת הפריט</p>
-        <p className="text-sm text-muted-foreground">{error instanceof Error ? error.message : String(error)}</p>
+        <p className="text-sm text-muted-foreground">{heError(error, "נסי לרענן את הדף או לנסות שוב בעוד רגע.")}</p>
       </div>
     </div>
   ),

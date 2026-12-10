@@ -10,6 +10,7 @@ import { Aperture, CloudCheck, CloudOff, Loader2, RefreshCw } from "lucide-react
 import { AdminPageHeader } from "@/components/admin/AdminUI";
 import { requireAdminOption } from "@/lib/require-admin-option";
 import { listFrameSiteClients, loadFrameDocs, saveFrameDocs } from "@/lib/frame.functions";
+import { heError } from "@/lib/he-errors";
 
 export const Route = createFileRoute("/_authenticated/admin/frame")({
   beforeLoad: () => requireAdminOption("admin_frame"),
@@ -44,8 +45,8 @@ function FramePage() {
           .then((r) => post({ t: "init", docs: r.docs, bundle: r.bundle }))
           .catch((err) => {
             setStatus("error");
-            setError(err instanceof Error ? err.message : String(err));
-            post({ t: "init-failed", message: err instanceof Error ? err.message : String(err) });
+            setError(heError(err, "הפעולה נכשלה"));
+            post({ t: "init-failed", message: heError(err, "הפעולה נכשלה") });
           });
       } else if (m.t === "put") {
         const docs = (m.docs ?? []) as Doc[];
@@ -64,7 +65,7 @@ function FramePage() {
               setError("");
               post({ t: "saved", n: docs.length });
             } catch (err) {
-              const msg = err instanceof Error ? err.message : String(err);
+              const msg = heError(err, "הפעולה נכשלה");
               setStatus("error");
               setError(msg);
               post({ t: "save-failed", message: msg, docs });
@@ -73,7 +74,7 @@ function FramePage() {
       } else if (m.t === "site-clients") {
         siteClients()
           .then((r) => post({ t: "site-clients", clients: r.clients }))
-          .catch((err) => post({ t: "site-clients", clients: [], message: err instanceof Error ? err.message : String(err) }));
+          .catch((err) => post({ t: "site-clients", clients: [], message: heError(err, "הפעולה נכשלה") }));
       }
     };
     window.addEventListener("message", onMessage);

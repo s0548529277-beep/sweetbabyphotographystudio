@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
+import { heError } from "@/lib/he-errors";
 
 /**
  * Extra "תקלה חמורה" checks for the admin home. Renders nothing while everything is fine.
@@ -50,7 +51,7 @@ export function SevereIssuesTile() {
       {failed.length > 0 && (
         <Link to="/admin/whatsapp" className="block rounded-2xl border border-rose-200 bg-rose-50 text-rose-900 p-3 text-sm" dir="rtl">
           <span className="font-medium">🚨 תקלה חמורה · וואטסאפ</span> — {failed.length} הודעות יוצאות נכשלו ב-3 הימים האחרונים
-          {failed[0].error ? <span className="opacity-80"> ({failed[0].error.slice(0, 80)})</span> : null}. לפתיחה
+          {failed[0].error && heError(failed[0].error, "") ? <span className="opacity-80"> ({heError(failed[0].error, "").slice(0, 80)})</span> : null}. לפתיחה
         </Link>
       )}
       {unpaidToday.length > 0 && (

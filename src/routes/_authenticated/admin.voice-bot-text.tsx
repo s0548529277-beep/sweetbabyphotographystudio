@@ -506,7 +506,7 @@ function ThinkingFillerCard() {
   const [saving, setSaving] = useState(false);
   const [musicDraft, setMusicDraft] = useState<string | null>(null);
   const [savingMusic, setSavingMusic] = useState(false);
-  const mode = q.data ?? "on";
+  const mode = q.data ?? "off";
   const musicId = musicDraft ?? musicQ.data ?? "";
 
   const choose = async (next: "on" | "off") => {
@@ -544,7 +544,7 @@ function ThinkingFillerCard() {
       </div>
       <p className="text-xs text-muted-foreground">
         כשהבינה עונה (לא תפריט קבוע), היא לפעמים לוקחת כמה שניות — הלקוחה שומעת שקט מוחלט בזמן הזה, כי ימות לא אומר כלום עד שהתשובה
-        המלאה מוכנה. במצב "מופעל" (ברירת המחדל), הבוט אומר מיד "רגע אחד..." (אפשר לערוך את הניסוח למטה, בשורה "מילת המתנה") ורק
+        המלאה מוכנה. במצב "מופעל", הבוט אומר מיד "רגע אחד..." (אפשר לערוך את הניסוח למטה, בשורה "מילת המתנה") ורק
         אחר כך ממשיך לתשובה האמיתית — כך שיש קול מיידי במקום שקט. <strong>הזמן הכולל עד לתשובה עצמה לא משתנה</strong>, רק השקט
         מתמלא. משפיע רק על קו ימות המשיח (בטלפון של Twilio אין שקט כזה מלכתחילה).
       </p>
@@ -558,7 +558,7 @@ function ThinkingFillerCard() {
           }`}
         >
           <div className="flex items-center gap-2 text-sm font-medium text-primary mb-1">
-            <Timer className="h-4 w-4 text-blush-deep" /> מופעל (ברירת מחדל)
+            <Timer className="h-4 w-4 text-blush-deep" /> מופעל
           </div>
           <p className="text-xs text-muted-foreground">אומר "רגע אחד..." מיד, לפני התשובה עצמה.</p>
         </button>
@@ -571,7 +571,7 @@ function ThinkingFillerCard() {
           }`}
         >
           <div className="flex items-center gap-2 text-sm font-medium text-primary mb-1">
-            <TimerOff className="h-4 w-4 text-blush-deep" /> כבוי
+            <TimerOff className="h-4 w-4 text-blush-deep" /> כבוי (ברירת מחדל)
           </div>
           <p className="text-xs text-muted-foreground">ההתנהגות הקודמת — שקט עד שהתשובה מוכנה.</p>
         </button>

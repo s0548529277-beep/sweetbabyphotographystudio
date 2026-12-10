@@ -268,7 +268,7 @@ function AdminGalleryPage() {
         if (error) throw error;
         ok++;
       } catch (e: any) {
-        toast.error(`${file.name}: ${e.message ?? "שגיאה בהעלאה"}`);
+        toast.error(`${file.name}: ${heError(e, "שגיאה בהעלאה")}`);
       }
       setProgress((p) => ({ ...p, done: p.done + 1 }));
     }
@@ -286,10 +286,10 @@ function AdminGalleryPage() {
         .from("page_images")
         .update({ hidden: true })
         .eq("id", img.id);
-      if (error) return toast.error(error.message);
+      if (error) return toast.error(heError(error.message));
     } else {
       const { error } = await supabase.from("page_images").delete().eq("id", img.id);
-      if (error) return toast.error(error.message);
+      if (error) return toast.error(heError(error.message));
       if (img.storage_path) await supabase.storage.from("items").remove([img.storage_path]);
     }
     toast.success("התמונה הוסרה מהעמוד");
@@ -298,7 +298,7 @@ function AdminGalleryPage() {
 
   const restore = async (img: PageImage) => {
     const { error } = await supabase.from("page_images").update({ hidden: false }).eq("id", img.id);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(heError(error.message));
     refresh();
   };
 
@@ -313,7 +313,7 @@ function AdminGalleryPage() {
         .eq("id", ordered[i].id);
       if (error) {
         setBusy(false);
-        return toast.error(error.message);
+        return toast.error(heError(error.message));
       }
     }
     setBusy(false);

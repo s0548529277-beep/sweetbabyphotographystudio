@@ -39,6 +39,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import { ArrowRight, Camera, Check, ClipboardList, Cloud, Copy, Droplet, ImagePlus, ListChecks, Loader2, Send, Trash2 } from "lucide-react";
 import { AdminPageHeader, AdminCard } from "@/components/admin/AdminUI";
+import { heError } from "@/lib/he-errors";
 
 // Compression presets for the DISPLAY copy shown in the gallery grid — the
 // full-resolution original is always kept separately regardless of this
@@ -134,7 +135,7 @@ function UploadSection({
       toast.success("התמונות הועלו");
       onChanged();
     } catch (e: any) {
-      toast.error(e?.message ?? "העלאה נכשלה");
+      toast.error(heError(e, "העלאה נכשלה"));
     } finally {
       setUploading(false);
       setUploadProgress(null);
@@ -147,7 +148,7 @@ function UploadSection({
       await removeImage({ data: { imageId: id } });
       onChanged();
     } catch (e: any) {
-      toast.error(e?.message ?? "מחיקה נכשלה");
+      toast.error(heError(e, "מחיקה נכשלה"));
     }
   };
 
@@ -348,7 +349,7 @@ function PackageDetails({ workflow, workflowId, onSaved }: { workflow: any; work
       toast.success("פרטי החבילה נשמרו");
       onSaved();
     } catch (e: any) {
-      toast.error(e?.message ?? "השמירה נכשלה");
+      toast.error(heError(e, "השמירה נכשלה"));
     } finally {
       setBusy(false);
     }
@@ -360,7 +361,7 @@ function PackageDetails({ workflow, workflowId, onSaved }: { workflow: any; work
       const res = await sendContractFn({ data: { workflowId } });
       toast.success(`החוזה נשלח ל-${res.sentTo}`);
     } catch (e: any) {
-      toast.error(e?.message ?? "שליחת החוזה נכשלה");
+      toast.error(heError(e, "שליחת החוזה נכשלה"));
     } finally {
       setSendingContract(false);
     }
@@ -534,7 +535,7 @@ function DriveSyncCard({ workflowId, editedCount, driveFolderUrl, driveSyncedAt,
       toast.success(`הועלו ${res.uploaded}/${res.total} תמונות לדרייב`);
       onSynced();
     } catch (e: any) {
-      toast.error(e?.message ?? "הגיבוי לדרייב נכשל");
+      toast.error(heError(e, "הגיבוי לדרייב נכשל"));
     } finally {
       setSyncing(false);
     }
@@ -554,7 +555,7 @@ function DriveSyncCard({ workflowId, editedCount, driveFolderUrl, driveSyncedAt,
       const res = await sendLinkFn({ data: { workflowId } });
       toast.success(`הקישור נשלח ל-${res.sentTo}`);
     } catch (e: any) {
-      toast.error(e?.message ?? "שליחת הקישור נכשלה");
+      toast.error(heError(e, "שליחת הקישור נכשלה"));
     } finally {
       setSending(false);
     }
@@ -622,7 +623,7 @@ function PhotoClientDetail() {
       refetch();
       qc.invalidateQueries({ queryKey: ["photo-clients"] });
     } catch (e: any) {
-      toast.error(e?.message ?? "העדכון נכשל");
+      toast.error(heError(e, "העדכון נכשל"));
     }
   };
 
@@ -631,7 +632,7 @@ function PhotoClientDetail() {
       await toggleSelect({ data: { imageId, selected } });
       refetch();
     } catch (e: any) {
-      toast.error(e?.message ?? "העדכון נכשל");
+      toast.error(heError(e, "העדכון נכשל"));
     }
   };
 
@@ -640,7 +641,7 @@ function PhotoClientDetail() {
       await setSteps({ data: { workflowId, clientStep: step } });
       refetch();
     } catch (e: any) {
-      toast.error(e?.message ?? "העדכון נכשל");
+      toast.error(heError(e, "העדכון נכשל"));
     }
   };
 
@@ -649,12 +650,12 @@ function PhotoClientDetail() {
       await setSteps({ data: { workflowId, productionStep: step } });
       refetch();
     } catch (e: any) {
-      toast.error(e?.message ?? "העדכון נכשל");
+      toast.error(heError(e, "העדכון נכשל"));
     }
   };
 
   if (detail.isError) {
-    return <p className="text-sm text-destructive">{(detail.error as any)?.message ?? "טעינת הלקוחה נכשלה"}</p>;
+    return <p className="text-sm text-destructive">{heError(detail.error, "טעינת הלקוחה נכשלה")}</p>;
   }
   if (!detail.data) return <p className="text-sm text-muted-foreground">טוען...</p>;
 

@@ -77,6 +77,7 @@ import {
 } from "@/lib/admin-mailchat.functions";
 import { listWhatsAppConversations, listWhatsAppThread, sendWhatsAppMediaAdmin, sendWhatsAppMessageAdmin } from "@/lib/admin-whatsapp.functions";
 import { uploadMediaToStorage } from "@/lib/whatsapp-upload";
+import { hebrewSendError } from "@/lib/whatsapp-errors";
 import { WhatsAppMedia } from "@/components/WhatsAppMedia";
 import type { MailConversation } from "@/lib/mailchat";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -927,9 +928,9 @@ function MailChatAdmin() {
         // Each file goes as its own WhatsApp message; the text rides as the caption of the first one that can carry it.
         let captionUsed = !text;
         for (const f of sentFiles) {
-          const { url, type } = await uploadMediaToStorage(outFileToFile(f));
+          const { url, type, filename, mime } = await uploadMediaToStorage(outFileToFile(f));
           const canCaption = type === "image" || type === "video" || type === "document";
-          await doSendWaMedia({ data: { phone, mediaUrl: url, mediaType: type, caption: !captionUsed && canCaption ? text : undefined } });
+          await doSendWaMedia({ data: { phone, mediaUrl: url, mediaType: type, filename, mimeType: mime, caption: !captionUsed && canCaption ? text : undefined } });
           if (!captionUsed && canCaption) captionUsed = true;
         }
         if (!captionUsed) await doSendWa({ data: { phone, body: text } });
@@ -941,7 +942,7 @@ function MailChatAdmin() {
       setPending((p) => p.filter((m) => m.id !== temp.id));
       setDraft(text);
       setFiles(sentFiles);
-      toast.error(e?.message ?? "שליחת הוואטסאפ נכשלה");
+      toast.error(hebrewSendError(e, "שליחת הוואטסאפ נכשלה"));
     } finally {
       setSending(false);
     }

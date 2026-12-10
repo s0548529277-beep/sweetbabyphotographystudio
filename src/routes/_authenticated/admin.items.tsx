@@ -50,6 +50,7 @@ import { toCSV, downloadCSV, parseCSVRecords } from "@/lib/csv";
 import { fetchItemInspiration, type ItemInspirationImage } from "@/lib/item-inspiration";
 import { ImageCropDialog } from "@/components/ImageCropDialog";
 import { THEME_TOPICS } from "@/lib/hebrew-search";
+import { heError } from "@/lib/he-errors";
 
 /** "חלאקה, סמאש קייק" → ["חלאקה","סמאש קייק"] (trimmed, unique, max 12). */
 function parseTags(raw: string): string[] {
@@ -86,7 +87,7 @@ function SearchMissesPanel() {
       .from("catalog_search_misses" as never)
       .delete()
       .eq("query_norm", norm);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(heError(error.message));
     qc.invalidateQueries({ queryKey: ["catalog-search-misses"] });
   };
   const rows = misses.data ?? [];
@@ -201,7 +202,7 @@ function ItemsAdmin() {
       qc.invalidateQueries({ queryKey: ["show-item-descriptions"] });
       toast.success(showDescriptions ? "התיאורים הוסתרו מהקטלוג (במיילים הם נשארים)" : "התיאורים מוצגים בקטלוג");
     } catch (e: any) {
-      toast.error(e?.message || "השמירה נכשלה");
+      toast.error(heError(e, "השמירה נכשלה"));
     }
   };
   const [open, setOpen] = useState(false);
@@ -367,7 +368,7 @@ function ItemsAdmin() {
           .update(payload as never)
           .eq("id", form.id)
       : await supabase.from("items").insert(payload as never);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(heError(error.message));
     toast.success("נשמר");
     setOpen(false);
     setForm(empty);
@@ -383,7 +384,7 @@ function ItemsAdmin() {
       .update(patch as never)
       .eq("id", id);
     if (error) {
-      toast.error(error.message);
+      toast.error(heError(error.message));
       return;
     }
     qc.invalidateQueries({ queryKey: ["admin-items"] });
@@ -393,7 +394,7 @@ function ItemsAdmin() {
   const del = async (id: string) => {
     if (!confirm("למחוק?")) return;
     const { error } = await supabase.from("items").delete().eq("id", id);
-    if (error) toast.error(error.message);
+    if (error) toast.error(heError(error.message));
     else {
       qc.invalidateQueries({ queryKey: ["admin-items"] });
       qc.invalidateQueries({ queryKey: ["items"] });
@@ -455,7 +456,7 @@ function ItemsAdmin() {
       const res = await uploadToStorage(file, "", { excludeItemId: form.id, checkDuplicate: true });
       if (res) setForm((f) => ({ ...f, image_url: res.url, image_hash: res.hash }));
     } catch (e: any) {
-      toast.error(e.message ?? "שגיאה בהעלאה");
+      toast.error(heError(e, "שגיאה בהעלאה"));
     }
     setUploading(false);
   };
@@ -485,7 +486,7 @@ function ItemsAdmin() {
         qc.invalidateQueries({ queryKey: ["items"] });
       }
     } catch (e: any) {
-      toast.error(e.message ?? "שגיאה בהעלאה");
+      toast.error(heError(e, "שגיאה בהעלאה"));
     }
     setRowUploading(null);
   };
@@ -519,7 +520,7 @@ function ItemsAdmin() {
       qc.invalidateQueries({ queryKey: ["item-inspiration"] });
       qc.invalidateQueries({ queryKey: ["item-inspiration-admin"] });
     } catch (e: any) {
-      toast.error(e.message ?? "שגיאה בהעלאה");
+      toast.error(heError(e, "שגיאה בהעלאה"));
     }
     setRowUploadingInspiration(null);
   };
@@ -536,7 +537,7 @@ function ItemsAdmin() {
       .insert({ name, slug, sort_order: (categories.data?.length ?? 0) + 1 })
       .select()
       .single();
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(heError(error.message));
     toast.success("קטגוריה נוצרה");
     setNewCatName("");
     setNewCatSlug("");
@@ -556,7 +557,7 @@ function ItemsAdmin() {
         : `למחוק את הקטגוריה "${cat.name}"?`;
     if (!confirm(msg)) return;
     const { error } = await supabase.from("categories").delete().eq("id", cat.id);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(heError(error.message));
     toast.success("הקטגוריה נמחקה");
     qc.invalidateQueries({ queryKey: ["categories"] });
     qc.invalidateQueries({ queryKey: ["admin-items"] });
@@ -586,10 +587,10 @@ function ItemsAdmin() {
         .from("items")
         .delete()
         .in("id", affected.map((i: any) => i.id));
-      if (itemsErr) return toast.error(itemsErr.message);
+      if (itemsErr) return toast.error(heError(itemsErr.message));
     }
     const { error } = await supabase.from("categories").delete().eq("id", cat.id);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(heError(error.message));
     toast.success(affected.length > 0 ? `הקטגוריה ו-${affected.length} הפריטים שבה נמחקו` : "הקטגוריה נמחקה");
     qc.invalidateQueries({ queryKey: ["categories"] });
     qc.invalidateQueries({ queryKey: ["admin-items"] });
@@ -658,7 +659,7 @@ function ItemsAdmin() {
       qc.invalidateQueries({ queryKey: ["admin-items"] });
       qc.invalidateQueries({ queryKey: ["items"] });
     } catch (e: any) {
-      toast.error(e.message ?? "המיזוג נכשל");
+      toast.error(heError(e, "המיזוג נכשל"));
     } finally {
       setMerging(false);
     }
@@ -695,7 +696,7 @@ function ItemsAdmin() {
         if (error) throw error;
         ok++;
       } catch (e: any) {
-        toast.error(`${file.name}: ${e.message ?? "שגיאה"}`);
+        toast.error(`${file.name}: ${heError(e, "שגיאה")}`);
       }
     }
     setBulkBusy(false);
@@ -827,7 +828,7 @@ function ItemsAdmin() {
       qc.invalidateQueries({ queryKey: ["items"] });
       qc.invalidateQueries({ queryKey: ["categories"] });
     } catch (e: any) {
-      toast.error(e.message ?? "ייבוא נכשל");
+      toast.error(heError(e, "ייבוא נכשל"));
     } finally {
       setImporting(false);
     }

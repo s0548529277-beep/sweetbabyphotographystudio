@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Wand2, Download, ImageIcon, Loader2, Trash2, History, Columns2 } from "lucide-react";
 import { AdminPageHeader, AdminCard, EmptyState } from "@/components/admin/AdminUI";
+import { heError } from "@/lib/he-errors";
 
 export const Route = createFileRoute("/_authenticated/admin/photo-editor")({
   component: PhotoEditorAdmin,
@@ -50,7 +51,7 @@ function PhotoEditorAdmin() {
       await runDeleteHistory({ data: { id } });
       qc.invalidateQueries({ queryKey: ["photo-edit-history"] });
     } catch (e: any) {
-      toast.error(e?.message ?? "המחיקה נכשלה");
+      toast.error(heError(e, "המחיקה נכשלה"));
     } finally {
       setDeletingId(null);
     }
@@ -84,7 +85,7 @@ function PhotoEditorAdmin() {
       toast.success("העיבוד הושלם");
       qc.invalidateQueries({ queryKey: ["photo-edit-history"] });
     } catch (e: any) {
-      toast.error(e?.message ?? "העיבוד נכשל");
+      toast.error(heError(e, "העיבוד נכשל"));
     } finally {
       setBusy(false);
     }
@@ -237,7 +238,7 @@ function PhotoEditorAdmin() {
                 {PHOTO_EDIT_STYLES[r.style]?.label ?? r.style} · {r.intensity === "strong" ? "עוצמה חזקה" : "עוצמה קלה"}
                 {r.include_face ? " · כולל פנים" : ""}
               </p>
-              {r.status === "failed" && <p className="text-xs text-destructive">{r.error_message}</p>}
+              {r.status === "failed" && <p className="text-xs text-destructive">{heError(r.error_message, "העיבוד נכשל")}</p>}
               {r.status === "done" && r.edited_url && (
                 <a href={r.edited_url} download target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
                   <Download className="h-3 w-3" /> הורדה

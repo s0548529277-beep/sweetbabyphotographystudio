@@ -131,7 +131,7 @@ function PropCategoryPage() {
     <div className="min-h-screen flex flex-col bg-[#f6f1ec]" dir="rtl">
       <Header />
       <main className="container-page py-12 flex-1 max-w-6xl mx-auto">
-        <nav className="text-xs text-muted-foreground flex items-center gap-1.5 mb-6" aria-label="breadcrumb">
+        <nav className="text-xs text-muted-foreground flex items-center gap-1.5 mb-6" aria-label="מיקום באתר">
           <Link to="/" className="hover:text-foreground">בית</Link>
           <span aria-hidden="true">›</span>
           <Link to="/rental-catalog" className="hover:text-foreground">קטלוג אביזרים</Link>

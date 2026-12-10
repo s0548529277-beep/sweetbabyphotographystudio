@@ -162,7 +162,7 @@ function Cart() {
     const res = await applyCoupon(couponInput);
     setApplying(false);
     if (res.ok) { toast.success(res.message); setCouponInput(""); }
-    else toast.error(res.message);
+    else toast.error(heError(res.message));
   };
 
   return (
@@ -560,7 +560,7 @@ function SubscriptionCard({ user }: { user: { id: string; email?: string } | nul
       notes: form.notes.trim() || null,
     });
     setBusy(false);
-    if (error) { toast.error(error.message); return; }
+    if (error) { toast.error(heError(error.message)); return; }
     toast.success("הבקשה נשלחה, נחזור אלייך בהקדם ✨");
     setOpen(false);
     setForm({ full_name: "", phone: "", email: user?.email ?? "", plan: "monthly", notes: "" });

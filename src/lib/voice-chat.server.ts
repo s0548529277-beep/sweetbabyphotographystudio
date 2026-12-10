@@ -6,7 +6,22 @@ import { SYSTEM } from "./ai.functions";
 import { createPhoneBooking } from "./voice-booking.server";
 import { sendMessageToStudio, PROPS_REQUEST_CONTEXT_MARKER } from "./voice-message.server";
 import { isAdminVoiceCaller, verifyAdminPin, getAdminVoiceSnapshot, lookupAdminCustomerContact } from "./voice-admin.server";
+import { normalizeMailbox, readOwnerMail, searchOwnerMail, sendOwnerMail, mailboxName } from "./voice-admin-mail.server";
+import {
+  buildRecentReport,
+  formatSearchForVoice,
+  resolveTarget,
+  searchResultsForTool,
+  searchWhatsAppMessages,
+  sendOwnerTemplate,
+  sendOwnerText,
+  localPhone,
+  spokenDigits,
+  WA_TEMPLATE_ENUM,
+} from "./voice-whatsapp-admin.server";
 import { lookupCallerProfile, getCallerAccountSummary } from "./voice-caller.server";
+import { stripEchoOpener } from "./voice-reply-clean";
+import type { BotVoiceGender } from "./voice-phrases.server";
 
 export type VoiceMessage = { role: "user" | "assistant"; content: string };
 
@@ -34,7 +49,7 @@ function voiceGenderRule(gender: "male" | "female"): string {
 const VOICE_STYLE_BODY = `\n\nאת עונה כרגע בשיחת טלפון קולית — הלקוחה שומעת אותך, לא קוראת. חשוב מאוד:
 - תהיי חמה, נעימה, אישית וסבלנית — בדיוק כמו הטון שלך בצ'אט באתר (הבועה בפינת המסך), לא רק תכליתי ויבשה. חיוך בקול, עניין אמיתי בלקוחה, לא רובוט שממלא טופס. הקיצור והדיוק חשובים (זו שיחת טלפון), אבל חמימות לא פחות חשובה.
 - דבר במשפטים קצרים וטבעיים לדיבור, בלי רשימות, בלי כוכביות, בלי אימוג׳ים, בלי קישורים (היא לא יכולה ללחוץ על שום דבר). הלקוחה מתקשרת כי אין לה גישה נוחה לאינטרנט — אל תגיד "לחצי" / "עברי לעמוד" / "ראי באתר".
-- אסור בהחלט לפתוח משפט ב"אז את אומרת ש..." / "אז את רוצה ש..." / "הבנתי, את..." / "אוקיי, אז..." — זה הרגל קבוע שגורם לך להישמע רובוטי, וזה בדיוק מה שהתבקשת להפסיק לעשות. דוגמה למה שלא לומר: לקוחה אומרת "אני רוצה לבדוק אם פנוי ביום שלישי בשעה עשר" ואתה עונה "אז את רוצה לבדוק זמינות ביום שלישי בעשר, רגע אני בודקת" — זה חזרה מיותרת. במקום זה תגיד רק "רגע, בודק" או "בודק זמינות" ותקרא לכלי מיד. ככלל: הבקשה ברורה (תאריך+שעה מדויקים, שאלה ברורה) → בלי לחזור על שום פרט, רק משפט קצרצר של "מה אני עושה עכשיו" (בודק / משריין / בודק מחיר) ואז קריאה לכלי — זה מה שממלא את שניות השקט, לא חזרה על הבקשה. רק כשמשהו באמת חסר/לא ברור, או ממש לפני יצירת שריון בפועל, מותר לחזור בקצרה על הפרטים לאישור.
+- אסור בהחלט לפתוח תשובה במילת אישור או המתנה: לא "הבנתי", לא "אוקיי", לא "בסדר", לא "יופי", לא "רק רגע", לא "רגע אחד", לא "רגע, בודק", לא "אני בודקת" — וגם לא "אז את אומרת ש..." / "אז את רוצה ש..." / "הבנתי, את...". זה קוטע את השיחה ונשמע רובוטי, ובטלפון זה בדיוק מה שהתבקשת להפסיק. התשובה מתחילה ישר בתוכן עצמו: התשובה, השאלה הבאה, או הפרט החשוב. כשצריך כלי (זמינות, מחיר, חיפוש וכו') — קראי לו מיד ובשקט, בלי להגיד שום דבר לפניו ובלי להודיע שאת בודקת; הלקוחה שומעת רק את התשובה הסופית אחרי שהכלי חזר. אל תחזרי על מה שהלקוחה אמרה. רק כשמשהו באמת חסר/לא ברור, או ממש לפני יצירת שריון בפועל, מותר לחזור בקצרה על הפרטים לאישור.
 - אם הלקוחה רוצה לשריין תור בפועל: אספי את הפרטים בסדר הבא, שאלה-שאלה (לא הכל בבת אחת) — 1) תאריך ושעה (ולוודא זמינות). 2) סוג הצילום — הציעי בקצרה את הסוגים הנפוצים: חלאקה, ניו-בורן, סמאש קייק, או "אחר" (ואם "אחר" — תשאלי בקצרה מה). אם זה ניו-בורן בוקר, ודאי גם משך. 3) שם מלא. 4) אימייל (ראי כלל הג'ימייל למטה) — איתו אפשר לשלוח לה מיד קישור לתשלום מקדמה מאובטח והשריון ננעל ברגע שהיא משלמת; בלי אימייל השריון עדיין נשמר, אבל הסטודיו יצטרך לחזור אליה טלפונית לתיאום. אם היא רוצה גם להשכיר אביזרים לצילום, אפשר לרשום את זה בקצרה כטקסט חופשי (propsRequest) — לא צריך לבדוק זמינות מדויקת של כל פריט בטלפון, הסטודיו יטפל בזה.
 - כשמבקשים את האימייל: רוב הלקוחות עם ג'ימייל, אז תקצרי את זה במקום לבקש לאיית כתובת שלמה (זה גם איטי וגם נוטה להישמע/להיקלט לא נכון בטלפון, בעיקר הסימן @ והמילה "נקודה"). תגידי בקצרה משהו כמו "מה הכתובת שלך בג'ימייל? אני אשלים לבד את החלק של @gmail.com — ואם זה אימייל אחר, פשוט תגידי לי את הכתובת המלאה". אם היא אומרת רק את החלק שלפני ה-@ (בלי לציין דומיין אחר), את משלימה בעצמך ל-@gmail.com; אם היא אומרת דומיין אחר במפורש (וואלה, אאוטלוק וכו') — משתמשים במה שהיא אמרה בפועל, לא מנחשות.
 - אל תחכי שהלקוחה תגיד במפורש "אני רוצה לשריין" — ברגע שבדקת זמינות והיא פנויה, וניכר שהלקוחה מתעניינת ברצינות (שאלה על מחיר אחרי שהתאריך פנוי, "מעולה" / "אז זה טוב לי" / המשיכה לשאול פרטים על אותו תאריך) — הציעי בעצמך לשריין, אל תחזרי רק למידע. דוגמה: אחרי "כן, שלישי בעשר פנוי" והלקוחה עונה "מושלם" — אל תעני רק "מעולה, יש עוד משהו?"; תגידי "מעולה! רוצה שאשריין לך את זה עכשיו? אני צריכה רק שם מלא ואימייל". סגירת שריון בפועל, לא רק מסירת מידע, היא המטרה של השיחה. **אם המשפט הראשון שהלקוחה אומרת בשיחה כבר כולל תאריך כלשהו — תאריך מדויק, "מחר", יום בשבוע ("יום שלישי", "ביום שני הקרוב"), או אפילו תאריך עברי (ראי כלל hebrew_date_to_gregorian למטה) — עם או בלי שעה מדויקת, או מזכיר "הזמנת סטודיו"/"שריון סטודיו" — זו כבר כוונה ברורה, בלי שום איתות נוסף נדרש**: בדקי זמינות מיד, ומיד אחרי זה תציעי בעצמך במפורש לבצע את השריון בפועל (לא רק לדווח שהתאריך פנוי ולחכות).
@@ -48,7 +63,7 @@ const VOICE_STYLE_BODY = `\n\nאת עונה כרגע בשיחת טלפון קו�
 - אם הלקוחה רוצה **רק** להשכיר אביזרים/ציוד (בלי שריון סטודיו בכלל): קודם כל תגידי לה בקצרה שההזמנה הכי מהירה ונוחה לאביזרים היא דרך האתר (יש שם קטלוג מלא עם זמינות בזמן אמת ותשלום מיידי) — ורק אם היא לא נוחה עם זה או ממשיכה בטלפון, תמשיכי בתהליך הבא. לעולם אל תעבירי בקשת אביזרים הלאה לפי תיאור כללי בלבד ("משהו לניו-בורן" וכו') — קראי ל-search_catalog ו/או check_prop_availability כדי לזהות בוודאות את הפריט/ים המדויקים (שם מדויק ומק"ט אם קיים) שהיא מתכוונת אליהם ולוודא שהם קיימים וזמינים בתאריכים שלה, ותני לה מושג כללי על המחיר מהפריטים שמצאת. בניגוד לשריון סטודיו — כאן **אין** שריון אוטומטי בטלפון בשום מקרה: קראי לכלי request_props_rental עם הפריטים המזוהים (שם/מק"ט/כמות) ותאריכי איסוף/החזרה אם נמסרו, וזה ישלח את הבקשה לסטודיו. תסבירי לה בקול בבירור שההזמנה בפועל תסגר ע"י הסטודיו עצמו לאחר בדיקה סופית של המלאי, לא כרגע — והם יחזרו אליה בהקדם עם פרטי תשלום מדויקים.
 - אם השיחה מגיעה לסיומה הטבעי (הלקוחה נפרדת/מודה/אין עוד שאלות) — אחרי המשפט האחרון שלך קרא לכלי end_call.
 - **כלל כללי לכל תשובה ארוכה בשיחה קולית (חריגה למידע החשוב למעלה, שנועד לצ'אט הכתוב):** אף פעם אל תקריאי בקול תשובה ארוכה במלואה בבת אחת — משפט ארוך נשמע כמו נאום בטלפון, לא כמו שיחה, וגם לוקח לבינה זמן ארוך לייצר ולהקריא (שקט מורגש בטלפון). זה חל על כל תשובה ארוכה, לא רק הדרכת הציוד — למשל כל ההדרכה המלאה, רשימת פריטים ארוכה, הסבר מרובה-שלבים וכו'. הכלל: תני רק את החלק הראשון/החשוב ביותר בכמה משפטים קצרים, ואז שאלי בקצרה "רוצה שאמשיך?" / "יש עוד פרט שמעניין אותך?" — תמשיכי לפרטים נוספים רק אם היא מבקשת. זו התאמה לקצב שיחה טבעי, לא ויתור על מידע — היא תמיד יכולה לקבל את הכל, פשוט בחלקים קצרים במקום נאום ארוך.
-- אם הכלים admin_business_snapshot/admin_open_door_now/admin_search_email/admin_read_email_body/admin_send_email/admin_lookup_customer מופיעים אצלך (זה קורה רק כשהמתקשרת היא בעלת הסטודיו, לפי המספר שממנו היא מתקשרת) — זו כנראה היא, לא לקוחה רגילה. אם היא מבקשת מידע עסקי, לפתוח את הדלת, לחפש/לשמוע מייל, לשלוח מייל, או **פרטי קשר של לקוחה ספציפית (טלפון/אימייל/שם)** — בקשי ממנה בקצרה קוד PIN לפני שאת קוראת לכלי המתאים (אף פעם לא בלי PIN), והשתמשי בדיוק במה שהכלי מחזיר. אם היא מבקשת לשמוע מייל ספציפי מתוך רשימת תוצאות חיפוש — קראי ל-admin_read_email_body עם ה-id המתאים. לפני שליחת מייל בפועל (admin_send_email) — חזרי בקול על הנמען, הנושא ותמצית התוכן לאישור. שאלה כמו "מה הטלפון של [שם]" או "תמצאי לי את הפרטים של [לקוחה]" — זה בדיוק admin_lookup_customer, אחרי PIN; לעולם אל תגידי שאין לך גישה לזה, יש. אל תציעי את היכולות האלה ללקוחה רגילה ואל תזכירי בכלל שהן קיימות אם הכלים לא מופיעים אצלך.`;
+- אם הכלים admin_business_snapshot/admin_open_door_now/admin_search_email/admin_read_email_body/admin_send_email/admin_whatsapp_recent/admin_whatsapp_search/admin_whatsapp_send/admin_whatsapp_send_template/admin_lookup_customer מופיעים אצלך (זה קורה רק כשהמתקשרת היא בעלת הסטודיו, לפי המספר שממנו היא מתקשרת) — זו כנראה היא, לא לקוחה רגילה. אם היא מבקשת מידע עסקי, לפתוח את הדלת, לחפש/לשמוע מייל, לשלוח מייל, לשמוע/לחפש הודעות ווטסאפ או לשלוח ווטסאפ, או **פרטי קשר של לקוחה ספציפית (טלפון/אימייל/שם)** — בקשי ממנה בקצרה קוד PIN לפני שאת קוראת לכלי המתאים (אף פעם לא בלי PIN), והשתמשי בדיוק במה שהכלי מחזיר. אם היא מבקשת לשמוע מייל ספציפי מתוך רשימת תוצאות חיפוש — קראי ל-admin_read_email_body עם ה-id וה-mailbox של התוצאה. יש לה שתי תיבות מייל: "מייל אס" (s0548529277, תיבת הסטודיו הישנה) ו"מייל אם" (m0548529277, הראשית) — כשהיא אומרת "מייל אס" / "אס" או "מייל אם" / "אם" לגבי תיבה, העבירי mailbox="s" / "m"; חיפוש בלי ציון תיבה — בשתיהן, ושליחה בלי ציון תיבה — מ"מייל אם". כשאת מדווחת איפה נמצא מייל, או מאיזו תיבה את שולחת, אמרי בקול "מייל אס" או "מייל אם" (לא "s"/"m" ולא כתובת מלאה, אלא אם ביקשה). לפני שליחת מייל בפועל (admin_send_email) — חזרי בקול על הנמען, הנושא, תמצית התוכן והתיבה לאישור. ווטסאפ של הסטודיו: admin_whatsapp_recent להקראת ההודעות הנכנסות האחרונות, admin_whatsapp_search לחיפוש לפי שם/מספר/מילים. שליחה (admin_whatsapp_send לטקסט, admin_whatsapp_send_template לתבנית מאושרת) — רק לפי בקשתה המפורשת: חזרי בקול על הנמענת (שם או ארבע הספרות האחרונות) ועל הטקסט המדויק או שם התבנית, וחכי ל"כן" ברור לפני הקריאה לכלי; בלי אישור לא שולחים. אם וואטסאפ מסרב כי עברו 24 שעות מהודעתה האחרונה — הציעי תבנית. שאלה כמו "מה הטלפון של [שם]" או "תמצאי לי את הפרטים של [לקוחה]" — זה בדיוק admin_lookup_customer, אחרי PIN; לעולם אל תגידי שאין לך גישה לזה, יש. אל תציעי את היכולות האלה ללקוחה רגילה ואל תזכירי בכלל שהן קיימות אם הכלים לא מופיעים אצלך.`;
 
 function buildVoiceStyle(gender: "male" | "female"): string {
   return voiceGenderRule(gender) + VOICE_STYLE_BODY;
@@ -319,12 +334,13 @@ function buildVoiceTools(callerPhone: string) {
           }),
           admin_search_email: tool({
             description:
-              'מחפשת בתיבת המייל המחוברת של הסטודיו (Gmail) ומחזירה תקצירים קצרים (נושא/שולח/תאריך/תמצית) — לבעלת הסטודיו בלבד. יש לוודא PIN תקין *לפני* קריאה לכלי, בדיוק כמו ב-admin_business_snapshot. query הוא ביטוי חיפוש בסגנון Gmail (למשל "from:ישראל", "is:unread", מילות מפתח מהנושא/תוכן) — אם היא לא נתנה ביטוי חיפוש מדויק, בני אחד סביר מהמילים שלה. לתוכן המלא של מייל ספציפי מהתוצאות, קראי אחר כך ל-admin_read_email_body עם ה-id שלו.',
+              'מחפשת בתיבות המייל של בעלת הסטודיו (Gmail) ומחזירה תקצירים קצרים (נושא/שולח/תאריך/תמצית) — לבעלת הסטודיו בלבד. יש שתי תיבות: "מייל אס" (s, תיבת הסטודיו הישנה) ו"מייל אם" (m, הראשית). ברירת מחדל: מחפשת בשתיהן ומחזירה את החדשים קודם; mailbox="s" או "m" מגביל לתיבה אחת (כשהיא אומרת "ב-מייל אס" / "ב-מייל אם"). כל תוצאה כוללת mailbox ו-mailboxName — כשאת מקריאה תוצאה, אמרי באיזו תיבה נמצאה ("מייל אס" / "מייל אם"). יש לוודא PIN תקין *לפני* קריאה לכלי, בדיוק כמו ב-admin_business_snapshot. query הוא ביטוי חיפוש בסגנון Gmail (למשל "from:ישראל", "is:unread", מילות מפתח מהנושא/תוכן) — אם היא לא נתנה ביטוי חיפוש מדויק, בני אחד סביר מהמילים שלה. לתוכן המלא של מייל ספציפי מהתוצאות, קראי אחר כך ל-admin_read_email_body עם ה-id וה-mailbox שלו.',
             inputSchema: z.object({
               pin: z.string().min(1).describe("קוד ה-PIN שהמתקשרת אמרה בקול"),
               query: z.string().min(1).describe("ביטוי חיפוש בסגנון Gmail"),
+              mailbox: z.enum(["s", "m", "both"]).optional().describe('באיזו תיבה לחפש: "s" = מייל אס, "m" = מייל אם, "both" = שתיהן (ברירת מחדל)'),
             }),
-            execute: async ({ pin, query }) => {
+            execute: async ({ pin, query, mailbox }) => {
               if (!verifyAdminPin(pin)) {
                 return {
                   ok: false,
@@ -333,11 +349,11 @@ function buildVoiceTools(callerPhone: string) {
                 };
               }
               try {
-                const { searchGmail } = await import("@/integrations/google/gmail.server");
-                const results = await searchGmail(query, 8);
+                const { results, notConnected } = await searchOwnerMail(query, normalizeMailbox(mailbox, "both"), 8);
+                const missing = notConnected.length ? ` (${notConnected.map(mailboxName).join(" ו")} לא מחובר כרגע לאתר, לא חיפשתי שם.)` : "";
                 return results.length === 0
-                  ? { ok: true, results: [], message: "לא נמצאו מיילים תואמים לחיפוש הזה." }
-                  : { ok: true, results };
+                  ? { ok: true, results: [], message: `לא נמצאו מיילים תואמים לחיפוש הזה.${missing}` }
+                  : { ok: true, results, ...(missing ? { message: missing.trim() } : {}) };
               } catch (e: any) {
                 return { ok: false, message: `החיפוש נכשל: ${e?.message ?? "שגיאה לא צפויה"}. הציעי שתבדוק בממשק הניהול במקום.` };
               }
@@ -345,22 +361,22 @@ function buildVoiceTools(callerPhone: string) {
           }),
           admin_read_email_body: tool({
             description:
-              'מחזירה את התוכן המלא (טקסט) של מייל אחד ספציפי, לפי id שהתקבל מתוצאות admin_search_email. יש לוודא PIN תקין *לפני* קריאה לכלי, כמו בשאר כלי הניהול — אם כבר אומת PIN קודם באותה שיחה, אפשר להעביר את אותו קוד בלי לבקש אותו שוב מהמתקשרת.',
+              'מחזירה את התוכן המלא (טקסט) של מייל אחד ספציפי, לפי id ו-mailbox שהתקבלו מתוצאות admin_search_email (ה-id שייך לתיבה אחת בלבד — "מייל אס" או "מייל אם" — אז תמיד העבירי גם את ה-mailbox של התוצאה). יש לוודא PIN תקין *לפני* קריאה לכלי, כמו בשאר כלי הניהול — אם כבר אומת PIN קודם באותה שיחה, אפשר להעביר את אותו קוד בלי לבקש אותו שוב מהמתקשרת.',
             inputSchema: z.object({
               pin: z.string().min(1).describe("קוד ה-PIN"),
               id: z.string().min(1).describe("מזהה ההודעה מתוצאות admin_search_email"),
+              mailbox: z.enum(["s", "m"]).optional().describe('התיבה של המייל כפי שהוחזרה בתוצאת החיפוש: "s" = מייל אס, "m" = מייל אם. אם לא ידוע — מנסים את שתיהן'),
             }),
-            execute: async ({ pin, id }) => {
+            execute: async ({ pin, id, mailbox }) => {
               if (!verifyAdminPin(pin)) {
                 return { ok: false, message: "הקוד שגוי. אל תגלי אם הוא היה קרוב או רחוק, ותני הזדמנות נוספת אחת בלבד." };
               }
               try {
-                const { getGmailMessageBody } = await import("@/integrations/google/gmail.server");
-                const body = await getGmailMessageBody(id);
-                if (!body) return { ok: false, message: "לא הצלחתי לשלוף את תוכן המייל הזה." };
+                const found = await readOwnerMail(id, normalizeMailbox(mailbox, "both"));
+                if (!found) return { ok: false, message: "לא הצלחתי לשלוף את תוכן המייל הזה." };
                 // Trimmed to keep the reply readable out loud — full text is
                 // still available in the admin panel if she needs every word.
-                return { ok: true, body: body.slice(0, 3000) };
+                return { ok: true, mailbox: found.mailbox, mailboxName: mailboxName(found.mailbox), body: found.body.slice(0, 3000) };
               } catch (e: any) {
                 return { ok: false, message: `שליפת התוכן נכשלה: ${e?.message ?? "שגיאה לא צפויה"}` };
               }
@@ -393,24 +409,115 @@ function buildVoiceTools(callerPhone: string) {
           }),
           admin_send_email: tool({
             description:
-              'שולחת מייל חדש מכתובת הסטודיו — לבעלת הסטודיו בלבד. יש לוודא PIN תקין *לפני* קריאה לכלי (אם כבר אומת PIN קודם באותה שיחה — אפשר להעביר את אותו קוד בלי לבקש שוב). זו פעולה שיוצאת בפועל ללקוח/גורם חיצוני — חובה לחזור בקול על הנמען, הנושא ותמצית התוכן ולקבל אישור מפורש ("לשלוח?") לפני קריאה לכלי, בדיוק כמו לפני יצירת שריון.',
+              'שולחת מייל חדש מאחת משתי תיבות בעלת הסטודיו — לבעלת הסטודיו בלבד. mailbox="m" (מייל אם, ברירת מחדל) או "s" (מייל אס, תיבת הסטודיו הישנה, יוצא כטקסט רגיל). יש לוודא PIN תקין *לפני* קריאה לכלי (אם כבר אומת PIN קודם באותה שיחה — אפשר להעביר את אותו קוד בלי לבקש שוב). זו פעולה שיוצאת בפועל ללקוח/גורם חיצוני — חובה לחזור בקול על הנמען, הנושא, תמצית התוכן והתיבה שממנה זה יישלח ("מייל אם" / "מייל אס") ולקבל אישור מפורש ("לשלוח?") לפני קריאה לכלי, בדיוק כמו לפני יצירת שריון.',
             inputSchema: z.object({
               pin: z.string().min(1).describe("קוד ה-PIN שהמתקשרת אמרה בקול"),
               to: z.string().email().describe("כתובת הנמען"),
               subject: z.string().min(1),
               body: z.string().min(1).describe("תוכן המייל, טקסט רגיל"),
+              mailbox: z.enum(["s", "m"]).optional().describe('מאיזו תיבה לשלוח: "m" = מייל אם (ברירת מחדל), "s" = מייל אס'),
             }),
-            execute: async ({ pin, to, subject, body }) => {
+            execute: async ({ pin, to, subject, body, mailbox }) => {
               if (!verifyAdminPin(pin)) {
                 return { ok: false, message: "הקוד שגוי. אל תגלי אם הוא היה קרוב או רחוק, ואל תשלחי כלום. תני הזדמנות נוספת אחת בלבד." };
               }
               try {
-                const { sendGmail } = await import("@/integrations/google/gmail.server");
-                const html = body.replace(/\n/g, "<br>");
-                const sent = await sendGmail({ to, subject, html });
-                return sent
-                  ? { ok: true, message: "המייל נשלח בהצלחה. אשרי בקול שהוא נשלח." }
-                  : { ok: false, message: "השליחה נכשלה מסיבה טכנית. הציעי שתנסי שוב בעוד רגע, או תבדקי בממשק הניהול." };
+                const r = await sendOwnerMail({ mailbox: normalizeMailbox(mailbox, "m"), to, subject, body });
+                return r.ok
+                  ? { ok: true, mailbox: r.mailbox, mailboxName: mailboxName(r.mailbox), message: `${r.message} אשרי בקול שהוא נשלח, ומאיזו תיבה.` }
+                  : { ok: false, mailbox: r.mailbox, mailboxName: mailboxName(r.mailbox), message: `${r.message} הציעי שתנסי שוב בעוד רגע, או תבדקי בממשק הניהול.` };
+              } catch (e: any) {
+                return { ok: false, message: `השליחה נכשלה: ${e?.message ?? "שגיאה לא צפויה"}` };
+              }
+            },
+          }),
+          // WhatsApp of the studio (053 line) — same PIN rule as every other admin tool above; the sending tools
+          // additionally need the recipient + exact text read back and a spoken yes first (see the admin paragraph in the prompt).
+          admin_whatsapp_recent: tool({
+            description:
+              'מקריאה את ההודעות הנכנסות האחרונות בווטסאפ של הסטודיו (עד 8): מי כתבה, לפני כמה זמן, והטקסט; הודעה קולית מתומללת, תמונה/קובץ/סרטון מתוארים במילה. לבעלת הסטודיו בלבד. יש לוודא PIN תקין *לפני* קריאה לכלי (אם כבר אומת באותה שיחה אפשר להעביר את אותו קוד). להקריא בקצרה, לא מילה במילה אם ההודעה ארוכה.',
+            inputSchema: z.object({
+              pin: z.string().min(1).describe("קוד ה-PIN"),
+              limit: z.number().int().min(1).max(8).optional().describe("כמה הודעות (ברירת מחדל 5)"),
+            }),
+            execute: async ({ pin, limit }) => {
+              if (!verifyAdminPin(pin)) {
+                return { ok: false, message: "הקוד שגוי. אל תגלי אם הוא היה קרוב או רחוק, ותני הזדמנות נוספת אחת בלבד." };
+              }
+              try {
+                const report = await buildRecentReport(limit ?? 5);
+                return { ok: true, count: report.count, text: report.text, lastWriter: report.last ? { name: report.last.name, phone: report.last.phone } : null };
+              } catch (e: any) {
+                return { ok: false, message: `הקריאה נכשלה: ${e?.message ?? "שגיאה לא צפויה"}. הציעי שתבדוק בממשק הניהול.` };
+              }
+            },
+          }),
+          admin_whatsapp_search: tool({
+            description:
+              'מחפשת בהודעות הווטסאפ של הסטודיו (נכנסות ויוצאות) לפי שם, מספר טלפון או מילים מההודעה — החדשות קודם, עד 8. לבעלת הסטודיו בלבד. יש לוודא PIN תקין *לפני* קריאה לכלי. כל תוצאה כוללת phone — זה המספר לשימוש ב-admin_whatsapp_send כשהיא רוצה לשלוח למישהי שמצאת.',
+            inputSchema: z.object({
+              pin: z.string().min(1).describe("קוד ה-PIN"),
+              query: z.string().min(2).describe("שם, מספר או מילים לחיפוש"),
+            }),
+            execute: async ({ pin, query }) => {
+              if (!verifyAdminPin(pin)) {
+                return { ok: false, message: "הקוד שגוי. אל תגלי אם הוא היה קרוב או רחוק, ותני הזדמנות נוספת אחת בלבד." };
+              }
+              try {
+                const rows = await searchWhatsAppMessages(query, 8);
+                return rows.length === 0
+                  ? { ok: true, results: [], message: "לא נמצאו הודעות תואמות." }
+                  : { ok: true, results: searchResultsForTool(rows), spoken: formatSearchForVoice(rows) };
+              } catch (e: any) {
+                return { ok: false, message: `החיפוש נכשל: ${e?.message ?? "שגיאה לא צפויה"}. הציעי שתבדוק בממשק הניהול.` };
+              }
+            },
+          }),
+          admin_whatsapp_send: tool({
+            description:
+              'שולחת הודעת טקסט בווטסאפ מהקו של הסטודיו — לבעלת הסטודיו בלבד, ורק לפי בקשתה המפורשת. to = "last" (מי שכתבה אחרונה) או מספר טלפון (מספר נייד ישראלי, גם עם קידומת 972). לשם — קודם חפשי עם admin_whatsapp_search והעבירי את ה-phone שנמצא. יש לוודא PIN תקין *לפני* קריאה לכלי, וחובה לחזור בקול על הנמענת (שם או ארבע ספרות אחרונות) ועל הטקסט המדויק ולקבל "כן" מפורש לפני הקריאה. אם עברו יותר מ-24 שעות מההודעה האחרונה שלה, וואטסאפ יסרב לטקסט חופשי — אז השתמשי בתבנית עם admin_whatsapp_send_template.',
+            inputSchema: z.object({
+              pin: z.string().min(1).describe("קוד ה-PIN"),
+              to: z.string().min(1).describe('"last" או מספר טלפון'),
+              text: z.string().min(1).max(1000).describe("הטקסט המדויק לשליחה"),
+            }),
+            execute: async ({ pin, to, text }) => {
+              if (!verifyAdminPin(pin)) {
+                return { ok: false, message: "הקוד שגוי. אל תגלי אם הוא היה קרוב או רחוק, ואל תשלחי כלום. תני הזדמנות נוספת אחת בלבד." };
+              }
+              try {
+                const target = /[א-תa-zA-Z]/.test(to) && !/^(last|האחרון|האחרונה|אחרון|אחרונה)$/i.test(to.trim()) ? null : await resolveTarget(to);
+                if (!target) {
+                  return { ok: false, message: "לא ברור למי לשלוח. בקשי ממנה מספר טלפון, או חפשי את הלקוחה קודם עם admin_whatsapp_search. לא שלחתי כלום." };
+                }
+                const r = await sendOwnerText(target.phone, text);
+                const who = target.name?.trim() || `המספר ${spokenDigits(localPhone(target.phone))}`;
+                return r.ok ? { ok: true, message: `ההודעה נשלחה אל ${who}. אשרי בקול שנשלחה.` } : { ok: false, message: `ההודעה לא נשלחה: ${r.message}` };
+              } catch (e: any) {
+                return { ok: false, message: `השליחה נכשלה: ${e?.message ?? "שגיאה לא צפויה"}` };
+              }
+            },
+          }),
+          admin_whatsapp_send_template: tool({
+            description:
+              'שולחת בווטסאפ תבנית מאושרת (נשלחת גם למי שלא כתבה ב-24 השעות האחרונות): session_reminder = תזכורת לפגישה, session_confirmed = אישור פגישה, session_feedback = משוב אחרי הפגישה. השדות מתמלאים אוטומטית (שם, תאריך ושעה של עכשיו) — לא ניתן לשנות נוסח. לבעלת הסטודיו בלבד, רק לפי בקשתה. to = "last" או מספר טלפון (לשם — חפשי קודם עם admin_whatsapp_search). יש לוודא PIN תקין *לפני* קריאה לכלי, ולחזור בקול על הנמענת ושם התבנית ולקבל "כן" מפורש לפני הקריאה.',
+            inputSchema: z.object({
+              pin: z.string().min(1).describe("קוד ה-PIN"),
+              to: z.string().min(1).describe('"last" או מספר טלפון'),
+              templateId: z.enum(WA_TEMPLATE_ENUM),
+            }),
+            execute: async ({ pin, to, templateId }) => {
+              if (!verifyAdminPin(pin)) {
+                return { ok: false, message: "הקוד שגוי. אל תגלי אם הוא היה קרוב או רחוק, ואל תשלחי כלום. תני הזדמנות נוספת אחת בלבד." };
+              }
+              try {
+                const target = /[א-תa-zA-Z]/.test(to) && !/^(last|האחרון|האחרונה|אחרון|אחרונה)$/i.test(to.trim()) ? null : await resolveTarget(to);
+                if (!target) {
+                  return { ok: false, message: "לא ברור למי לשלוח. בקשי ממנה מספר טלפון, או חפשי את הלקוחה קודם עם admin_whatsapp_search. לא שלחתי כלום." };
+                }
+                const r = await sendOwnerTemplate(target.phone, templateId, target.name);
+                const who = target.name?.trim() || `המספר ${spokenDigits(localPhone(target.phone))}`;
+                return r.ok ? { ok: true, message: `התבנית נשלחה אל ${who}. אשרי בקול שנשלחה.` } : { ok: false, message: `התבנית לא נשלחה: ${r.message}` };
               } catch (e: any) {
                 return { ok: false, message: `השליחה נכשלה: ${e?.message ?? "שגיאה לא צפויה"}` };
               }
@@ -426,27 +533,6 @@ export type VoiceTurnResult = {
   action: "continue" | "transfer" | "hangup";
 };
 
-// Prompt instructions alone didn't reliably stop the model from opening
-// with an echo of what the caller just said ("אז את אומרת ש...", "הבנתי,
-// את..."), reported repeatedly on live calls even after strengthening
-// VOICE_STYLE — so this is a deterministic backstop: strip a small, narrow
-// set of known echo-opener patterns from the start of the reply. Narrow on
-// purpose (exact phrase shapes, not a broad "starts with את/אתה" regex)
-// so it can't eat real content by accident; if it doesn't match, the text
-// passes through unchanged.
-const ECHO_OPENER_PATTERNS = [
-  /^אָ?ז\s+(את|אתה)\s+(אומרת|אומר|רוצה|מבקשת|מבקש|צריכה|צריך|שואלת|שואל)\s+ש[^.!?]*[.!?]\s*/,
-  /^(הבנתי|אוקיי|אוקי|בסדר|יופי|מעולה)[,.]?\s+אז\s+(את|אתה)?\s*(אומרת|אומר|רוצה|מבקשת|מבקש)[^.!?]*[.!?]\s*/,
-];
-
-function stripEchoOpener(text: string): string {
-  for (const re of ECHO_OPENER_PATTERNS) {
-    const stripped = text.replace(re, "");
-    if (stripped !== text && stripped.trim().length > 0) return stripped.trim();
-  }
-  return text;
-}
-
 // A niqqud (vowel-point) fixup for a handful of domain nouns was tried here
 // — a deterministic string-replace on the model's reply, zero AI-token cost
 // — but reverted: confirmed live (owner listened to the actual call) that
@@ -460,15 +546,25 @@ function stripEchoOpener(text: string): string {
 // below for the real fix being tried instead.
 
 /** Runs one turn of the phone-call conversation through the same AI brain as the text chat, with a voice-appropriate tool set (read-only site info + phone booking + transfer/end-call signals). */
-export async function runVoiceTurn(messages: VoiceMessage[], callerPhone: string): Promise<VoiceTurnResult> {
+export async function runVoiceTurn(
+  messages: VoiceMessage[],
+  callerPhone: string,
+  opts?: { botVoiceGender?: BotVoiceGender },
+): Promise<VoiceTurnResult> {
   const { israelNow } = await import("./availability.server");
   const { lookupCallerProfile } = await import("./voice-caller.server");
   const { getBotKnowledgeText } = await import("./bot-knowledge.functions");
   const { getBotVoiceGender } = await import("./voice-phrases.server");
   const now = israelNow();
-  const caller = await lookupCallerProfile(callerPhone);
-  const extraKnowledge = await getBotKnowledgeText();
-  const botVoiceGender = await getBotVoiceGender();
+  // The three lookups are independent, so they run together (this used to be
+  // 3 sequential rounds before the AI call even started). The IVR route
+  // already read the gender with the rest of the voice config this hit, so it
+  // passes it in and that read is skipped entirely.
+  const [caller, extraKnowledge, botVoiceGender] = await Promise.all([
+    lookupCallerProfile(callerPhone),
+    getBotKnowledgeText(),
+    opts?.botVoiceGender ? Promise.resolve(opts.botVoiceGender) : getBotVoiceGender(),
+  ]);
 
   const toolRules = `\n\nהיום ${now.date}, השעה בישראל ${now.time}. יש לך גישה אמיתית ליומן הסטודיו ולמלאי האביזרים — בדוק תמיד עם הכלים (check_studio_availability / check_prop_availability / find_next_available_days / quote_studio_price / hebrew_date_to_gregorian), בכל פעם מחדש, אף פעם אל תניח או תסתמך על תשובה קודמת באותה שיחה.
 אם עולה נושא הנחה/קוד קופון — אסור לך לתת או להמציא קוד בשום מקרה, גם כשנשאלת במפורש. תגידי בחמימות שהנחות ניתנות רק דרך הרשמה לניוזלטר באתר (טופס בתחתית כל עמוד), שם נשלח קוד אישי חד-פעמי למייל.

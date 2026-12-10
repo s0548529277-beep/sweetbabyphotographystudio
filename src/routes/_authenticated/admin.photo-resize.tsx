@@ -14,6 +14,7 @@ import { resizeImage } from "@/lib/image-resize";
 import { applyCustomWatermark, loadImageFile } from "@/lib/custom-watermark";
 import { listPhotoClients, addPhotoClientImage } from "@/lib/photo-clients.functions";
 import { AdminPageHeader, AdminCard, EmptyState } from "@/components/admin/AdminUI";
+import { heError } from "@/lib/he-errors";
 
 export const Route = createFileRoute("/_authenticated/admin/photo-resize")({
   component: PhotoResizeAdmin,
@@ -183,7 +184,7 @@ function PhotoResizeAdmin() {
       try {
         await syncResultToClient(result, item.clientWorkflowId, addImage);
       } catch (e: any) {
-        toast.error(`הורדה בוצעה, אך הסנכרון לגלריית ${item.clientName ?? "הלקוחה"} נכשל: ${e?.message ?? "שגיאה"}`);
+        toast.error(`הורדה בוצעה, אך הסנכרון לגלריית ${item.clientName ?? "הלקוחה"} נכשל: ${heError(e, "שגיאה")}`);
       }
     }
   };
@@ -195,7 +196,7 @@ function PhotoResizeAdmin() {
       await deliverResult(item, result);
       if (item.clientWorkflowId) toast.success(`סונכרן לגלריית ${item.clientName ?? "הלקוחה"}`);
     } catch (e: any) {
-      toast.error(e?.message ?? "העיבוד נכשל");
+      toast.error(heError(e, "העיבוד נכשל"));
     } finally {
       setBusyId(null);
     }
@@ -221,7 +222,7 @@ function PhotoResizeAdmin() {
             await syncResultToClient(result, item.clientWorkflowId, addImage);
             syncedCount++;
           } catch (e: any) {
-            toast.error(`סנכרון ${result.name} ל-${item.clientName ?? "לקוחה"} נכשל: ${e?.message ?? "שגיאה"}`);
+            toast.error(`סנכרון ${result.name} ל-${item.clientName ?? "לקוחה"} נכשל: ${heError(e, "שגיאה")}`);
           }
         }
         setZipping({ done: i + 1, total: items.length });
@@ -238,7 +239,7 @@ function PhotoResizeAdmin() {
       URL.revokeObjectURL(url);
       toast.success(`${items.length} תמונות עובדו והורדו${syncedCount > 0 ? ` · ${syncedCount} סונכרנו ללקוחות` : ""}`);
     } catch (e: any) {
-      toast.error(e?.message ?? "העיבוד נכשל");
+      toast.error(heError(e, "העיבוד נכשל"));
     } finally {
       setZipping(null);
     }

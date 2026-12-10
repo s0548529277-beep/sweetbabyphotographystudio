@@ -21,6 +21,7 @@ import {
   setSubscriberStatus,
   startNewsletterCampaign,
 } from "@/lib/newsletter-list.functions";
+import { heError } from "@/lib/he-errors";
 
 export const Route = createFileRoute("/_authenticated/admin/newsletter")({
   component: NewsletterPage,
@@ -91,7 +92,7 @@ function NewsletterAdmin() {
       await setStatusFn({ data: { id, action } });
       qc.invalidateQueries({ queryKey: ["admin-newsletter-signups"] });
     } catch (e: any) {
-      toast.error(e?.message ?? "הפעולה נכשלה");
+      toast.error(heError(e, "הפעולה נכשלה"));
     }
   };
 
@@ -118,7 +119,7 @@ function NewsletterAdmin() {
       toast.success(`נסרקו ${scanned} כתובות מהאתר — נוספו ${added} חדשות לרשימה`);
       qc.invalidateQueries({ queryKey: ["admin-newsletter-signups"] });
     } catch (e: any) {
-      toast.error(e?.message ?? "הייבוא נכשל");
+      toast.error(heError(e, "הייבוא נכשל"));
     } finally {
       setImporting(false);
     }
@@ -133,7 +134,7 @@ function NewsletterAdmin() {
       setPastedText("");
       qc.invalidateQueries({ queryKey: ["admin-newsletter-signups"] });
     } catch (e: any) {
-      toast.error(e?.message ?? "הייבוא נכשל");
+      toast.error(heError(e, "הייבוא נכשל"));
     } finally {
       setImportingPasted(false);
     }
@@ -286,7 +287,7 @@ function SendTab() {
     try {
       await fn();
     } catch (e: any) {
-      toast.error(e?.message ?? fail);
+      toast.error(heError(e?.message) ?? fail);
     } finally {
       setBusy(false);
     }

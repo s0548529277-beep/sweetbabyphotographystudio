@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Camera, Sparkles } from "lucide-react";
 import { notifyStartLead } from "@/lib/lead-alert.functions";
+import { heError } from "@/lib/he-errors";
 
 export const Route = createFileRoute("/start")({
   component: Start,
@@ -47,7 +48,7 @@ function Start() {
       toast.success("נעים מאוד! בואי נבחר מסלול.");
       nav({ to: "/track" });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "שגיאה בשליחה");
+      toast.error(heError(err, "שגיאה בשליחה"));
     } finally {
       setBusy(false);
     }

@@ -47,7 +47,7 @@ function Checkout() {
     const res = await applyCoupon(couponInput);
     setApplyingCoupon(false);
     if (res.ok) { toast.success(res.message); setCouponInput(""); }
-    else toast.error(res.message);
+    else toast.error(heError(res.message));
   };
   const [form, setForm] = useState({
     contact_name: "",

@@ -38,7 +38,7 @@ import {
 } from "@/lib/admin-whatsapp.functions";
 import { businessPhoneName, orderBusinessPhones } from "@/lib/whatsapp-numbers";
 import { CONVERSATION_KIND_LABELS, type ConversationKind } from "@/lib/whatsapp-conversation-kind";
-import { explainWhatsAppFailure, incomingTypeLabel } from "@/lib/whatsapp-errors";
+import { explainWhatsAppFailure, hebrewSendError, incomingTypeLabel } from "@/lib/whatsapp-errors";
 import { WHATSAPP_TEMPLATES, findWhatsAppTemplate, templateDefaultParams } from "@/lib/whatsapp-templates";
 import {
   Dialog,
@@ -65,7 +65,7 @@ const KIND_TAG_CLASS: Record<ConversationKind, string> = {
 };
 
 /** Shown in small letters in the header of this screen, so it is visible to the eye whether the newest code was loaded (format: date-number; bump it with every change of this screen). */
-const WHATSAPP_SCREEN_VERSION = "20261210-5";
+const WHATSAPP_SCREEN_VERSION = "20261210-6";
 
 export const Route = createFileRoute("/_authenticated/admin/whatsapp")({
   // ?phone=972... opens that conversation (used by the "new messages" card on the admin home).
@@ -230,7 +230,7 @@ function WhatsAppAdmin() {
       await doResumeBot({ data: { phone: activePhone } });
       qc.invalidateQueries({ queryKey: ["whatsapp-handoff", activePhone] });
     } catch (e: any) {
-      toast.error(e?.message ?? "הפעלה מחדש נכשלה");
+      toast.error(hebrewSendError(e, "הפעלה מחדש נכשלה"));
     } finally {
       setResuming(false);
     }
@@ -275,7 +275,7 @@ function WhatsAppAdmin() {
       setActivePhone(phone);
       setShowThread(true);
     } catch (e: any) {
-      toast.error(e?.message ?? "השליחה נכשלה");
+      toast.error(hebrewSendError(e, "השליחה נכשלה"));
     } finally {
       setSendingTemplate(false);
     }
@@ -323,7 +323,7 @@ function WhatsAppAdmin() {
       setDraft("");
       refreshAfterSend();
     } catch (e: any) {
-      toast.error(e?.message ?? "השליחה נכשלה");
+      toast.error(hebrewSendError(e, "השליחה נכשלה"));
     } finally {
       setSending(false);
     }
@@ -346,7 +346,7 @@ function WhatsAppAdmin() {
       if (caption) setDraft("");
       refreshAfterSend();
     } catch (e: any) {
-      toast.error(e?.message ?? "שליחת ההקלטה נכשלה");
+      toast.error(hebrewSendError(e, "שליחת ההקלטה נכשלה"));
       throw e;
     }
   };
@@ -370,7 +370,7 @@ function WhatsAppAdmin() {
       if (captionUsed) setDraft("");
       refreshAfterSend();
     } catch (e: any) {
-      toast.error(e?.message ?? "שליחת הקובץ נכשלה");
+      toast.error(hebrewSendError(e, "שליחת הקובץ נכשלה"));
       refreshAfterSend();
     } finally {
       setSending(false);
@@ -419,7 +419,7 @@ function WhatsAppAdmin() {
     );
     if (!rows.length) return null;
     rows.sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at));
-    return { count: rows.length, reason: explainWhatsAppFailure(rows[0].error) };
+    return { count: rows.length, reason: hebrewSendError(explainWhatsAppFailure(rows[0].error), "ההודעה לא נשלחה") };
   }, [convos.data]);
 
   const waitingCount = useMemo(
@@ -922,7 +922,7 @@ function WhatsAppAdmin() {
                           )}
                           {m.status === "failed" && m.error && (
                             <div className="text-[11px] mt-1 rounded px-1.5 py-1 whitespace-pre-line" style={{ background: "#fdecea", color: "#b3261e" }}>
-                              ⚠️ לא נשלחה: {explainWhatsAppFailure(m.error)}
+                              ⚠️ לא נשלחה: {hebrewSendError(explainWhatsAppFailure(m.error), "ההודעה לא נשלחה")}
                             </div>
                           )}
                           <div className="flex items-center justify-end gap-1 mt-0.5 text-[11px] leading-none" style={{ color: WA.muted }}>

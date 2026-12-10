@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { AdminPageHeader, AdminCard } from "@/components/admin/AdminUI";
+import { heError } from "@/lib/he-errors";
 
 export const Route = createFileRoute("/_authenticated/admin/newborn-contract-text")({
   component: NewbornContractTextAdmin,
@@ -53,7 +54,7 @@ function NewbornContractTextAdmin() {
       toast.success("נשמר — ישלח אוטומטית בהזמנות הבאות");
       qc.invalidateQueries({ queryKey: ["admin-newborn-contract-template"] });
     } catch (e: any) {
-      toast.error(e?.message ?? "השמירה נכשלה");
+      toast.error(heError(e, "השמירה נכשלה"));
     } finally {
       setSaving(false);
     }
@@ -67,7 +68,7 @@ function NewbornContractTextAdmin() {
       toast.success("אופס לנוסח המקורי");
       await qc.invalidateQueries({ queryKey: ["admin-newborn-contract-template"] });
     } catch (e: any) {
-      toast.error(e?.message ?? "האיפוס נכשל");
+      toast.error(heError(e, "האיפוס נכשל"));
     } finally {
       setSaving(false);
     }

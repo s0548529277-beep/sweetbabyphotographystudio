@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { Bot, Check, Copy, Loader2, Sparkles, Trash2, X } from "lucide-react";
 import { runSmartTriage, type TriageFlag } from "@/lib/image-quality";
 import { scorePhotoQualityBatch, type AiQualityScore } from "@/lib/photo-ai-quality.functions";
+import { heError } from "@/lib/he-errors";
 
 export type TriageImage = { id: string; url: string };
 type Mode = "manual" | "smart" | "ai";
@@ -55,7 +56,7 @@ export function PhotoTriagePanel({ images, onDeleteMany }: { images: TriageImage
       setMarked(new Set(suggested));
       toast.success(`הניתוח הסתיים — ${suggested.length} תמונות מסומנות להצעה`);
     } catch (e: any) {
-      toast.error(e?.message ?? "הניתוח נכשל");
+      toast.error(heError(e, "הניתוח נכשל"));
     } finally {
       setRunning(false);
     }
@@ -81,7 +82,7 @@ export function PhotoTriagePanel({ images, onDeleteMany }: { images: TriageImage
       setMarked(new Set(suggested));
       toast.success(`הניתוח הסתיים — ${suggested.length} תמונות מסומנות להצעה`);
     } catch (e: any) {
-      toast.error(e?.message ?? "ניתוח ה-AI נכשל");
+      toast.error(heError(e, "ניתוח ה-AI נכשל"));
     } finally {
       setRunning(false);
     }
@@ -98,7 +99,7 @@ export function PhotoTriagePanel({ images, onDeleteMany }: { images: TriageImage
       setAiScores(new Map());
       toast.success("התמונות המסומנות נמחקו");
     } catch (e: any) {
-      toast.error(e?.message ?? "המחיקה נכשלה");
+      toast.error(heError(e, "המחיקה נכשלה"));
     } finally {
       setDeleting(false);
     }

@@ -13,6 +13,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { heError } from "@/lib/he-errors";
 
 async function assertAdmin(supabase: any, userId: string) {
   const { data } = await supabase.from("user_roles").select("role").eq("user_id", userId);
@@ -144,7 +145,7 @@ async function syncBookingBlock(db: any, adminUserId: string, order: OrderRow): 
       .select("id")
       .single();
     if (error || !booking)
-      return { error: error?.message ?? "יצירת חסימת השעות ביומן הסטודיו נכשלה", overlap };
+      return { error: heError(error, "יצירת חסימת השעות ביומן הסטודיו נכשלה"), overlap };
     const { error: linkError } = await db
       .from("studio_custom_orders")
       .update({ blocking_booking_id: booking.id })
@@ -173,7 +174,7 @@ async function syncBookingBlock(db: any, adminUserId: string, order: OrderRow): 
     };
   } catch (e) {
     console.error("[SWEETBABY] studio custom order booking-block sync failed", e);
-    return { error: e instanceof Error ? e.message : String(e), overlap: null };
+    return { error: heError(e, "יצירת חסימת השעות ביומן הסטודיו נכשלה"), overlap: null };
   }
 }
 

@@ -13,6 +13,7 @@ import { useCart } from "@/lib/cart";
 import { placeOrder, checkItemsAvailability } from "@/lib/orders.functions";
 import { useProfilePrefill } from "@/hooks/use-profile";
 import { PROPS_LATEST_HANDOFF } from "@/lib/props-hours";
+import { heError } from "@/lib/he-errors";
 
 /**
  * Props-rental wizard inside the chat (owner approval 2026-11-03), same look as ChatBookingWizard:
@@ -148,7 +149,7 @@ export function ChatPropsWizard({ onClose, onOrdered }: { onClose: () => void; o
     if (res.ok) {
       toast.success(res.message);
       setCouponInput("");
-    } else toast.error(res.message);
+    } else toast.error(heError(res.message));
   };
 
   const submit = async () => {
@@ -182,7 +183,7 @@ export function ChatPropsWizard({ onClose, onOrdered }: { onClose: () => void; o
       setDone(d);
       onOrdered(`ההזמנה נוצרה (ממתינה לתשלום): ${cart.lines.length} פריטים, איסוף ${pickup}, החזרה ${ret}, סה״כ ${d.total}₪.`);
     } catch (e: any) {
-      setError(e?.message ?? "שגיאה לא צפויה");
+      setError(heError(e, "שגיאה לא צפויה"));
       toast.error("ההזמנה לא נוצרה");
     } finally {
       setSubmitting(false);

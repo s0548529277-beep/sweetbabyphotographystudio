@@ -836,7 +836,7 @@ function PassDetailContent({
       onChanged();
       history.refetch();
     } catch (e: any) {
-      toast.error(e?.message ?? "העדכון נכשל");
+      toast.error(heError(e, "העדכון נכשל"));
     } finally {
       setAdjusting(false);
     }

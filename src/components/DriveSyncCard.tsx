@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Cloud, Copy, Loader2, Send } from "lucide-react";
+import { heError } from "@/lib/he-errors";
 
 /**
  * "גיבוי ושיתוף בדרייב" — per explicit request, serves both at once: a
@@ -39,7 +40,7 @@ export function DriveSyncCard({
       toast.success(`הועלו ${res.uploaded}/${res.total} תמונות לדרייב`);
       onSynced();
     } catch (e: any) {
-      toast.error(e?.message ?? "הגיבוי לדרייב נכשל");
+      toast.error(heError(e, "הגיבוי לדרייב נכשל"));
     } finally {
       setSyncing(false);
     }
@@ -59,7 +60,7 @@ export function DriveSyncCard({
       const res = await onSendLink();
       toast.success(`הקישור נשלח ל-${res.sentTo}`);
     } catch (e: any) {
-      toast.error(e?.message ?? "שליחת הקישור נכשלה");
+      toast.error(heError(e, "שליחת הקישור נכשלה"));
     } finally {
       setSending(false);
     }

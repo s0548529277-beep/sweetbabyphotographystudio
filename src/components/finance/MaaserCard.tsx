@@ -15,6 +15,7 @@ import {
   type MaaserTxn,
   type MaaserOverrides,
 } from "@/lib/maaser";
+import { heError } from "@/lib/he-errors";
 
 const ils = (n: number) => `₪${Math.round(n).toLocaleString("he-IL")}`;
 const ils2 = (n: number) =>
@@ -45,7 +46,7 @@ export function MaaserCard({ txns, from, to }: { txns: MaaserTxn[]; from: string
       .from("app_settings")
       .upsert({ key: MAASER_OVERRIDES_KEY, value: JSON.stringify(next), updated_at: new Date().toISOString() });
     if (error) {
-      toast.error(`שמירת הבחירה נכשלה: ${error.message}`);
+      toast.error(`שמירת הבחירה נכשלה: ${heError(error.message)}`);
       qc.invalidateQueries({ queryKey: ["maaser-overrides"] });
     }
   };

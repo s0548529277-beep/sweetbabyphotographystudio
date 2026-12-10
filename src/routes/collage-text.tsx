@@ -17,6 +17,7 @@ import { buildMosaic, prepareSquarePhoto, type PreparedPhoto } from "@/lib/mosai
 import { getSiteSessionId } from "@/lib/site-tracking";
 import { Sparkles, Type, Upload, X, Download, Loader2, RectangleVertical, ImageIcon } from "lucide-react";
 import { toast } from "sonner";
+import { heError } from "@/lib/he-errors";
 
 export const Route = createFileRoute("/collage-text")({
   beforeLoad: () => requireOption("site_collages"),
@@ -167,7 +168,7 @@ function MosaicTextMaker() {
           ctx?.drawImage(canvas, 0, 0);
         }
       } catch (e: any) {
-        if (!cancelled) toast.error(e?.message ?? "יצירת הפסיפס נכשלה, נסי שוב");
+        if (!cancelled) toast.error(heError(e, "יצירת הפסיפס נכשלה, נסי שוב"));
       } finally {
         if (!cancelled) setRendering(false);
       }
@@ -243,7 +244,7 @@ function MosaicTextMaker() {
         );
       }
     } catch (e: any) {
-      toast.error(e?.message ?? "ההורדה נכשלה, נסי שוב");
+      toast.error(heError(e, "ההורדה נכשלה, נסי שוב"));
     } finally {
       setDownloading(false);
     }

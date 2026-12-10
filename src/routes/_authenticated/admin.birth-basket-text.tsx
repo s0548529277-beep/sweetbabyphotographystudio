@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { AdminPageHeader, AdminCard } from "@/components/admin/AdminUI";
+import { heError } from "@/lib/he-errors";
 
 export const Route = createFileRoute("/_authenticated/admin/birth-basket-text")({
   component: BirthBasketTextAdmin,
@@ -48,7 +49,7 @@ function BirthBasketTextAdmin() {
       toast.success('נשמר — ישלח אוטומטית למי שלוחצת "מעוניינת במימוש סל לידה"');
       qc.invalidateQueries({ queryKey: ["admin-birth-basket-template"] });
     } catch (e: any) {
-      toast.error(e?.message ?? "השמירה נכשלה");
+      toast.error(heError(e, "השמירה נכשלה"));
     } finally {
       setSaving(false);
     }
@@ -62,7 +63,7 @@ function BirthBasketTextAdmin() {
       toast.success("אופס לנוסח המקורי");
       await qc.invalidateQueries({ queryKey: ["admin-birth-basket-template"] });
     } catch (e: any) {
-      toast.error(e?.message ?? "האיפוס נכשל");
+      toast.error(heError(e, "האיפוס נכשל"));
     } finally {
       setSaving(false);
     }

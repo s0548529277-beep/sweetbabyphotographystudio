@@ -12,6 +12,7 @@ import { getStudioDayBusy } from "@/lib/studio-availability.functions";
 import { placeBooking, computeStudioPrice, qualifiesForNewbornPackage, GUIDANCE_FEES, GUIDANCE_LABELS } from "@/lib/bookings.functions";
 import { submitStudioIntake } from "@/lib/studio-intake.functions";
 import { loadBookingProgress, saveBookingProgress, clearBookingProgress, wizardStartStep } from "@/lib/booking-draft";
+import { heError } from "@/lib/he-errors";
 
 /**
  * Studio booking wizard that lives INSIDE the chat (owner request 2026-11-03: the whole process —
@@ -281,7 +282,7 @@ export function ChatBookingWizard({
       setDone(result);
       onBooked(result);
     } catch (e: any) {
-      const msg = e?.message ?? "שגיאה לא צפויה";
+      const msg = heError(e, "שגיאה לא צפויה");
       setError(msg);
       toast.error("השריון לא נוצר");
     } finally {

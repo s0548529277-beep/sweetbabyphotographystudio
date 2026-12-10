@@ -209,7 +209,7 @@ function Account() {
     setBusy(true);
     const { error } = await supabase.from("profiles").upsert({ id: user!.id, ...profile });
     setBusy(false);
-    if (error) toast.error(error.message);
+    if (error) toast.error(heError(error.message));
     else toast.success("הפרטים נשמרו");
   };
 

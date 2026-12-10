@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Cloud, Loader2, CheckCircle2, AlertTriangle } from "lucide-react";
 import { AdminPageHeader, AdminCard } from "@/components/admin/AdminUI";
 import { getBackupConfigStatus, runManualBackup } from "@/lib/admin-backup.functions";
+import { heError } from "@/lib/he-errors";
 
 export const Route = createFileRoute("/_authenticated/admin/backup")({
   component: BackupAdmin,
@@ -29,7 +30,7 @@ function BackupAdmin() {
       }
       qc.invalidateQueries({ queryKey: ["backup-status"] });
     } catch (e: any) {
-      toast.error(e?.message ?? "הגיבוי נכשל");
+      toast.error(heError(e, "הגיבוי נכשל"));
     } finally {
       setRunning(false);
     }

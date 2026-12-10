@@ -12,6 +12,7 @@ import { LANDING_DEFAULTS } from "@/routes/go.$funnel";
 import { Copy, ExternalLink, HelpCircle, Link2, MessageSquarePlus, Palette, Wand2 } from "lucide-react";
 import { AdminPageHeader, AdminCard, AdminChips } from "@/components/admin/AdminUI";
 import { GalleryImagePicker as ImagePicker } from "@/components/GalleryImagePicker";
+import { heError } from "@/lib/he-errors";
 
 // עורך משפכים: texts, answers, photos, own questions and colours of the four funnels. Scoring / recommendations stay in code.
 
@@ -58,7 +59,7 @@ function FunnelEditor() {
       qc.invalidateQueries({ queryKey: ["funnel-overrides"] });
       qc.invalidateQueries({ queryKey: ["funnel-overrides-admin"] });
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "השמירה נכשלה");
+      toast.error(heError(e, "השמירה נכשלה"));
     } finally {
       setSaving(false);
     }

@@ -127,7 +127,7 @@ function UploadSection({
       toast.success("התמונות הועלו");
       onChanged();
     } catch (e: any) {
-      toast.error(e?.message ?? "העלאה נכשלה");
+      toast.error(heError(e, "העלאה נכשלה"));
     } finally {
       setUploading(false);
       setUploadProgress(null);
@@ -140,7 +140,7 @@ function UploadSection({
       await removeImage({ data: { id } });
       onChanged();
     } catch (e: any) {
-      toast.error(e?.message ?? "מחיקה נכשלה");
+      toast.error(heError(e, "מחיקה נכשלה"));
     }
   };
 
@@ -269,7 +269,7 @@ function PhotoSettingsCard({ order, onSaved }: { order: any; onSaved: () => void
       toast.success("הגדרות הבחירה נשמרו");
       onSaved();
     } catch (e: any) {
-      toast.error(e?.message ?? "השמירה נכשלה");
+      toast.error(heError(e, "השמירה נכשלה"));
     } finally {
       setBusy(false);
     }
@@ -663,7 +663,7 @@ function OutdoorOrderGallery() {
       await setClientStep({ data: { id: orderId, clientStep: step } });
       refreshOrder();
     } catch (e: any) {
-      toast.error(e?.message ?? "העדכון נכשל");
+      toast.error(heError(e, "העדכון נכשל"));
     }
   };
 
@@ -674,7 +674,7 @@ function OutdoorOrderGallery() {
       if (res.ok) toast.success("החוזה נשלח מחדש");
       else toast.error("שליחת החוזה נכשלה");
     } catch (e: any) {
-      toast.error(e?.message ?? "שליחת החוזה נכשלה");
+      toast.error(heError(e, "שליחת החוזה נכשלה"));
     } finally {
       setResending(false);
     }

@@ -39,6 +39,18 @@ export async function lookupCallerProfile(callerPhone: string): Promise<CallerPr
     if (!match) return null;
 
     const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" });
+    // The auth e-mail lookup only needs match.id, so it starts together with the
+    // upcoming booking/order queries instead of after them (one round trip less
+    // on every recognized call; it never rejects, a failure just means no e-mail).
+    const emailPromise: Promise<string | null> = (async () => {
+      try {
+        const { data: authUser } = await supabaseAdmin.auth.admin.getUserById(match.id as string);
+        return authUser?.user?.email ?? null;
+      } catch (e) {
+        console.error("[SWEETBABY] caller email lookup failed", e);
+        return null;
+      }
+    })();
     const [{ data: booking }, { data: order }] = await Promise.all([
       supabaseAdmin
         .from("bookings")
@@ -73,13 +85,7 @@ export async function lookupCallerProfile(callerPhone: string): Promise<CallerPr
     // what supabaseAdmin is) so a recognized returning caller never has to
     // spell her email out loud on the phone at all — see runVoiceTurn's use
     // of caller.email below.
-    let email: string | null = null;
-    try {
-      const { data: authUser } = await supabaseAdmin.auth.admin.getUserById(match.id as string);
-      email = authUser?.user?.email ?? null;
-    } catch (e) {
-      console.error("[SWEETBABY] caller email lookup failed", e);
-    }
+    const email = await emailPromise;
 
     return { userId: match.id as string, name: ((match as any).full_name as string | null) || null, email, upcomingText };
   } catch (e) {

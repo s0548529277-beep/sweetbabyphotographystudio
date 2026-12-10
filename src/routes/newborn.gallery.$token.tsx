@@ -22,6 +22,7 @@ import { AllPhotosUnlockPanel } from "@/components/AllPhotosUnlockPanel";
 import { StepTracker } from "@/components/StepTracker";
 import { CLIENT_STEPS, CLIENT_STEP_HINTS } from "@/lib/gallery-steps";
 import michalLogoWordmark from "@/assets/michal-logo-wordmark.png";
+import { heError } from "@/lib/he-errors";
 
 /** Reads a File as base64 (no data: prefix) — needed because submitNewbornUnlockReceiptByToken has to carry the file over as a plain server-fn argument (a newborn visitor has no Supabase session for a direct authenticated Storage upload, see that function's own doc comment). */
 function fileToBase64(file: File): Promise<string> {
@@ -94,7 +95,7 @@ function GalleryCodeGate({ token, onVerified }: { token: string; onVerified: () 
       setMaskedEmail(res.maskedEmail);
       toast.success("הקוד נשלח למייל");
     } catch (e: any) {
-      toast.error(e?.message ?? "שליחת הקוד נכשלה");
+      toast.error(heError(e, "שליחת הקוד נכשלה"));
     } finally {
       setBusy(false);
     }
@@ -107,7 +108,7 @@ function GalleryCodeGate({ token, onVerified }: { token: string; onVerified: () 
       if (res.deviceKey) setGalleryDeviceKey(token, res.deviceKey);
       onVerified();
     } catch (e: any) {
-      toast.error(e?.message ?? "האימות נכשל");
+      toast.error(heError(e, "האימות נכשל"));
     } finally {
       setBusy(false);
     }
@@ -178,7 +179,7 @@ function PhotoNote({ token, img, onSaved }: { token: string; img: Img; onSaved: 
       await save({ data: { token, deviceKey: getGalleryDeviceKey(token), imageId: img.id, note: value } });
       onSaved();
     } catch (e: any) {
-      toast.error(e?.message ?? "שמירת ההערה נכשלה");
+      toast.error(heError(e, "שמירת ההערה נכשלה"));
     } finally {
       setSaving(false);
     }
@@ -251,7 +252,7 @@ function AlbumDetailsForm({ token, details, onSaved }: { token: string; details:
       setEditing(false);
       onSaved();
     } catch (e: any) {
-      toast.error(e?.message ?? "השליחה נכשלה, נסי שוב");
+      toast.error(heError(e, "השליחה נכשלה, נסי שוב"));
     } finally {
       setSaving(false);
     }
@@ -402,7 +403,7 @@ function ProofSection({
       await toggleProof({ data: { token, deviceKey: getGalleryDeviceKey(token), imageId: img.id, selected: !img.selected } });
       onRefetch();
     } catch (e: any) {
-      toast.error(e?.message ?? "העדכון נכשל, נסי שוב");
+      toast.error(heError(e, "העדכון נכשל, נסי שוב"));
     }
   };
 
@@ -423,7 +424,7 @@ function ProofSection({
       onRefetch();
       toast.success(<>תודה! הבחירה שלך נשלחה אליי <ColorHeart kind="michal" /></>);
     } catch (e: any) {
-      toast.error(e?.message ?? "משהו השתבש, נסי שוב");
+      toast.error(heError(e, "משהו השתבש, נסי שוב"));
     } finally {
       setFinishing(false);
     }
@@ -598,7 +599,7 @@ function EditedSection({
       onRefetch();
       await downloadPhotosAsZip(photos, { watermark, zipName: `${contactName || "האלבום-שלי"}.zip`, onProgress: (done, total) => setZipping({ done, total }) });
     } catch (e: any) {
-      toast.error(e?.message ?? "הורדת האלבום נכשלה");
+      toast.error(heError(e, "הורדת האלבום נכשלה"));
     } finally {
       setZipping(null);
     }

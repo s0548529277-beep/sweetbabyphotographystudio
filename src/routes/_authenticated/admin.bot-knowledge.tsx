@@ -7,6 +7,7 @@ import { addBotKnowledgeNote, deleteBotKnowledgeNote, listBotKnowledgeNotes } fr
 import { Button } from "@/components/ui/button";
 import { BookOpen, BrainCircuit, Loader2, Plus, StickyNote, Trash2 } from "lucide-react";
 import { AdminPageHeader, AdminCard, EmptyState } from "@/components/admin/AdminUI";
+import { heError } from "@/lib/he-errors";
 
 export const Route = createFileRoute("/_authenticated/admin/bot-knowledge")({
   component: BotKnowledgeAdmin,
@@ -49,7 +50,7 @@ function BotKnowledgeAdmin() {
       qc.invalidateQueries({ queryKey: ["bot-knowledge-notes"] });
       toast.success("נוסף — הבוט ישתמש בזה כבר מהשיחה הבאה");
     } catch (e: any) {
-      toast.error(e?.message ?? "ההוספה נכשלה");
+      toast.error(heError(e, "ההוספה נכשלה"));
     } finally {
       setAdding(false);
     }
@@ -62,7 +63,7 @@ function BotKnowledgeAdmin() {
       await runDelete({ data: { id } });
       qc.invalidateQueries({ queryKey: ["bot-knowledge-notes"] });
     } catch (e: any) {
-      toast.error(e?.message ?? "המחיקה נכשלה");
+      toast.error(heError(e, "המחיקה נכשלה"));
     } finally {
       setDeletingId(null);
     }

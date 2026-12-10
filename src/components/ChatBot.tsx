@@ -46,6 +46,7 @@ import { Shimmer } from "@/components/ai-elements/shimmer";
 import { useSiteIcon } from "@/lib/page-images";
 import botAntennaHeart from "@/assets/bot-antenna-heart.png";
 import heartIcon from "@/assets/heart-gradient.png";
+import { heError } from "@/lib/he-errors";
 
 type ChatUi = {
   photos?: Array<{ url: string; caption: string }>;
@@ -567,7 +568,7 @@ export function ChatBot() {
       setDoneActions((s) => new Set(s).add(key));
       toast.success("עודכן ✓");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "העדכון נכשל");
+      toast.error(heError(e, "העדכון נכשל"));
     }
   };
 

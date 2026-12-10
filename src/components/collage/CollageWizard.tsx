@@ -56,6 +56,7 @@ import {
   type StickerKind,
 } from "@/lib/collage-decor";
 import { getSiteSessionId } from "@/lib/site-tracking";
+import { heError } from "@/lib/he-errors";
 
 
 type Step = 1 | 2 | 3 | 4;
@@ -428,7 +429,7 @@ export function CollageWizard() {
       }
       toast.success("הקולאז׳ ירד למכשיר שלך");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "ההורדה נכשלה, נסי שוב");
+      toast.error(heError(error, "ההורדה נכשלה, נסי שוב"));
     } finally {
       setDownloading(false);
     }
@@ -444,7 +445,7 @@ export function CollageWizard() {
       }
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") return;
-      toast.error(error instanceof Error ? error.message : "השיתוף נכשל, נסי שוב");
+      toast.error(heError(error, "השיתוף נכשל, נסי שוב"));
     } finally {
       setSharing(false);
     }

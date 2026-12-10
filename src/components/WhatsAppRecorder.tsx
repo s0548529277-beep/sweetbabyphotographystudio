@@ -1,6 +1,7 @@
 // Records a voice note or a short video right in the browser and hands the finished file to the chat for sending
 // (like WhatsApp / Telegram: record, listen / watch, then send or discard). Formats are chosen so WhatsApp accepts the file
 // (see whatsapp-recording.ts); a browser that cannot record such a file does not show the buttons at all.
+import { hebrewSendError } from "@/lib/whatsapp-errors";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2, Send, Square, Trash2, Mic, Video as VideoIcon, RotateCcw } from "lucide-react";
 import {
@@ -79,7 +80,7 @@ export function WhatsAppRecorder({
       setPreview({ url: URL.createObjectURL(file), file });
       setPhase("review");
     } catch (e: any) {
-      setError(e?.message ?? "ההקלטה נכשלה");
+      setError(hebrewSendError(e, "ההקלטה נכשלה"));
       setPhase("review");
     }
   }, [kind, mime]);
@@ -121,7 +122,7 @@ export function WhatsAppRecorder({
           ? "הדפדפן חסם את המיקרופון / המצלמה. אפשר להתיר בסמל הנעילה שליד כתובת האתר."
           : e?.name === "NotFoundError"
             ? "לא נמצא מיקרופון או מצלמה במכשיר הזה."
-            : (e?.message ?? "לא הצלחתי להתחיל הקלטה"),
+            : hebrewSendError(e, "לא הצלחתי להתחיל הקלטה"),
       );
       setPhase("review");
     }

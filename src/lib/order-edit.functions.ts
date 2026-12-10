@@ -12,6 +12,7 @@ import {
   type OrderChanges,
 } from "@/lib/order-edit";
 import { naiveHHMM, naiveIsraelMs } from "@/lib/naive-time";
+import { heError } from "@/lib/he-errors";
 
 /**
  * Customer edits of her own studio booking / props order (owner request 2026-11-14).
@@ -712,7 +713,7 @@ export const previewOrderEdit = createServerFn({ method: "POST" })
       const v = await validateOrderChanges(supabaseAdmin as any, row, changes);
       return { ok: true, delta: v.delta, newTotal: Math.max(0, Number(row.total) + v.delta), needsApproval: false };
     } catch (e) {
-      return { ok: false, error: e instanceof Error ? e.message : "לא ניתן לבצע את השינוי" };
+      return { ok: false, error: heError(e, "לא ניתן לבצע את השינוי") };
     }
   });
 

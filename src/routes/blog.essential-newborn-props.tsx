@@ -129,7 +129,7 @@ function EssentialNewbornPropsGuide() {
       <Header />
 
       <article className="container-page py-14 flex-1 max-w-4xl mx-auto">
-        <nav className="text-xs tracking-[0.3em] uppercase text-forest/70 mb-4 flex items-center gap-2" aria-label="breadcrumb">
+        <nav className="text-xs tracking-[0.3em] uppercase text-forest/70 mb-4 flex items-center gap-2" aria-label="מיקום באתר">
           <Link to="/" className="hover:text-primary">Sweetbaby</Link>
           <span>·</span>
           <span>מדריך</span>

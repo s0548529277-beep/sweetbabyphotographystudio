@@ -8,6 +8,7 @@ import { confirmNewbornContractByToken, getNewbornContractStatusByToken } from "
 import { getContractForSigning, submitContractSigning } from "@/lib/contract-signing.functions";
 import { PAYMENT_OPTIONS, PUBLISH_OPTIONS } from "@/lib/contract-answers";
 import michalLogoWordmark from "@/assets/michal-logo-wordmark.png";
+import { heError } from "@/lib/he-errors";
 
 // Section-by-section contract signing — owner request 2026-10-26: the client
 // ticks "קראתי" next to every section, and only when all are ticked can she
@@ -132,7 +133,7 @@ function ContractSigningPage() {
       else await submitOther({ data: { kind: kind as "photo" | "outdoor", token, readCount: read.size, answers } });
       setSent(true);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "השליחה לא הצליחה, אפשר לנסות שוב");
+      setError(heError(e, "השליחה לא הצליחה, אפשר לנסות שוב"));
     } finally {
       setSending(false);
     }

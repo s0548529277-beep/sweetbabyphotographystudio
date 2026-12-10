@@ -10,7 +10,7 @@ type Row = Record<string, any>;
 
 type FakeState = {
   session: { messages: Array<{ role: string; content: string }>; handoff_requested_at: string | null } | null;
-  inboundMedia: Array<{ wa_message_id: string }>;
+  inboundMedia: Array<{ wa_message_id: string; media_type?: string }>;
   recentOut: Row[];
   /** Simulates a live table that has no sent_by column yet. */
   noSentByColumn: boolean;

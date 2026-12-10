@@ -141,14 +141,14 @@ export const setBotVoiceGender = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-/** Whether the "thinking filler" (say something right away, then do the real AI work on the follow-up hit) is on for the Yemot line — see THINKING_FILLER_KEY's doc comment in voice-phrases.server.ts. Defaults ON (missing row = on) — an explicit "off" row is the only way to disable it. Twilio's channel is unaffected — its <Gather> already has its own natural "one moment" framing built into how it prompts, not Yemot's two-hit re-listen pattern. */
+/** Whether the "thinking filler" (say something right away, then do the real AI work on the follow-up hit) is on for the Yemot line — see THINKING_FILLER_KEY's doc comment in voice-phrases.server.ts. Defaults OFF since 2026-12-10 (missing row = off) — an explicit "on" row turns it on. Twilio's channel is unaffected — its <Gather> already has its own natural "one moment" framing built into how it prompts, not Yemot's two-hit re-listen pattern. */
 export const getThinkingFillerEnabled = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<ThinkingFillerMode> => {
     await assertAdmin(context.supabase, context.userId);
     const { data, error } = await context.supabase.from("voice_bot_phrases").select("value").eq("key", THINKING_FILLER_KEY).maybeSingle();
     if (error) throw new Error(error.message);
-    return data?.value === "off" ? "off" : "on";
+    return data?.value === "on" ? "on" : "off";
   });
 
 export const setThinkingFillerEnabled = createServerFn({ method: "POST" })

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Eye, Loader2, Pencil, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { heError } from "@/lib/he-errors";
 
 export type ContractEdits = { sectionEdits?: Record<string, string>; customText?: string };
 export type ContractPreview = {
@@ -60,7 +61,7 @@ export function ContractPreviewButton({
       setEditing(false);
       setOpen(true);
     } catch (e: any) {
-      toast.error(e?.message ?? "לא ניתן להציג תצוגה מקדימה");
+      toast.error(heError(e, "לא ניתן להציג תצוגה מקדימה"));
     } finally {
       setBusy(false);
     }
@@ -72,7 +73,7 @@ export function ContractPreviewButton({
       const r = await load(buildEdits());
       setResult(r);
     } catch (e: any) {
-      toast.error(e?.message ?? "הרענון נכשל");
+      toast.error(heError(e, "הרענון נכשל"));
     } finally {
       setBusy(false);
     }
@@ -93,7 +94,7 @@ export function ContractPreviewButton({
       toast.success("החוזה עם השינויים נשלח");
       setOpen(false);
     } catch (e: any) {
-      toast.error(e?.message ?? "השליחה נכשלה");
+      toast.error(heError(e, "השליחה נכשלה"));
     } finally {
       setBusy(false);
     }

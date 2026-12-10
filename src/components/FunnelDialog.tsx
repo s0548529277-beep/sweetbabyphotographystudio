@@ -20,6 +20,7 @@ import { getFunnelOverrides, getFunnelSettings, submitFunnelLead } from "@/lib/f
 import { applyFunnelQuestions, applyFunnelTheme, type FunnelOverrides } from "@/lib/funnel-overrides";
 import { FUNNEL_THEMES, type FunnelTheme } from "@/lib/funnel-theme";
 import { openSignupWheel } from "@/components/NewsletterPopup";
+import { heError } from "@/lib/he-errors";
 
 const OPEN_EVENT = "sweetbaby-open-funnel";
 
@@ -258,7 +259,7 @@ export function FunnelDialog() {
       });
       setPhase("done");
     } catch (err) {
-      toast.error(err instanceof Error && err.message ? err.message : "לא הצלחנו לשמור, נסי שוב בעוד רגע");
+      toast.error(heError(err, "לא הצלחנו לשמור, נסי שוב בעוד רגע"));
     } finally {
       setSending(false);
     }

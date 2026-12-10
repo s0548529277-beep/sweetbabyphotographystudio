@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { sendManualTzintuk } from "@/lib/tzintuk.functions";
+import { heError } from "@/lib/he-errors";
 
 /**
  * Admin-only manual tzintuk for photography clients (newborn / outdoor /
@@ -28,7 +29,7 @@ export function TzintukButton({ phone, name }: { phone?: string | null; name?: s
         setMessage("");
       } else toast.error("הצינתוק לא נשלח — פרטים בהתראות");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "שגיאה בשליחת צינתוק");
+      toast.error(heError(e, "שגיאה בשליחת צינתוק"));
     } finally {
       setBusy(false);
     }

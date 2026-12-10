@@ -10,6 +10,7 @@ import { inspirationFor } from "@/lib/inspiration";
 import catalog from "@/data/studio-catalog.json";
 import michalPhotos from "@/data/michal-photos.json";
 import { AdminPageHeader, AdminCard, EmptyState } from "@/components/admin/AdminUI";
+import { heError } from "@/lib/he-errors";
 
 export const Route = createFileRoute("/_authenticated/admin/inspiration")({
   component: AdminInspirationPage,
@@ -79,7 +80,7 @@ function AdminInspirationPage() {
       storage_path: storagePath ?? null,
       sort_order: forSku.length + 1,
     });
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(heError(error.message));
     toast.success(`נוספה תמונה למק״ט ${sku}`);
     refresh();
   };
@@ -95,7 +96,7 @@ function AdminInspirationPage() {
         await addUrl(url, file.name.replace(/\.[^.]+$/, ""), "upload", path);
         ok++;
       } catch (e: any) {
-        toast.error(`${file.name}: ${e.message ?? "שגיאה בהעלאה"}`);
+        toast.error(`${file.name}: ${heError(e, "שגיאה בהעלאה")}`);
       }
     }
     setBusy(false);
@@ -106,7 +107,7 @@ function AdminInspirationPage() {
   const remove = async (id: string, storagePath: string | null) => {
     if (!confirm("להסיר את התמונה מהמק״ט?")) return;
     const { error } = await supabase.from("item_inspiration_images").delete().eq("id", id);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(heError(error.message));
     if (storagePath) await supabase.storage.from("items").remove([storagePath]);
     toast.success("הוסר");
     refresh();

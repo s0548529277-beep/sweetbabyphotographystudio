@@ -17,6 +17,7 @@ import { LEAD_STAGES, LEAD_STATUS_KEYS, OPEN_LEAD_STAGES } from "@/lib/lead-stat
 import { isOwnerTestContact } from "@/lib/lead-exclusions";
 import { LeadScoreBadge, LeadScoreCard, useLeadScoring } from "@/components/admin/LeadScore";
 import { fromInquiryLead } from "@/lib/lead-score";
+import { heError } from "@/lib/he-errors";
 
 // Inquiry leads (table public.inquiry_leads — NOT public.leads, which is the
 // older newsletter sign-up table). Filled automatically every hour by the
@@ -236,7 +237,7 @@ function LeadsAdmin() {
       else if (r.reason === "no_email") toast.error("אין אימייל להזמנה הזו — אפשר לשלוח בוואטסאפ");
       else toast.info("המקדמה כבר שולמה או שההזמנה בוטלה");
     } catch (e: any) {
-      toast.error(e?.message ?? "השליחה נכשלה");
+      toast.error(heError(e, "השליחה נכשלה"));
     } finally {
       setRemindingId(null);
     }
@@ -322,7 +323,7 @@ function LeadsAdmin() {
       // remind_at ("תזכירי לי מחר") only lives while the lead is parked; any other stage clears it.
       .update({ ...patch, ...(patch.status && patch.status !== "follow_up" ? { remind_at: null } : {}), updated_at: new Date().toISOString() } as never)
       .eq("id", id);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(heError(error.message));
     qc.invalidateQueries({ queryKey: ["admin-inquiry-leads"] });
   };
 
@@ -336,7 +337,7 @@ function LeadsAdmin() {
       source: draft.source,
       message: draft.message || null,
     } as never);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(heError(error.message));
     toast.success("הליד נוסף");
     setDraft({ name: "", phone: "", email: "", topic: "newborn", source: "phone", message: "" });
     setAdding(false);

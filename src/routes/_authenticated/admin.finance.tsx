@@ -46,6 +46,7 @@ import { MaaserCard } from "@/components/finance/MaaserCard";
 import { AmountBreakdown } from "@/components/finance/AmountBreakdown";
 import { AdminPageHeader, EmptyState, AdminChips } from "@/components/admin/AdminUI";
 import type { MaaserTxn } from "@/lib/maaser";
+import { heError } from "@/lib/he-errors";
 
 export const Route = createFileRoute("/_authenticated/admin/finance")({
   component: FinanceAdmin,
@@ -522,8 +523,8 @@ function FinanceAdmin() {
     ]);
     setImportBusy(false);
 
-    if (expenseResult.error) return toast.error(expenseResult.error.message);
-    if (incomeResult.error) return toast.error(incomeResult.error.message);
+    if (expenseResult.error) return toast.error(heError(expenseResult.error.message));
+    if (incomeResult.error) return toast.error(heError(incomeResult.error.message));
 
     // "קבוע": the line was saved above for its own month; also create the monthly template, marked as already
     // generated for that month so the scheduler does not add the same month twice.
@@ -543,7 +544,7 @@ function FinanceAdmin() {
     let recurringSaved = 0;
     if (recurringRows.length > 0) {
       const rec = await (supabase as any).from("recurring_expenses").insert(recurringRows);
-      if (rec.error) toast.error(`ההוצאות יובאו אבל ההוצאה הקבועה לא נשמרה: ${rec.error.message}`);
+      if (rec.error) toast.error(`ההוצאות יובאו אבל ההוצאה הקבועה לא נשמרה: ${heError(rec.error.message)}`);
       else {
         recurringSaved = recurringRows.length;
         qc.invalidateQueries({ queryKey: ["admin-recurring-expenses"] });
@@ -669,7 +670,7 @@ function FinanceAdmin() {
       day_of_month: day,
       is_personal: recurringForm.is_personal,
     });
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(heError(error.message));
     toast.success("ההוצאה הקבועה נוספה — תיווצר אוטומטית כל חודש");
     setRecurringForm({ ...recurringForm, title: "", amount: "" });
     qc.invalidateQueries({ queryKey: ["admin-recurring-expenses"] });
@@ -677,14 +678,14 @@ function FinanceAdmin() {
 
   const toggleRecurringActive = async (id: string, active: boolean) => {
     const { error } = await (supabase as any).from("recurring_expenses").update({ active }).eq("id", id);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(heError(error.message));
     qc.invalidateQueries({ queryKey: ["admin-recurring-expenses"] });
   };
 
   const deleteRecurringExpense = async (id: string) => {
     if (!confirm("למחוק את ההוצאה הקבועה הזו? זה לא ישפיע על הוצאות שכבר נוצרו בעבר.")) return;
     const { error } = await (supabase as any).from("recurring_expenses").delete().eq("id", id);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(heError(error.message));
     qc.invalidateQueries({ queryKey: ["admin-recurring-expenses"] });
   };
 
@@ -1100,7 +1101,7 @@ function FinanceAdmin() {
       if (/does not exist/i.test(error.message ?? "")) {
         toast.error("העדכון עדיין לא נתמך בבסיס הנתונים — נסי שוב בעוד כמה דקות");
       } else {
-        toast.error(error.message);
+        toast.error(heError(error.message));
       }
       return;
     }
@@ -1135,7 +1136,7 @@ function FinanceAdmin() {
         is_personal: form.is_personal,
       },
     ]);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(heError(error.message));
     if (schemaFallback) {
       toast.warning("ההוצאה נוספה, אבל הסימון אישי/עסק עדיין לא נשמר — יש לעדכן שוב בעוד כמה דקות");
     } else {
@@ -1163,7 +1164,7 @@ function FinanceAdmin() {
         is_personal: debtForm.is_personal,
       },
     ]);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(heError(error.message));
     if (schemaFallback) {
       toast.warning("הנתון נשמר, אבל הסימון אישי/עסק עדיין לא נשמר — יש לעדכן שוב בעוד כמה דקות");
     } else {
@@ -1187,7 +1188,7 @@ function FinanceAdmin() {
         is_personal: income.is_personal,
       },
     ]);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(heError(error.message));
     if (schemaFallback) {
       toast.warning("ההכנסה נוספה, אבל הסימון אישי/עסק עדיין לא נשמר — יש לעדכן שוב בעוד כמה דקות");
     } else {
@@ -1201,7 +1202,7 @@ function FinanceAdmin() {
     if (!t.removable) return;
     const realId = t.id.slice(2);
     const { error } = await supabase.from(t.removable).delete().eq("id", realId);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(heError(error.message));
     qc.invalidateQueries({ queryKey: ["admin-finance"] });
   };
 
@@ -1209,7 +1210,7 @@ function FinanceAdmin() {
     if (!t.debt) return;
     const realId = t.id.slice(2);
     const { error } = await supabase.from("expenses").update({ is_paid: true }).eq("id", realId);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(heError(error.message));
     toast.success("סומן כשולם");
     qc.invalidateQueries({ queryKey: ["admin-finance"] });
   };

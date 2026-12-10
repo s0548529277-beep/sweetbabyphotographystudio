@@ -10,6 +10,8 @@ import { afterHoursNotice, nightGreetingKey, nightOpening } from "@/lib/voice-af
 import { personalizedGreeting } from "@/lib/voice-caller.server";
 import { consumePendingVoiceNotification } from "@/lib/voice-pending-notification.server";
 import { startNoAiBooking, continueNoAiBooking, currentNbQuestion, isNbStage, NB_TAP_STAGES, type DraftBooking, type NbInputMode } from "@/lib/voice-noai-booking.server";
+import { isWaStage, runWaStage, waEntryStep, waRepromptFor, WA_PROMPTS, WA_STAGE_INPUT, type WaDraft, type WaStage, type WaStep } from "@/lib/voice-whatsapp-admin.server";
+import { isAdminVoiceCaller } from "@/lib/voice-admin.server";
 
 // Keypad-only main menu ("dtmf" menu mode, MENU_MODE_KEY in
 // voice-phrases.server.ts) — added per a direct report that speech
@@ -206,6 +208,15 @@ async function handle(request: Request): Promise<Response> {
   setYemotAudioPlan(audioActive ? buildAudioPlan(voiceCfg.voiceAudio.prefix, voiceCfg.voiceAudio.ext, voiceCfg.voiceAudio.voice) : null);
   const menuTap = audioActive ? RECORDED_MENU_TAP : MENU_DTMF_TAP;
   const confirmTap = audioActive ? RECORDED_CONFIRM_TAP : LEAVE_MSG_DTMF_CONFIRM_TAP;
+  // Hidden WhatsApp menu (digit 8, owner numbers only — voice-whatsapp-admin.server.ts): how each of its stages is listened to.
+  // A typed phone number is 9-12 digits finished with # (never auto-submitted before 12), so Yemot's own digit-count check
+  // is not used (min 1) — the stage itself says "המספר לא תקין" for a wrong one.
+  const waListen = (stage: WaStage, say: string): Response => {
+    const input = WA_STAGE_INPUT[stage];
+    if (input.kind === "speech") return yemotSayAndListen(say);
+    if (input.kind === "phone") return yemotSayAndListenTap(say, { minDigits: 1, maxDigits: 12, secWait: 15, allowEmpty: audioActive });
+    return yemotSayAndListenTap(say, audioActive ? { minDigits: 1, maxDigits: 1, allowEmpty: true } : { digitsAllowed: input.allowed, minDigits: 1, maxDigits: 1 });
+  };
   const noAiBookingEnabled = noAiBookingMode !== "off";
   const nbInputMode: NbInputMode = noAiBookingMode === "dtmf" ? "dtmf" : "speech";
 
@@ -231,7 +242,7 @@ async function handle(request: Request): Promise<Response> {
     // as runOpenTurn used to note inline — a rejection here must hit this
     // function's own caller's try/catch, never escape raw.
     const runDeferredAiTurn = async (fullMessages: VoiceMessage[], phone: string): Promise<Response> => {
-      const { text, action }: VoiceTurnResult = await runVoiceTurn(fullMessages, phone);
+      const { text, action }: VoiceTurnResult = await runVoiceTurn(fullMessages, phone, { botVoiceGender: voiceCfg.botVoiceGender });
       const updatedMessages: VoiceMessage[] = [...fullMessages, { role: "assistant", content: text }];
       if (action === "transfer") {
         await upsertVoiceSession(supabaseAdmin, {
@@ -344,6 +355,29 @@ async function handle(request: Request): Promise<Response> {
       // with yemotSayAndListenTap too; re-issue the same tap prompt on
       // silence instead of falling through to the generic speech-mode
       // didnt_hear below, which would silently bump her out of keypad mode.
+      if (isWaStage(existingStage)) {
+        const draft = ((existing as any).draft_booking as WaDraft | null) ?? null;
+        const input = WA_STAGE_INPUT[existingStage];
+        const base = waRepromptFor(existingStage, draft);
+        const keep = draft as unknown as DraftBooking | null;
+        if (input.kind === "speech") {
+          // Silence while dictating a message: ask once more, then back to the WhatsApp menu.
+          const retried = priorMessages[priorMessages.length - 1]?.content.startsWith("לא שמעתי");
+          const nextStage: WaStage = retried ? "wa_menu" : existingStage;
+          const say = retried ? `לא שמעתי. ${WA_PROMPTS.P_MENU}` : `לא שמעתי. ${base}`;
+          await upsertVoiceSession(supabaseAdmin, { call_sid: callSid, from_number: phone, messages: [...priorMessages, { role: "assistant", content: say }], stage: nextStage, draft_booking: retried ? ({ wa: true } as unknown as DraftBooking) : keep });
+          return waListen(nextStage, say);
+        }
+        if (audioActive) {
+          if (trailingNoChoiceCount(priorMessages) >= NO_CHOICE_MAX_REPEATS) return yemotSayAndHangup(VOICE_AUDIO_TEXTS.silence_goodbye);
+          const say = `${VOICE_AUDIO_TEXTS.no_choice} ${base}`;
+          await upsertVoiceSession(supabaseAdmin, { call_sid: callSid, from_number: phone, messages: [...priorMessages, { role: "assistant", content: say }], stage: existingStage, draft_booking: keep });
+          return waListen(existingStage, say);
+        }
+        await upsertVoiceSession(supabaseAdmin, { call_sid: callSid, from_number: phone, messages: priorMessages, stage: existingStage, draft_booking: keep });
+        return waListen(existingStage, base);
+      }
+
       if (DTMF_MENU_STAGES.has(existingStage)) {
         if (audioActive) {
           const plan = planNoChoice(existingStage as "menu_dtmf" | "leaving_message_dtmf_confirm", priorMessages, phrases);
@@ -522,6 +556,23 @@ async function handle(request: Request): Promise<Response> {
       return yemotSayAndListenTap(text, menuTap);
     };
 
+    // One step of the hidden WhatsApp menu -> a Yemot directive (the steps come from runWaStage / waEntryStep).
+    const respondWa = async (step: WaStep, userText: string): Promise<Response> => {
+      if (step.kind === "hangup") return yemotSayAndHangup(step.say);
+      if (step.kind === "back") {
+        const text = `${step.say} ${phrases.menu_prompt_dtmf}`;
+        await save([...priorMessages, { role: "user", content: userText }, { role: "assistant", content: text }], "menu_dtmf");
+        return yemotSayAndListenTap(text, menuTap);
+      }
+      // Recorded "no choice" before repeating a keypad question that got an unusable digit; stops after three in a row.
+      const noChoice = step.invalid && audioActive && WA_STAGE_INPUT[step.stage].kind === "tap";
+      if (noChoice && trailingNoChoiceCount(priorMessages) >= NO_CHOICE_MAX_REPEATS) return yemotSayAndHangup(VOICE_AUDIO_TEXTS.silence_goodbye);
+      const say = noChoice ? `${VOICE_AUDIO_TEXTS.no_choice} ${step.say}` : step.say;
+      const turns: VoiceMessage[] = noChoice ? [{ role: "assistant", content: say }] : [{ role: "user", content: userText }, { role: "assistant", content: step.log ?? say }];
+      await save([...priorMessages, ...turns], step.stage, step.draft as unknown as DraftBooking);
+      return waListen(step.stage, say);
+    };
+
     if (stage === "menu_dtmf") {
       // Recorded mode lifts Yemot's own digit filter (see RECORDED_MENU_TAP), so 0, *, # etc. arrive here.
       if (audioActive && !/^[1-9]$/.test(rawDigits)) {
@@ -530,19 +581,21 @@ async function handle(request: Request): Promise<Response> {
         await save(plan.messages, "menu_dtmf");
         return yemotSayAndListenTap(plan.say, menuTap);
       }
-      // Hidden door-code options (owner request 2026-11-14), NOT in the menu text:
-      // 8 = random 4-digit code valid 10 minutes, 7 = random 4-digit code valid 3 hours.
-      // ONLY for the owner's two numbers; anyone else just hears the menu again.
+      // Hidden options (owner request 2026-11-14, extended 2026-12-10), NOT in the menu text, ONLY for the owner's
+      // two numbers (anyone else just hears the menu again):
+      //   7 = random 4-digit door code valid 3 hours
+      //   8 = the WhatsApp menu (send / hear the last messages / the 10-minute door code) — voice-whatsapp-admin.server.ts
       if (rawDigits === "7" || rawDigits === "8") {
         const digitsOnly = (callerPhone || "").replace(/\D/g, "");
         const local = digitsOnly.startsWith("972") ? "0" + digitsOnly.slice(3) : digitsOnly;
         if (local === "0548529277" || local === "0583270184") {
-          const minutes = rawDigits === "8" ? 10 : 180;
+          if (rawDigits === "8") return await respondWa(waEntryStep(), rawDigits);
+          const minutes = 180;
           const { issueAdHocDoorCode } = await import("@/integrations/ttlock/client.server");
           const r = await issueAdHocDoorCode({ label: `פתיחה בטלפון (${minutes} דקות)`, validForMinutes: minutes, digits: 4 });
           if (!r) return yemotSayAndHangup("יצירת הקוד נכשלה, נסו שוב בעוד רגע.");
           const spoken = r.code.split("").join(" ");
-          const validity = rawDigits === "8" ? "עשר דקות" : "שלוש שעות";
+          const validity = "שלוש שעות";
           return yemotSayAndHangup(`הקוד הוא ${spoken}. אני חוזרת, ${spoken}. הקוד בתוקף ל${validity}. הקישו סולמית אחרי הקוד.`);
         }
         return await respondMenuDtmfWithInfo(rawDigits, phrases.menu_prompt_dtmf);
@@ -580,6 +633,15 @@ async function handle(request: Request): Promise<Response> {
       // stage it doesn't recognize, which runs runOpenTurn on her next turn.
       await save([...priorMessages, { role: "user", content: rawDigits }, { role: "assistant", content: phrases.transfer_to_ai_intro }], "chat");
       return yemotSayAndListen(phrases.transfer_to_ai_intro);
+    }
+
+    // ---- Stage 0b2: the hidden WhatsApp menu (digit 8, owner numbers only) ----
+    if (isWaStage(stage)) {
+      // Checked again on every turn (the stage only ever starts for the two owner numbers, but the session row is just data).
+      if (!isAdminVoiceCaller(callerPhone || phone)) return await respondMenuDtmfWithInfo(rawDigits || "0", phrases.menu_prompt_dtmf);
+      const draft = ((session as any).draft_booking as WaDraft | null) ?? null;
+      const step = await runWaStage({ stage, digits: rawDigits, speech, draft });
+      return await respondWa(step, rawDigits || speech);
     }
 
     // ---- Stage 0c: recording the message text for option 1 above ----

@@ -13,6 +13,7 @@ import { ARRIVAL_TEXT_HE } from "./arrival";
 import { PHOTOGRAPHY_SERVICE_TEXT_HE } from "./photography-options";
 import { computeStudioPrice, qualifiesForNewbornPackage } from "./bookings.functions";
 import { publicChatPhotos } from "./chat-gallery";
+import { heError } from "@/lib/he-errors";
 
 // Must match GUIDANCE_FEES in bookings.functions.ts exactly — this used to
 // say premium: 150 here while the real charge (and placeBooking) used 300,
@@ -254,7 +255,7 @@ export function buildAssistantTools(opts?: { isAuthenticated?: boolean; isGuest?
               const hd = new HDate(hebrewDay, hebrewMonth, hebrewYear ?? new HDate().getFullYear());
               day = hd.greg().toISOString().slice(0, 10);
             } catch (e: any) {
-              return { ok: false, message: `לא הצלחתי להמיר את התאריך העברי (${e?.message ?? "שגיאה"}) — בקשי תאריך לועזי.` };
+              return { ok: false, message: `לא הצלחתי להמיר את התאריך העברי (${heError(e, "שגיאה")}) — בקשי תאריך לועזי.` };
             }
           }
           const duration = hours ?? 1;
@@ -482,7 +483,7 @@ export function buildAssistantTools(opts?: { isAuthenticated?: boolean; isGuest?
         } catch (e: any) {
           return {
             ok: false,
-            message: `לא הצלחתי להמיר את התאריך העברי (${e?.message ?? "שגיאה"}) — תבקשי מהלקוחה תאריך לועזי במקום, או תוודאי איתה שוב את היום/החודש/השנה העברית.`,
+            message: `לא הצלחתי להמיר את התאריך העברי (${heError(e, "שגיאה")}) — תבקשי מהלקוחה תאריך לועזי במקום, או תוודאי איתה שוב את היום/החודש/השנה העברית.`,
           };
         }
       },
@@ -589,7 +590,7 @@ ${!opts?.isAuthenticated ? "אין עדיין חיבור (לא חשבון ולא
         } catch (e: any) {
           return {
             ok: false,
-            message: `יצירת השריון נכשלה: ${e?.message ?? "שגיאה לא צפויה"}. אפשר להציע ללקוחה לנסות ישירות דרך /booking, או להפנות אותה ליצירת קשר עם הסטודיו.`,
+            message: `יצירת השריון נכשלה: ${heError(e, "שגיאה לא צפויה")}. אפשר להציע ללקוחה לנסות ישירות דרך /booking, או להפנות אותה ליצירת קשר עם הסטודיו.`,
           };
         }
       },
@@ -674,7 +675,7 @@ ${!opts?.isAuthenticated ? "אין עדיין חיבור (לא חשבון ולא
         } catch (e: any) {
           return {
             ok: false,
-            message: `יצירת ההזמנה נכשלה: ${e?.message ?? "שגיאה לא צפויה"}. אפשר להציע ללקוחה להוסיף לעגלה ולהשלים ב-/cart, או לשלוח הודעה לסטודיו.`,
+            message: `יצירת ההזמנה נכשלה: ${heError(e, "שגיאה לא צפויה")}. אפשר להציע ללקוחה להוסיף לעגלה ולהשלים ב-/cart, או לשלוח הודעה לסטודיו.`,
           };
         }
       },

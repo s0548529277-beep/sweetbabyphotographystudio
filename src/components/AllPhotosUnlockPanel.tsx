@@ -14,6 +14,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { FileArchive, Loader2, Lock, Upload } from "lucide-react";
 import { downloadPhotosAsZip, type ZipPhoto } from "@/lib/photo-zip";
+import { heError } from "@/lib/he-errors";
 
 export function AllPhotosUnlockPanel({
   displayPhotos,
@@ -50,7 +51,7 @@ export function AllPhotosUnlockPanel({
       const photos = fetchPhotos ? await fetchPhotos("display") : displayPhotos;
       await downloadPhotosAsZip(photos, { watermark: false, zipName: `${zipBaseName}-עם-סימן-מים.zip`, onProgress: (done, total) => setZippingWatermarked({ done, total }) });
     } catch (e: any) {
-      toast.error(e?.message ?? "ההורדה נכשלה");
+      toast.error(heError(e, "ההורדה נכשלה"));
     } finally {
       setZippingWatermarked(null);
     }
@@ -62,7 +63,7 @@ export function AllPhotosUnlockPanel({
       const photos = fetchPhotos ? await fetchPhotos("originals") : originalPhotos;
       await downloadPhotosAsZip(photos, { watermark: false, zipName: `${zipBaseName}-איכות-מלאה.zip`, onProgress: (done, total) => setZippingOriginals({ done, total }) });
     } catch (e: any) {
-      toast.error(e?.message ?? "ההורדה נכשלה");
+      toast.error(heError(e, "ההורדה נכשלה"));
     } finally {
       setZippingOriginals(null);
     }
@@ -75,7 +76,7 @@ export function AllPhotosUnlockPanel({
       await onSubmitReceipt(file);
       toast.success("האסמכתא נשלחה — נעדכן אותך ברגע שתאושר");
     } catch (e: any) {
-      toast.error(e?.message ?? "שליחת האסמכתא נכשלה");
+      toast.error(heError(e, "שליחת האסמכתא נכשלה"));
     } finally {
       setSubmittingReceipt(false);
     }

@@ -256,9 +256,11 @@ export const NOAI_BOOKING_ENABLED_KEY = "noai_booking_enabled";
 // yemotSayThenResume now reuses the ordinary `read` (speech-listen)
 // directive instead — the exact same mechanism every other turn in this app
 // already relies on successfully — so there is no new, unconfirmed protocol
-// behavior being bet on here anymore. Defaults ON per direct request; still
-// worth one real test call after deploying this change, same as any other
-// phone-bot behavior change, but not gated behind a manual opt-in anymore.
+// behavior being bet on here anymore.
+//
+// 2026-12-10: the default is OFF again (owner: the spoken filler cut the free
+// conversation on extension 9). A missing row = off; only an explicit "on" row
+// (/admin/voice-bot-text) turns it on.
 export type ThinkingFillerMode = "on" | "off";
 export const THINKING_FILLER_KEY = "thinking_filler_enabled";
 
@@ -298,11 +300,9 @@ export async function getVoiceBotConfig(): Promise<{
   let menuMode: VoiceMenuMode = "ai";
   let noAiBookingMode: NoAiBookingMode = "speech";
   let botVoiceGender: BotVoiceGender = "female";
-  // Defaults ON now that yemotSayThenResume reuses the proven `read`
-  // directive instead of the old unconfirmed bare id_list_message — see
-  // THINKING_FILLER_KEY's doc comment above. An explicit "off" row (an
-  // admin turning it back off at /admin/voice-bot-text) still wins.
-  let thinkingFillerEnabled = true;
+  // Defaults OFF (owner, 2026-12-10: the spoken "רגע אחד" filler cuts the free conversation on
+  // extension 9). An explicit "on" row (an admin turning it on at /admin/voice-bot-text) still wins.
+  let thinkingFillerEnabled = false;
   let thinkingFillerMusicId: string | null = null;
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -317,7 +317,7 @@ export async function getVoiceBotConfig(): Promise<{
       } else if (key === BOT_VOICE_GENDER_KEY) {
         if (row.value === "male") botVoiceGender = "male";
       } else if (key === THINKING_FILLER_KEY) {
-        thinkingFillerEnabled = row.value !== "off";
+        thinkingFillerEnabled = row.value === "on";
       } else if (key === THINKING_FILLER_MUSIC_KEY) {
         thinkingFillerMusicId = (row as { value: string }).value.trim() || null;
       } else if (key === VOICE_AUDIO_MODE_KEY) {

@@ -5,6 +5,7 @@ import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Printer, ArrowRight, Loader2, PlayCircle } from "lucide-react";
 import { StudioGuideModal } from "@/components/StudioGuideModal";
+import { heError } from "@/lib/he-errors";
 
 export const Route = createFileRoute("/_authenticated/orders/$id/receipt")({
   component: ReceiptPage,
@@ -47,7 +48,7 @@ function ReceiptPage() {
         .eq("id", id)
         .maybeSingle();
       if (cancelled) return;
-      if (error) setError(error.message);
+      if (error) setError(heError(error.message));
       else if (!data) setError("ההזמנה לא נמצאה");
       else setOrder(data);
       setLoading(false);

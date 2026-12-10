@@ -3,6 +3,7 @@ import { ImagePlus, Upload, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toSiteMediaUrl } from "@/lib/media-url";
 import galleryFiles from "@/lib/photographer-gallery-files.json";
+import { heError } from "@/lib/he-errors";
 
 const GALLERY_BASE = "https://michalsiboni.co.il/images/gallery/";
 /** Shrinks a photo to at most 1600px (JPEG) before upload, so a phone photo does not weigh 8 MB in a mail / funnel. */
@@ -80,7 +81,7 @@ export function GalleryImagePicker({ value, onChange }: { value?: string | null;
                     onChange(await uploadPhoto(f));
                     setOpen(false);
                   } catch (x: any) {
-                    setErr(x?.message || "ההעלאה נכשלה");
+                    setErr(heError(x, "ההעלאה נכשלה"));
                   } finally {
                     setBusy(false);
                   }

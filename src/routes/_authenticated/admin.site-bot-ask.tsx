@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { Sparkles, MessageCircleQuestion, Send } from "lucide-react";
 import { AdminPageHeader, EmptyState } from "@/components/admin/AdminUI";
+import { heError } from "@/lib/he-errors";
 
 export const Route = createFileRoute("/_authenticated/admin/site-bot-ask")({
   component: SiteBotAskAdmin,
@@ -50,7 +51,7 @@ function SiteBotAskAdmin() {
       await ask({ data: { question: q, history } });
       qc.invalidateQueries({ queryKey: ["site-bot-questions"] });
     } catch (e: any) {
-      toast.error(e?.message ?? "השאלה נכשלה");
+      toast.error(heError(e, "השאלה נכשלה"));
     } finally {
       setAsking(false);
     }

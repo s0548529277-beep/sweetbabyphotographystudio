@@ -77,7 +77,7 @@ function ClientsAdmin() {
       // the real DB/PostgREST error (e.g. a schema-cache mismatch from a
       // migration that hasn't deployed yet) is what's actually diagnosable,
       // not a generic Hebrew fallback.
-      toast.error(e?.message || "פתיחת תהליך התמונות נכשלה", { duration: 10000 });
+      toast.error(heError(e, "פתיחת תהליך התמונות נכשלה"), { duration: 10000 });
     } finally {
       setStartingWorkflowFor(null);
     }

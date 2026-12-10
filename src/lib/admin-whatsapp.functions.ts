@@ -186,6 +186,44 @@ export const resumeWhatsAppBot = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+/**
+ * Uploads a file the admin picked into the private `items` bucket (whatsapp-outgoing/) with the service role and
+ * returns a 7-day signed URL for WhatsApp to fetch. This runs on the server so the browser never has to reach the
+ * storage host directly (NetFree / other filters block it, which made every file send fail). The file arrives as
+ * base64 (about 8 MB decoded at most); bigger files still use the direct browser upload as a fallback.
+ * Input: { fileBase64, ext, contentType }.
+ */
+export const uploadWhatsAppMediaAdmin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) =>
+    z
+      .object({
+        fileBase64: z.string().min(1).max(11_500_000),
+        ext: z.string().regex(/^[a-z0-9]{1,8}$/),
+        contentType: z.string().min(1).max(120),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const bytes = Buffer.from(data.fileBase64, "base64");
+    if (bytes.byteLength === 0) throw new Error("הקובץ ריק או שלא הגיע לשרת — נסי שוב");
+    if (bytes.byteLength > 8.6 * 1024 * 1024) throw new Error("הקובץ גדול מדי להעלאה דרך השרת");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const path = `whatsapp-outgoing/${crypto.randomUUID()}.${data.ext}`;
+    const { error: upErr } = await supabaseAdmin.storage
+      .from("items")
+      .upload(path, bytes, { contentType: data.contentType, upsert: false });
+    if (upErr) throw new Error(`שמירת הקובץ באחסון נכשלה (פרטים טכניים: ${upErr.message})`);
+    const { data: signed, error: signErr } = await supabaseAdmin.storage
+      .from("items")
+      .createSignedUrl(path, 60 * 60 * 24 * 7);
+    if (signErr || !signed?.signedUrl) {
+      throw new Error(`יצירת הקישור לקובץ נכשלה (פרטים טכניים: ${signErr?.message ?? "no url"})`);
+    }
+    return { url: signed.signedUrl };
+  });
+
 /** Sends a photo/video/document by URL (already uploaded to Supabase Storage by the admin UI) and records it. */
 export const sendWhatsAppMediaAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

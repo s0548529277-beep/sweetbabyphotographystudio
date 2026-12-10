@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Copy, Loader2, Lock, Unlock } from "lucide-react";
+import { heError } from "@/lib/he-errors";
 
 /**
  * "פתיחת כל התמונות ללא סימן מים" — per explicit request: the client's ZIP
@@ -41,7 +42,7 @@ export function UnlockApprovalCard({
         toast.error("לא נמצאה אסמכתא");
       }
     } catch (e: any) {
-      toast.error(e?.message ?? "טעינת האסמכתא נכשלה");
+      toast.error(heError(e, "טעינת האסמכתא נכשלה"));
     } finally {
       setLoadingReceipt(false);
     }
@@ -54,7 +55,7 @@ export function UnlockApprovalCard({
       toast.success("כל התמונות נפתחו ללקוחה");
       onApproved();
     } catch (e: any) {
-      toast.error(e?.message ?? "הפתיחה נכשלה");
+      toast.error(heError(e, "הפתיחה נכשלה"));
     } finally {
       setApproving(false);
     }

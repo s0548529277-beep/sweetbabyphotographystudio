@@ -72,6 +72,7 @@ import {
   renderBirthBasketHtml,
 } from "@/lib/birthBasketInfo";
 import { PAGE_IMAGE_KEYS, resolveGalleryImages } from "@/lib/page-images";
+import { heError } from "@/lib/he-errors";
 
 const STUDIO_EMAIL = "m0548529277@gmail.com";
 // Michal's own address for anything photography-specific (this contract
@@ -405,7 +406,7 @@ export async function syncNewbornBookingBlock(
       .select("id")
       .single();
     if (error || !booking)
-      return { error: error?.message ?? "יצירת חסימת השעות ביומן הסטודיו נכשלה" };
+      return { error: heError(error, "יצירת חסימת השעות ביומן הסטודיו נכשלה") };
     // Best-effort link-back — if blocking_booking_id itself isn't live on
     // this database yet (same schema-deploy-lag class as session_time/
     // birth_basket_used), the actual blocking booking row above was still
@@ -944,7 +945,7 @@ export const sendNewbornPaymentReminderEmails = createServerFn({ method: "POST" 
           });
           return { orderId: o.id, sent: ok, reason: ok ? undefined : "שליחת המייל נכשלה" };
         } catch (e: any) {
-          return { orderId: o.id, sent: false, reason: e?.message ?? "שליחת המייל נכשלה" };
+          return { orderId: o.id, sent: false, reason: heError(e, "שליחת המייל נכשלה") };
         }
       }),
     );

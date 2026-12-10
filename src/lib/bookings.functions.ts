@@ -10,6 +10,7 @@ import { PROPS_REQUEST_CONTEXT_MARKER } from "@/lib/voice-message.server";
 import { isPlaceholderEmail } from "@/lib/auth.functions";
 import { isOwnStudioAddress } from "@/lib/studio-addresses";
 import { NEWBORN_PACKAGE_PRICE, NEWBORN_PACKAGE_NO_STACK, isNewbornWindow, qualifiesForNewbornPackage, sessionTypeFromIntakeRow } from "@/lib/newborn-package";
+import { heError } from "@/lib/he-errors";
 
 /** The address typed into the booking itself wins; the account email is only the fallback (guests / phone accounts have none). */
 export function pickBookingEmail(bookingEmail: string | null | undefined, accountEmail: string | null | undefined): string | undefined {
@@ -686,12 +687,12 @@ export const placeRecurringBooking = createServerFn({ method: "POST" })
           .select("id")
           .single();
         if (error || !booking) {
-          skipped.push({ date: iso, reason: error?.message ?? "יצירת השריון נכשלה" });
+          skipped.push({ date: iso, reason: heError(error, "יצירת השריון נכשלה") });
           continue;
         }
         created.push({ id: booking.id, date: iso });
       } catch (e: any) {
-        skipped.push({ date: iso, reason: String(e?.message ?? e) });
+        skipped.push({ date: iso, reason: heError(e, "יצירת השריון נכשלה") });
       }
     }
 

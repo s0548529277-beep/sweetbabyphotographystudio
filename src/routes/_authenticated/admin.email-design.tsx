@@ -9,6 +9,7 @@ import { buildBrandedMailHtml, buildDraftHtml, buildStudioMailHtml } from "@/lib
 import { createMichalBlankDraft, getEmailDesign, setEmailDesign } from "@/lib/email-design.functions";
 import { GalleryImagePicker } from "@/components/GalleryImagePicker";
 import { AdminPageHeader, AdminCard } from "@/components/admin/AdminUI";
+import { heError } from "@/lib/he-errors";
 
 // עיצוב מיילים: colours + frame of the two mail looks (studio / photographer) and the photos of the price-list cards.
 // Applied by sendGmail / createGmailHtmlDraft right before sending (see email-design.ts). The text of each mail is unchanged.
@@ -122,7 +123,7 @@ function EmailDesignAdmin() {
       setDirty(false);
       toast.success("העיצוב נשמר — המיילים הבאים ייצאו בו");
     } catch (e: any) {
-      toast.error(e?.message ?? "השמירה נכשלה");
+      toast.error(heError(e, "השמירה נכשלה"));
     } finally {
       setSaving(false);
     }
@@ -194,7 +195,7 @@ function EmailDesignAdmin() {
                 await makeDraft();
                 toast.success("נוצרה טיוטה ריקה ב-Gmail של מיכל (בטיוטות)");
               } catch (e: any) {
-                toast.error(e?.message || "יצירת הטיוטה נכשלה");
+                toast.error(heError(e, "יצירת הטיוטה נכשלה"));
               } finally {
                 setDrafting(false);
               }

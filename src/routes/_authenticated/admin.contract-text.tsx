@@ -8,6 +8,7 @@ import { getContractTextForAdmin, saveContractText } from "@/lib/contract-text.f
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { AdminPageHeader, AdminCard, AdminChips, EmptyState } from "@/components/admin/AdminUI";
+import { heError } from "@/lib/he-errors";
 
 export const Route = createFileRoute("/_authenticated/admin/contract-text")({
   component: ContractTextAdmin,
@@ -44,7 +45,7 @@ function ContractTextAdmin() {
       toast.success(res.changed ? "נשמר — יחול על חוזים שיישלחו מעכשיו" : "הכול חזר לנוסח המקורי");
       await qc.invalidateQueries({ queryKey: ["admin-contract-text", kind] });
     } catch (e: any) {
-      toast.error(e?.message ?? "השמירה נכשלה");
+      toast.error(heError(e, "השמירה נכשלה"));
     } finally {
       setSaving(false);
     }

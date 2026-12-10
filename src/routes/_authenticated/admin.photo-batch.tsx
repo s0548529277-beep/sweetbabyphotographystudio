@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Sliders, Download, FolderOpen, Images, SlidersHorizontal, Eye } from "lucide-react";
 import { AdminPageHeader, AdminCard, EmptyState } from "@/components/admin/AdminUI";
 import { applyAdjustments, drawAdjustedToCanvas, DEFAULT_ADJUST, ADJUST_PRESETS, type AdjustSettings } from "@/lib/image-adjust";
+import { heError } from "@/lib/he-errors";
 
 export const Route = createFileRoute("/_authenticated/admin/photo-batch")({
   component: PhotoBatchAdmin,
@@ -108,7 +109,7 @@ function PhotoBatchAdmin() {
       URL.revokeObjectURL(url);
       toast.success(`${files.length} תמונות עובדו והורדו`);
     } catch (e: any) {
-      toast.error(e?.message ?? "העיבוד נכשל");
+      toast.error(heError(e, "העיבוד נכשל"));
     } finally {
       setProcessing(null);
     }

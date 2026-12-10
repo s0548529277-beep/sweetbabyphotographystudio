@@ -6,6 +6,7 @@ import { toSiteMediaUrl } from "@/lib/media-url";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import { newContractToken } from "@/lib/contract-token";
+import { heError } from "@/lib/he-errors";
 
 export const WORKFLOW_STAGES = ["booked", "date_confirmed", "proofs_ready", "edited_uploaded", "album_published"] as const;
 export type WorkflowStage = (typeof WORKFLOW_STAGES)[number];
@@ -695,7 +696,7 @@ export const sendPaymentReminderEmails = createServerFn({ method: "POST" })
           });
           return { workflowId: w.id, sent: ok, reason: ok ? undefined : "שליחת המייל נכשלה" };
         } catch (e: any) {
-          return { workflowId: w.id, sent: false, reason: e?.message ?? "שליחת המייל נכשלה" };
+          return { workflowId: w.id, sent: false, reason: heError(e, "שליחת המייל נכשלה") };
         }
       }),
     );

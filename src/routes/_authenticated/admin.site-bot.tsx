@@ -20,6 +20,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { toast } from "sonner";
 import { Sparkles, ExternalLink, Check, X, Bot, Send, Plus, Eye, Undo2, History } from "lucide-react";
 import { AdminPageHeader, AdminCard, EmptyState } from "@/components/admin/AdminUI";
+import { heError } from "@/lib/he-errors";
 
 /** Renders GitHub's unified diff text with +/- lines colored, like a normal code review view. */
 function DiffView({ patch }: { patch: string }) {
@@ -140,7 +141,7 @@ function SiteBotAdmin() {
       setActiveId((res as any).id ?? null);
       qc.invalidateQueries({ queryKey: ["site-bot-requests"] });
     } catch (e: any) {
-      toast.error(e?.message ?? "השינוי נכשל");
+      toast.error(heError(e, "השינוי נכשל"));
     } finally {
       setBusy(false);
     }
@@ -155,7 +156,7 @@ function SiteBotAdmin() {
       await revise({ data: { id: activeId, instruction } });
       qc.invalidateQueries({ queryKey: ["site-bot-requests"] });
     } catch (e: any) {
-      toast.error(e?.message ?? "השינוי נכשל");
+      toast.error(heError(e, "השינוי נכשל"));
       qc.invalidateQueries({ queryKey: ["site-bot-requests"] }); // still refetch — the error turn was logged
     } finally {
       setBusy(false);
@@ -176,7 +177,7 @@ function SiteBotAdmin() {
       setActiveId(null);
       qc.invalidateQueries({ queryKey: ["site-bot-requests"] });
     } catch (e: any) {
-      toast.error(e?.message ?? "האישור נכשל");
+      toast.error(heError(e, "האישור נכשל"));
     }
   };
 
@@ -187,7 +188,7 @@ function SiteBotAdmin() {
       setActiveId(null);
       qc.invalidateQueries({ queryKey: ["site-bot-requests"] });
     } catch (e: any) {
-      toast.error(e?.message ?? "הפעולה נכשלה");
+      toast.error(heError(e, "הפעולה נכשלה"));
     }
   };
 
@@ -199,7 +200,7 @@ function SiteBotAdmin() {
       setActiveId((res as any).id ?? null);
       qc.invalidateQueries({ queryKey: ["site-bot-requests"] });
     } catch (e: any) {
-      toast.error(e?.message ?? "ההחזרה נכשלה");
+      toast.error(heError(e, "ההחזרה נכשלה"));
     }
   };
 
@@ -343,7 +344,7 @@ function SiteBotAdmin() {
                       <p className="text-xs text-muted-foreground mt-0.5" dir="ltr">
                         {r.target_path}
                       </p>
-                      {r.error && <p className="text-xs text-destructive mt-1">{r.error}</p>}
+                      {r.error && <p className="text-xs text-destructive mt-1">{heError(r.error, "הפעולה נכשלה")}</p>}
                     </div>
                     <Badge variant={s.variant} className="shrink-0">
                       {s.label}
@@ -403,7 +404,7 @@ function SiteBotAdmin() {
           {diffQ.isLoading ? (
             <p className="text-sm text-muted-foreground py-6 text-center">בודקת מה ישתנה בעין…</p>
           ) : diffQ.isError ? (
-            <p className="text-sm text-destructive py-6 text-center">{(diffQ.error as any)?.message ?? "שגיאה בטעינת השינוי"}</p>
+            <p className="text-sm text-destructive py-6 text-center">{heError(diffQ.error, "שגיאה בטעינת השינוי")}</p>
           ) : (
             <div className="space-y-4">
               <p className="text-xs text-muted-foreground" dir="ltr">

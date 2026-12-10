@@ -8,6 +8,7 @@ import {
   saveOutdoorPdfTemplate,
   resetOutdoorPdfTemplate,
 } from "@/lib/pdf-contract.functions";
+import { heError } from "@/lib/he-errors";
 
 /**
  * The PDF contract editor of the photographer site (michalsiboni.co.il), copied into the studio admin:
@@ -205,7 +206,7 @@ export function PdfContractEditor({ cfg }: { cfg: PdfContractCfg }) {
       templateRef.current = bodies;
       toast.success("נשמר כתבנית קבועה");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "השמירה נכשלה");
+      toast.error(heError(e, "השמירה נכשלה"));
     } finally {
       setSaving(false);
     }

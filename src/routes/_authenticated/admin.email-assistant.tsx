@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Inbox, Loader2, Send, Sparkles } from "lucide-react";
 import { AdminPageHeader, AdminCard, EmptyState } from "@/components/admin/AdminUI";
+import { heError } from "@/lib/he-errors";
 
 export const Route = createFileRoute("/_authenticated/admin/email-assistant")({
   component: EmailAssistantAdmin,
@@ -36,7 +37,7 @@ function EmailAssistantAdmin() {
       const res = await runAsk({ data: { question: q } });
       setChat((prev) => [...prev, { question: q, answer: res.answer }]);
     } catch (e: any) {
-      toast.error(e?.message ?? "השאלה נכשלה");
+      toast.error(heError(e, "השאלה נכשלה"));
       setQuestion(q);
     } finally {
       setAsking(false);
@@ -53,7 +54,7 @@ function EmailAssistantAdmin() {
       setSubject("");
       setBody("");
     } catch (e: any) {
-      toast.error(e?.message ?? "השליחה נכשלה");
+      toast.error(heError(e, "השליחה נכשלה"));
     } finally {
       setSending(false);
     }
