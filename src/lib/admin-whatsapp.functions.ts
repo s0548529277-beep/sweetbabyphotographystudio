@@ -69,7 +69,7 @@ export const getWhatsAppInboxSummary = createServerFn({ method: "POST" })
     await assertAdmin(context.supabase, context.userId);
     const { data, error } = await context.supabase
       .from("whatsapp_messages")
-      .select("phone, contact_name, direction, body, media_type, media_filename, media_mime, sent_by, status, created_at")
+      .select("phone, contact_name, direction, body, media_type, media_filename, media_mime, media_summary, sent_by, status, created_at")
       .order("created_at", { ascending: false })
       .limit(400);
     if (error) throw new Error(error.message);

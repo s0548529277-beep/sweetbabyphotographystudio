@@ -42,7 +42,7 @@ export async function runWhatsAppUnansweredAlert(): Promise<Record<string, unkno
   const db = supabaseAdmin as any;
   const { data: msgs, error } = await db
     .from("whatsapp_messages")
-    .select("id, phone, contact_name, direction, body, media_type, media_filename, media_mime, sent_by, status, created_at")
+    .select("id, phone, contact_name, direction, body, media_type, media_filename, media_mime, media_summary, sent_by, status, created_at")
     .order("created_at", { ascending: false })
     .limit(400);
   if (error) throw new Error(error.message);

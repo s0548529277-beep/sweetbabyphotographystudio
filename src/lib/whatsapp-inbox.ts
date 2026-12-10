@@ -9,6 +9,8 @@ export type WhatsAppSummaryRow = {
   media_type: string | null;
   media_filename?: string | null;
   media_mime?: string | null;
+  /** Saved transcript / description of an incoming file; its first words follow the label in lists. */
+  media_summary?: string | null;
   sent_by?: string | null;
   status: string;
   created_at: string;
@@ -28,7 +30,9 @@ export function senderKind(row: { direction: string; sent_by?: string | null }):
 }
 
 /** One-line description of a message for lists: a media label or the text, with a robot in front of bot messages. */
-export function previewOfMessage(row: Pick<WhatsAppSummaryRow, "direction" | "body" | "media_type" | "media_filename" | "media_mime" | "sent_by">): string {
+export function previewOfMessage(
+  row: Pick<WhatsAppSummaryRow, "direction" | "body" | "media_type" | "media_filename" | "media_mime" | "sent_by"> & { media_summary?: string | null },
+): string {
   const who = senderKind(row);
   // The bot's messages themselves start with 🤖 now (marked for the customer), so no second robot is added in front.
   const prefix = (who === "bot" || who === "bot_handoff") && !(row.body ?? "").startsWith("🤖") ? "🤖 " : "";
@@ -43,7 +47,9 @@ export function previewOfMessage(row: Pick<WhatsAppSummaryRow, "direction" | "bo
           : row.media_type === "audio"
             ? "🎤 הקלטה"
             : `📎 ${row.media_filename || "קובץ"}`;
-    return prefix + label + (row.body ? ` · ${row.body}` : "");
+    const saved = (row.media_summary ?? "").replace(/\s+/g, " ").trim();
+    const hint = !row.body && saved ? ` · ${saved.length > 70 ? `${saved.slice(0, 69)}…` : saved}` : "";
+    return prefix + label + (row.body ? ` · ${row.body}` : hint);
   }
   return prefix + (row.body ?? "");
 }

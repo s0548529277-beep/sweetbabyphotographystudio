@@ -88,6 +88,8 @@ type Msg = {
   media_type: "image" | "video" | "document" | "audio" | null;
   media_filename?: string | null;
   media_mime?: string | null;
+  /** Saved text of an incoming file: a transcript of a voice note, a description of a photo / video / document. */
+  media_summary?: string | null;
   /** "bot" / "bot_handoff" / "admin" for outgoing messages, empty for old rows and incoming ones. */
   sent_by?: string | null;
   status: string;
@@ -914,6 +916,16 @@ function WhatsAppAdmin() {
                           )}
                           {m.media_url && m.media_type && (
                             <WhatsAppMedia url={m.media_url} type={m.media_type} filename={m.media_filename ?? null} mime={m.media_mime ?? null} />
+                          )}
+                          {m.media_summary && (
+                            <div
+                              className="mt-1 mb-0.5 rounded-md px-2 py-1.5 text-[13px] leading-[1.4] whitespace-pre-wrap"
+                              style={{ background: "rgba(0,0,0,.05)", color: WA.muted }}
+                              dir="auto"
+                            >
+                              <span className="font-semibold">{m.media_type === "audio" ? "תמלול: " : "תיאור: "}</span>
+                              {m.media_summary}
+                            </div>
                           )}
                           {m.body && (
                             <div className="text-[14.2px] leading-[1.45] whitespace-pre-wrap" dir="auto">

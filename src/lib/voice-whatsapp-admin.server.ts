@@ -71,6 +71,8 @@ export type VoiceWaMessage = {
   mediaMime: string | null;
   mediaFilename: string | null;
   mediaUrl: string | null;
+  /** Saved text of the file: a transcript for a voice note, a short description for a photo / video / document. */
+  mediaSummary: string | null;
   createdAt: string;
   direction: string;
 };
@@ -80,18 +82,21 @@ export function senderLabel(m: Pick<VoiceWaMessage, "phone" | "name">): string {
   return name ? name : `המספר שמסתיים ב${spokenDigits(lastFour(m.phone))}`;
 }
 
-/** One incoming message as a spoken sentence; `transcript` is the text of a voice note when it could be read. */
+/** One incoming message as a spoken sentence; `transcript` is a fresh text of a voice note when the row has no saved one. */
 export function describeIncomingForVoice(m: VoiceWaMessage, transcript: string | null | undefined, now: Date = new Date()): string {
   const who = senderLabel(m);
   const when = relativeTimeHe(m.createdAt, now);
   const head = `מ${who}, ${when}`;
+  const saved = cleanForSpeech(m.mediaSummary ?? transcript, 400);
+  const caption = m.body ? `, עם הכיתוב: ${cleanForSpeech(m.body, 200)}` : "";
   if (m.mediaType === "audio") {
-    const t = cleanForSpeech(transcript, 400);
-    return t ? `${head}: הודעה קולית. תמלול: ${t}` : `${head}: הודעה קולית, לא הצלחתי לתמלל אותה.`;
+    return saved ? `${head}: הודעה קולית. תמלול: ${saved}` : `${head}: הודעה קולית, לא הצלחתי לתמלל אותה.`;
   }
-  if (m.mediaType === "image") return `${head}: תמונה${m.body ? `, עם הכיתוב: ${cleanForSpeech(m.body, 200)}` : ""}.`;
-  if (m.mediaType === "video") return `${head}: סרטון${m.body ? `, עם הכיתוב: ${cleanForSpeech(m.body, 200)}` : ""}.`;
-  if (m.mediaType === "document") return `${head}: קובץ${m.mediaFilename ? ` בשם ${cleanForSpeech(m.mediaFilename, 60)}` : ""}.`;
+  if (m.mediaType === "image") return `${head}: תמונה${saved ? `. תיאור: ${saved}` : ""}${caption}.`;
+  if (m.mediaType === "video") return `${head}: סרטון${saved ? `. תיאור: ${saved}` : ""}${caption}.`;
+  if (m.mediaType === "document") {
+    return `${head}: קובץ${m.mediaFilename ? ` בשם ${cleanForSpeech(m.mediaFilename, 60)}` : ""}${saved ? `. תיאור: ${saved}` : ""}.`;
+  }
   const text = cleanForSpeech(m.body);
   if (!text) return `${head}: הודעה ללא טקסט.`;
   if ((m.body ?? "").startsWith("📍")) return `${head}: שיתפה מיקום.`;
@@ -124,7 +129,8 @@ async function db(): Promise<any> {
   return supabaseAdmin as any;
 }
 
-const MESSAGE_COLUMNS = "id, phone, contact_name, body, media_type, media_mime, media_filename, media_url, created_at, direction";
+const MESSAGE_COLUMNS =
+  "id, phone, contact_name, body, media_type, media_mime, media_filename, media_url, media_summary, created_at, direction";
 
 function toVoiceMessage(r: any): VoiceWaMessage {
   return {
@@ -136,6 +142,7 @@ function toVoiceMessage(r: any): VoiceWaMessage {
     mediaMime: r.media_mime ?? null,
     mediaFilename: r.media_filename ?? null,
     mediaUrl: r.media_url ?? null,
+    mediaSummary: r.media_summary ?? null,
     createdAt: String(r.created_at),
     direction: String(r.direction),
   };
@@ -167,7 +174,8 @@ export async function searchWhatsAppMessages(query: string, limit = 8): Promise<
   if (term.length < 2) return [];
   const supabase = await db();
   const digits = term.replace(/\D/g, "");
-  const filters = [`body.ilike.%${term}%`, `contact_name.ilike.%${term}%`];
+  // The saved transcript / description is searchable too, so "the one about the schedule" finds a voice note.
+  const filters = [`body.ilike.%${term}%`, `contact_name.ilike.%${term}%`, `media_summary.ilike.%${term}%`];
   if (digits.length >= 4) filters.push(`phone.ilike.%${digits.slice(-9)}%`);
   const { data, error } = await supabase
     .from("whatsapp_messages")
@@ -180,41 +188,39 @@ export async function searchWhatsAppMessages(query: string, limit = 8): Promise<
   return ((data ?? []) as any[]).map(toVoiceMessage);
 }
 
-/** Text of a voice note through the same reading path as the bot (direct Gemini keys); null when it could not be read. */
-export async function transcribeVoiceNote(url: string, mime: string | null): Promise<string | null> {
-  try {
-    const { readBotFile } = await import("./whatsapp-bot-files.server");
-    const { generateTextResilient } = await import("./ai-gateway.server");
-    const read = await readBotFile("audio", { url, mime, filename: null });
-    const { text } = await generateTextResilient(
-      {
-        system: "את מתמללת הודעות קוליות בעברית. החזירי רק את תוכן ההודעה כפי שנאמרה, בלי הקדמה ובלי הסברים. אם אי אפשר להבין את ההקלטה, החזירי מילה אחת: לא_ברור.",
-        messages: [{ role: "user", content: [{ type: "text", text: "תמללי את ההקלטה." }, ...read.parts] }] as any,
-      },
-      20_000,
-    );
-    const t = (text ?? "").trim();
-    return t && !t.includes("לא_ברור") ? t : null;
-  } catch (e) {
-    console.error("[SWEETBABY] voice admin: voice note transcription failed", e);
-    return null;
-  }
-}
-
 export type RecentReport = {
   text: string;
   count: number;
   last: { phone: string; name: string | null } | null;
 };
 
-/** The last incoming messages as ONE spoken text (voice notes are transcribed, up to 3 at a time). */
-export async function buildRecentReport(limit = 5, now: Date = new Date()): Promise<RecentReport> {
+/**
+ * The last incoming messages as ONE spoken text. A file's text is normally saved when the message arrives; for a message that has
+ * none yet (an older one, or a failed attempt) it is made now, up to 3 files at once and no longer than the budget, so the call
+ * never waits long. Whatever could not be read is said honestly.
+ */
+export async function buildRecentReport(limit = 5, now: Date = new Date(), budgetMs = 14_000): Promise<RecentReport> {
   const rows = await listRecentIncoming(limit);
   if (rows.length === 0) return { text: "אין הודעות נכנסות אחרונות.", count: 0, last: null };
-  const transcripts = await Promise.all(
-    rows.map(async (m, i) => (m.mediaType === "audio" && m.mediaUrl && i < 3 ? await transcribeVoiceNote(m.mediaUrl, m.mediaMime) : null)),
-  );
-  const parts = rows.map((m, i) => `הודעה מספר ${i + 1}. ${describeIncomingForVoice(m, transcripts[i], now)}`);
+  const missing = rows.filter((m) => !m.mediaSummary && m.mediaUrl && m.mediaType).slice(0, 3);
+  if (missing.length) {
+    const { ensureMediaSummary } = await import("./whatsapp-media-summary.server");
+    const supabase = await db();
+    await Promise.race([
+      Promise.all(
+        missing.map(async (m) => {
+          const t = await ensureMediaSummary(
+            supabase,
+            { id: m.id, direction: m.direction, media_type: m.mediaType, media_url: m.mediaUrl, media_mime: m.mediaMime, media_filename: m.mediaFilename },
+            { timeoutMs: budgetMs },
+          );
+          if (t) m.mediaSummary = t;
+        }),
+      ),
+      new Promise((resolve) => setTimeout(resolve, budgetMs + 1_000)),
+    ]);
+  }
+  const parts = rows.map((m, i) => `הודעה מספר ${i + 1}. ${describeIncomingForVoice(m, null, now)}`);
   return { text: parts.join(" "), count: rows.length, last: { phone: rows[0].phone, name: rows[0].name } };
 }
 
@@ -229,7 +235,7 @@ export function searchResultsForTool(rows: VoiceWaMessage[], now: Date = new Dat
   }));
 }
 
-/** Search results as spoken text (no transcription — text, file kind and sender only). */
+/** Search results as spoken text (saved transcripts and descriptions only, nothing is read now). */
 export function formatSearchForVoice(rows: VoiceWaMessage[], now: Date = new Date()): string {
   if (rows.length === 0) return "לא נמצאו הודעות שמתאימות לחיפוש.";
   return rows

@@ -23,6 +23,12 @@ test("senderKind tells customer, bot, hand-over, admin and old rows apart", () =
   assert.equal(senderKind({ direction: "out", sent_by: null }), "unknown");
 });
 
+test("previewOfMessage adds the first words of the saved transcript / description after the label", () => {
+  assert.equal(previewOfMessage(row({ media_type: "audio", body: null, media_summary: "אפשר להקדים את הפגישה לעשר" })), "🎤 הקלטה · אפשר להקדים את הפגישה לעשר");
+  assert.equal(previewOfMessage(row({ media_type: "image", body: "תראי", media_summary: "תינוק" })), "📷 תמונה · תראי");
+  assert.ok(previewOfMessage(row({ media_type: "audio", body: null, media_summary: "מילה ".repeat(40) })).endsWith("…"));
+});
+
 test("previewOfMessage labels files and puts a robot before bot messages", () => {
   assert.equal(previewOfMessage(row({ media_type: "audio", body: null })), "🎤 הקלטה");
   assert.equal(previewOfMessage(row({ media_type: "document", media_filename: "חוזה.docx", body: null })), "📎 חוזה.docx");

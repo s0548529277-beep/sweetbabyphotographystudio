@@ -21,6 +21,7 @@ export type MirrorRow = {
   media_url: string | null;
   media_mime: string | null;
   media_filename: string | null;
+  media_summary?: string | null;
   wa_message_id: string | null;
   business_phone: string | null;
   contact_name: string | null;

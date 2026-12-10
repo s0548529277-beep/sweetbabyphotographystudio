@@ -34,7 +34,7 @@ function sameSecret(a: string, b: string): boolean {
 }
 
 const ROW_COLUMNS =
-  "id, direction, phone, body, media_type, media_url, media_mime, media_filename, wa_message_id, business_phone, contact_name, created_at";
+  "id, direction, phone, body, media_type, media_url, media_mime, media_filename, media_summary, wa_message_id, business_phone, contact_name, created_at";
 
 export const Route = createFileRoute("/api/whatsapp-mirror-incoming")({
   server: {
@@ -62,6 +62,25 @@ export const Route = createFileRoute("/api/whatsapp-mirror-incoming")({
           const { data: row, error: rowError } = await db.from("whatsapp_messages").select(ROW_COLUMNS).eq("id", id).maybeSingle();
           if (rowError) throw rowError;
           const message = (row ?? null) as MirrorRow | null;
+
+          // Text of the file, made as soon as it arrives (a transcript for a voice note, a description for a photo / video /
+          // document) and saved on the row for the phone line, the admin screen and the bots. It does not depend on whether the
+          // bot answers, so a conversation the bot stays silent on (personal) still gets its text. A dry run calls no AI.
+          if (
+            !dryRun &&
+            message &&
+            message.direction === "in" &&
+            message.created_at &&
+            now.getTime() - new Date(message.created_at).getTime() < 10 * 60 * 1000 &&
+            ["image", "video", "audio", "document"].includes(typeOfRow(message))
+          ) {
+            try {
+              const { ensureMediaSummary } = await import("@/lib/whatsapp-media-summary.server");
+              await ensureMediaSummary(db, message as any);
+            } catch (e) {
+              console.error("[SWEETBABY] mirror: media summary failed", e);
+            }
+          }
 
           // Outgoing rows of this phone from the last 24 hours: "was it answered already" and "is Michal in the conversation".
           let outRows: Array<{ created_at: string | null; status: string | null; sent_by: string | null }> = [];

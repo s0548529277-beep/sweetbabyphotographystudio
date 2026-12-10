@@ -35,6 +35,7 @@ const msg = (over: Partial<VoiceWaMessage> = {}): VoiceWaMessage => ({
   mediaMime: null,
   mediaFilename: null,
   mediaUrl: null,
+  mediaSummary: null,
   createdAt: new Date(NOW.getTime() - 5 * 60_000).toISOString(),
   direction: "in",
   ...over,
@@ -83,6 +84,15 @@ describe("spoken wording", () => {
     expect(describeIncomingForVoice(voice, "אפשר לשנות את השעה", NOW)).toContain("תמלול: אפשר לשנות את השעה");
     expect(describeIncomingForVoice(voice, null, NOW)).toContain("לא הצלחתי לתמלל");
     expect(describeIncomingForVoice(msg({ mediaType: "image", body: null }), null, NOW)).toContain("תמונה");
+  });
+  test("the saved text of a file is read aloud: transcript for a voice note, description for a picture", () => {
+    const voice = msg({ mediaType: "audio", body: null, mediaSummary: "אפשר להקדים לעשר" });
+    expect(describeIncomingForVoice(voice, null, NOW)).toContain("תמלול: אפשר להקדים לעשר");
+    const pic = msg({ mediaType: "image", body: null, mediaSummary: "תינוק ישן על שמיכה לבנה" });
+    expect(describeIncomingForVoice(pic, null, NOW)).toContain("תיאור: תינוק ישן על שמיכה לבנה");
+    const doc = msg({ mediaType: "document", body: null, mediaFilename: "אישור.pdf", mediaSummary: "אישור תשלום על 300 שקלים" });
+    expect(describeIncomingForVoice(doc, null, NOW)).toContain("תיאור: אישור תשלום על 300 שקלים");
+    expect(describeIncomingForVoice(msg({ mediaType: "audio", body: null }), null, NOW)).toContain("לא הצלחתי לתמלל");
   });
   test("an unknown sender is named by the last four digits", () => {
     expect(describeIncomingForVoice(msg({ name: null }), null, NOW)).toContain("4 5 6 7");
