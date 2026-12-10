@@ -48,7 +48,7 @@ export async function uploadMediaToStorage(
   let type: OutgoingMediaType;
   let toUpload: File = file;
   if (asSticker) {
-    if (mime !== "image/webp") throw new Error("מדבקה חייבת להיות קובץ webp (עד 500KB, 512x512)");
+    if (mime !== "image/webp") throw new Error("מדבקה חייבת להיות קובץ webp (עד 500KB). לשליחת תמונה רגילה — לחצי על הסיכה 📎 (קובץ), לא על המדבקה.");
     if (file.size > 500 * 1024) throw new Error("המדבקה גדולה מדי — עד 500KB");
     type = "sticker";
   } else if (mime === "image/jpeg" || mime === "image/png") {

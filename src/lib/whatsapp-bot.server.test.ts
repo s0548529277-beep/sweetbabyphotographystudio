@@ -262,6 +262,25 @@ describe("silence rules", () => {
     expect(sent).toHaveLength(1);
   });
 
+  test("a photo right after a voice note is a different kind of file, so it is answered", async () => {
+    state.inboundMedia = [
+      { wa_message_id: "wamid.voice", media_type: "audio" },
+      { wa_message_id: "wamid.me", media_type: "image" },
+    ];
+    await runWhatsAppNonTextReply("972501", null, "image", null, { ...voice, mime: "image/jpeg" });
+    expect(sent).toHaveLength(1);
+  });
+
+  test("two photos in a row are still an album even when a voice note came before them", async () => {
+    state.inboundMedia = [
+      { wa_message_id: "wamid.voice", media_type: "audio" },
+      { wa_message_id: "wamid.first", media_type: "image" },
+      { wa_message_id: "wamid.me", media_type: "image" },
+    ];
+    await runWhatsAppNonTextReply("972501", null, "image", null, { ...voice, mime: "image/jpeg" });
+    expect(sent).toHaveLength(0);
+  });
+
   test("the fourth file in a burst is never answered", async () => {
     state.inboundMedia = ["a", "b", "c", "wamid.me"].map((id) => ({ wa_message_id: id }));
     await runWhatsAppNonTextReply("972501", null, "image", "עוד אחת", { ...voice, mime: "image/jpeg" });

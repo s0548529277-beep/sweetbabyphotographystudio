@@ -415,25 +415,43 @@ async function runLegacyNonTextPlan(phone: string, contactName: string | null, p
   await logOutgoing(supabaseAdmin, phone, wamid, sent, "bot");
 }
 
-/** How many files this customer sent before this one inside the burst window (0 = this is the first). */
+/**
+ * How many files OF THE SAME KIND this customer sent before this one inside the burst window (0 = this is the first).
+ * An album is several photos in a row; a voice note followed by a photo are two different things and both get an answer.
+ */
 async function filesBeforeInBurst(supabaseAdmin: any, phone: string, wamid: string | null | undefined): Promise<number> {
   try {
     const since = new Date(Date.now() - BURST_WINDOW_MS).toISOString();
     const { data } = await supabaseAdmin
       .from("whatsapp_messages")
-      .select("wa_message_id, created_at")
+      .select("wa_message_id, created_at, media_type")
       .eq("direction", "in")
       .eq("phone", phone)
       .not("media_url", "is", null)
       .gte("created_at", since)
       .order("created_at", { ascending: true })
       .order("wa_message_id", { ascending: true });
-    const rows = (Array.isArray(data) ? data : []) as Array<{ wa_message_id: string | null }>;
-    const own = wamid ? rows.findIndex((r) => r.wa_message_id === wamid) : -1;
-    return own >= 0 ? own : Math.max(0, rows.length - 1);
+    const all = (Array.isArray(data) ? data : []) as Array<{ wa_message_id: string | null; media_type?: string | null }>;
+    const ownRow = wamid ? all.find((r) => r.wa_message_id === wamid) : undefined;
+    // Compare only with files of the same type (when the type is known), so a photo after a voice note is not an "album".
+    const sameKind = ownRow?.media_type ? all.filter((r) => !r.media_type || r.media_type === ownRow.media_type) : all;
+    const own = wamid ? sameKind.findIndex((r) => r.wa_message_id === wamid) : -1;
+    return own >= 0 ? own : Math.max(0, sameKind.length - 1);
   } catch (e) {
     console.error("[SWEETBABY] whatsapp burst check failed", e);
     return 0;
+  }
+}
+
+/** Keeps the reason of the last failed file reading in app_settings, so a "the bot could not read my file" report can be traced. */
+async function rememberFileReadFailure(supabaseAdmin: any, kind: string, reason: string): Promise<void> {
+  try {
+    await supabaseAdmin.from("app_settings").upsert(
+      { key: "whatsapp_file_read_last_error", value: JSON.stringify({ at: new Date().toISOString(), kind, reason: reason.slice(0, 600) }) },
+      { onConflict: "key" },
+    );
+  } catch (e) {
+    console.error("[SWEETBABY] could not save the file read failure", e);
   }
 }
 
@@ -495,7 +513,9 @@ async function runFileReadTurn(
     summary = parsed.summary;
   } catch (e) {
     const why = e instanceof AiStageError ? e.reason : e;
-    console.error("[SWEETBABY] whatsapp file read failed, using the fixed reply", plan.fileKind, why instanceof Error ? why.message : why);
+    const whyText = why instanceof Error ? why.message : String(why);
+    console.error("[SWEETBABY] whatsapp file read failed, using the fixed reply", plan.fileKind, whyText);
+    await rememberFileReadFailure(supabaseAdmin, plan.fileKind, `${e instanceof AiStageError ? "ai" : "read"}: ${whyText}`);
     return "fallback";
   }
 

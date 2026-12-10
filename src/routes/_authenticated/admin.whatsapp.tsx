@@ -65,7 +65,7 @@ const KIND_TAG_CLASS: Record<ConversationKind, string> = {
 };
 
 /** Shown in small letters in the header of this screen, so it is visible to the eye whether the newest code was loaded (format: date-number; bump it with every change of this screen). */
-const WHATSAPP_SCREEN_VERSION = "20261210-4";
+const WHATSAPP_SCREEN_VERSION = "20261210-5";
 
 export const Route = createFileRoute("/_authenticated/admin/whatsapp")({
   // ?phone=972... opens that conversation (used by the "new messages" card on the admin home).
@@ -1012,7 +1012,7 @@ function WhatsAppAdmin() {
                       <input
                         ref={stickerInputRef}
                         type="file"
-                        accept="image/webp"
+                        accept="image/*"
                         className="hidden"
                         onChange={(e) => {
                           const file = e.target.files?.[0];
@@ -1028,23 +1028,25 @@ function WhatsAppAdmin() {
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
                           disabled={sending}
-                          className="h-11 w-10 shrink-0 rounded-full flex items-center justify-center hover:bg-black/5 disabled:opacity-50"
+                          className="h-11 w-10 md:w-auto md:px-2.5 md:gap-1 shrink-0 rounded-full flex items-center justify-center hover:bg-black/5 disabled:opacity-50"
                           style={{ color: WA.muted }}
                           title="שליחת קובץ — תמונה, סרטון, הקלטה, Word, Excel, PDF ועוד"
                           aria-label="שליחת קובץ"
                         >
                           <Paperclip className="h-5 w-5" />
+                          <span className="hidden md:inline text-xs">קובץ</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => stickerInputRef.current?.click()}
                           disabled={sending}
-                          className="h-11 w-10 shrink-0 rounded-full flex items-center justify-center hover:bg-black/5 disabled:opacity-50"
+                          className="h-11 w-10 md:w-auto md:px-2.5 md:gap-1 shrink-0 rounded-full flex items-center justify-center hover:bg-black/5 disabled:opacity-50"
                           style={{ color: WA.muted }}
-                          title="שליחת מדבקה (קובץ webp)"
+                          title="שליחת מדבקה — רק קובץ webp. לתמונה רגילה השתמשי בסיכה 📎"
                           aria-label="שליחת מדבקה"
                         >
                           <Sticker className="h-5 w-5" />
+                          <span className="hidden md:inline text-xs">מדבקה</span>
                         </button>
                         {recordingSupport.audio && (
                           <button
