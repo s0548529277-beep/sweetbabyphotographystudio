@@ -16,6 +16,8 @@ export type MediaRow = {
 };
 
 const SUMMARY_TIMEOUT_MS = 25_000;
+// Voice notes and video go to Gemini directly (the Lovable gateway cannot take audio/ogg or video), with two model ids tried in turn.
+const MEDIA_DIRECT_TIMEOUT_MS = 45_000;
 
 async function rememberSummaryFailure(db: any, kind: string, reason: string): Promise<void> {
   try {
@@ -37,15 +39,16 @@ export async function summarizeMediaFile(
   if (!plan || !row.media_url) return null;
   try {
     const { readBotFile } = await import("./whatsapp-bot-files.server");
-    const { generateTextResilient } = await import("./ai-gateway.server");
+    const { generateTextResilient, generateTextGeminiOnly } = await import("./ai-gateway.server");
     const read = await readBotFile(plan.readKind, { url: row.media_url, mime: row.media_mime, filename: row.media_filename ?? null });
-    const { text } = await generateTextResilient(
-      {
-        system: SUMMARY_SYSTEM[plan.kind],
-        messages: [{ role: "user", content: [{ type: "text", text: SUMMARY_USER[plan.kind] }, ...read.parts] }] as any,
-      },
-      opts?.timeoutMs ?? SUMMARY_TIMEOUT_MS,
-    );
+    const request = {
+      system: SUMMARY_SYSTEM[plan.kind],
+      messages: [{ role: "user", content: [{ type: "text", text: SUMMARY_USER[plan.kind] }, ...read.parts] }] as any,
+    };
+    const direct = plan.kind === "audio" || plan.kind === "video";
+    const { text } = direct
+      ? await generateTextGeminiOnly(request, opts?.timeoutMs ?? MEDIA_DIRECT_TIMEOUT_MS)
+      : await generateTextResilient(request, opts?.timeoutMs ?? SUMMARY_TIMEOUT_MS);
     return cleanSummary(text, plan.kind);
   } catch (e) {
     console.error("[SWEETBABY] media summary failed", e);

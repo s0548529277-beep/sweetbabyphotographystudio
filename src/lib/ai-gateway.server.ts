@@ -338,6 +338,58 @@ export async function wordAnswerFromToolResults(
   }
 }
 
+/**
+ * Direct Gemini only, no fallback to the Lovable gateway. Used for files the gateway cannot take (voice notes in audio/ogg, video):
+ * its OpenAI-compatible transport throws "audio media type audio/ogg functionality not supported", which also hid the REAL reason
+ * the direct keys failed. Every key is raced in parallel and, per key, each model id is tried in turn; when everything fails the
+ * thrown error lists what each key / model answered (status code and the start of Google's body), so the caller can save it.
+ * Thinking level is only sent to the gemini-3 models (older ones reject it).
+ */
+export async function generateTextGeminiOnly(
+  options: GenerateTextOptionsNoModel,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+  modelIds: string[] = ["gemini-3-flash-preview", "gemini-2.5-flash"],
+) {
+  const keys = collectGeminiKeys();
+  if (keys.length === 0) throw new Error("אין מפתח Gemini ישיר מוגדר באתר");
+  const perModelMs = Math.max(8_000, Math.floor(timeoutMs / Math.max(1, modelIds.length)));
+  const errors: string[] = [];
+  const attempts = keys.map(async (key, keyIndex) => {
+    let lastErr: unknown;
+    for (const modelId of modelIds) {
+      try {
+        const result = await generateText({
+          ...options,
+          model: createDirectGeminiProvider(key)(modelId),
+          abortSignal: AbortSignal.timeout(perModelMs),
+          providerOptions: {
+            ...(options.providerOptions ?? {}),
+            ...(modelId.startsWith("gemini-3")
+              ? { google: { thinkingConfig: { thinkingLevel: GEMINI_ONLY_THINKING_LEVEL }, ...((options.providerOptions as any)?.google ?? {}) } }
+              : {}),
+          },
+          maxRetries: 0,
+        } as GenerateTextOptions);
+        return { modelId, result };
+      } catch (e) {
+        lastErr = e;
+        const err = e as any;
+        const detail = describeApiError(e);
+        errors.push(`key${keyIndex + 1}/${modelId}: ${err?.name ?? "Error"}: ${String(err?.message ?? e).slice(0, 160)} ${detail}`);
+      }
+    }
+    throw lastErr ?? new Error("Gemini key exhausted all model candidates");
+  });
+  try {
+    const { result } = await Promise.any(attempts);
+    return result;
+  } catch {
+    throw new Error(`Gemini ישיר נכשל — ${errors.join(" | ").slice(0, 1200)}`);
+  }
+}
+
+const GEMINI_ONLY_THINKING_LEVEL = "low" as const;
+
 export async function generateTextResilient(options: GenerateTextOptionsNoModel, timeoutMs = DEFAULT_TIMEOUT_MS) {
   const geminiKeys = collectGeminiKeys();
   const groqKey = process.env.GROQ_API_KEY;

@@ -46,7 +46,7 @@ export const Route = createFileRoute("/api/whatsapp-mirror-incoming")({
         const { data: secretRow } = await db.from("app_settings").select("value").eq("key", "email_drafts_cron_secret").maybeSingle();
         if (!sameSecret(given, String(secretRow?.value ?? ""))) return json(401, { error: "unauthorized" });
 
-        let payload: { id?: unknown; dryRun?: unknown } = {};
+        let payload: { id?: unknown; dryRun?: unknown; summaryOnly?: unknown } = {};
         try {
           payload = await request.json();
         } catch {
@@ -62,6 +62,22 @@ export const Route = createFileRoute("/api/whatsapp-mirror-incoming")({
           const { data: row, error: rowError } = await db.from("whatsapp_messages").select(ROW_COLUMNS).eq("id", id).maybeSingle();
           if (rowError) throw rowError;
           const message = (row ?? null) as MirrorRow | null;
+
+          // Only the text of the file (a transcript / a description), for ANY age of an incoming file row: no bot, no claim, nothing is
+          // sent. Used to fill the text of messages that arrived before this existed and to see why a reading failed.
+          if (payload.summaryOnly === true) {
+            if (!message || message.direction !== "in" || !["image", "video", "audio", "document"].includes(typeOfRow(message))) {
+              return json(200, { ok: true, summaryOnly: true, summary: null, reason: "not an incoming file" });
+            }
+            const { ensureMediaSummary } = await import("@/lib/whatsapp-media-summary.server");
+            const summary = await ensureMediaSummary(db, message as any, { timeoutMs: 50_000 });
+            let lastError: string | null = null;
+            if (!summary) {
+              const { data: errRow } = await db.from("app_settings").select("value").eq("key", "whatsapp_media_summary_last_error").maybeSingle();
+              lastError = errRow?.value ? String(errRow.value) : null;
+            }
+            return json(200, { ok: true, summaryOnly: true, summary, lastError, ms: Date.now() - started });
+          }
 
           // Text of the file, made as soon as it arrives (a transcript for a voice note, a description for a photo / video /
           // document) and saved on the row for the phone line, the admin screen and the bots. It does not depend on whether the
