@@ -22,7 +22,7 @@ const MEDIA_DIRECT_TIMEOUT_MS = 45_000;
 async function rememberSummaryFailure(db: any, kind: string, reason: string): Promise<void> {
   try {
     await db.from("app_settings").upsert(
-      { key: "whatsapp_media_summary_last_error", value: JSON.stringify({ at: new Date().toISOString(), kind, reason: reason.slice(0, 600) }) },
+      { key: "whatsapp_media_summary_last_error", value: JSON.stringify({ at: new Date().toISOString(), kind, reason: reason.slice(0, 1500) }) },
       { onConflict: "key" },
     );
   } catch (e) {

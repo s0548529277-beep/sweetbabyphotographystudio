@@ -226,6 +226,22 @@ function describeApiError(e: unknown): string {
   return JSON.stringify({ statusCode: err?.statusCode, responseBody: body, cause: err?.cause?.message });
 }
 
+/** One short line about a failed AI call: the status code and, for a quota error, WHICH quota (metric + model + limit) — not the long boilerplate. */
+function briefApiError(err: any): string {
+  const status = err?.statusCode;
+  const body = typeof err?.responseBody === "string" ? err.responseBody : "";
+  const text = `${body} ${String(err?.message ?? "")}`;
+  const metric = /Quota exceeded for metric: ([^\s,"\\]+)/.exec(text)?.[1];
+  const limit = /quotaValue"?:\s*"?(\d+)/.exec(text)?.[1];
+  const quotaModel = /"model"\s*:\s*"([^"]+)"/.exec(text)?.[1];
+  const retry = /retry in ([\d.]+)s/i.exec(text)?.[1];
+  if (metric || /quota/i.test(text)) {
+    return `${status ?? ""} quota ${metric ?? "?"}${quotaModel ? ` model=${quotaModel}` : ""}${limit ? ` limit=${limit}` : ""}${retry ? ` retry=${retry}s` : ""}`.trim();
+  }
+  const first = String(err?.message ?? err?.name ?? "error").replace(/\s+/g, " ").slice(0, 140);
+  return `${status ?? ""} ${err?.name ?? "Error"}: ${first}`.trim();
+}
+
 function collectGeminiKeys(): string[] {
   const keys = (process.env.GEMINI_API_KEY ?? "")
     .split(",")
@@ -348,7 +364,7 @@ export async function wordAnswerFromToolResults(
 export async function generateTextGeminiOnly(
   options: GenerateTextOptionsNoModel,
   timeoutMs = DEFAULT_TIMEOUT_MS,
-  modelIds: string[] = ["gemini-3-flash-preview", "gemini-2.5-flash"],
+  modelIds: string[] = ["gemini-3-flash-preview", "gemini-2.5-flash", "gemini-3.6-flash"],
 ) {
   const keys = collectGeminiKeys();
   if (keys.length === 0) throw new Error("אין מפתח Gemini ישיר מוגדר באתר");
@@ -374,8 +390,7 @@ export async function generateTextGeminiOnly(
       } catch (e) {
         lastErr = e;
         const err = e as any;
-        const detail = describeApiError(e);
-        errors.push(`key${keyIndex + 1}/${modelId}: ${err?.name ?? "Error"}: ${String(err?.message ?? e).slice(0, 160)} ${detail}`);
+        errors.push(`key${keyIndex + 1}/${modelId}: ${briefApiError(err)}`);
       }
     }
     throw lastErr ?? new Error("Gemini key exhausted all model candidates");
@@ -384,7 +399,7 @@ export async function generateTextGeminiOnly(
     const { result } = await Promise.any(attempts);
     return result;
   } catch {
-    throw new Error(`Gemini ישיר נכשל — ${errors.join(" | ").slice(0, 1200)}`);
+    throw new Error(`Gemini ישיר נכשל — ${errors.join(" | ").slice(0, 1400)}`);
   }
 }
 
