@@ -36,7 +36,7 @@ import {
   getWhatsAppBotHandoff,
   resumeWhatsAppBot,
 } from "@/lib/admin-whatsapp.functions";
-import { labelForBusinessPhone } from "@/lib/whatsapp-numbers";
+import { businessPhoneName, orderBusinessPhones } from "@/lib/whatsapp-numbers";
 import { explainWhatsAppFailure, incomingTypeLabel } from "@/lib/whatsapp-errors";
 import { WHATSAPP_TEMPLATES, findWhatsAppTemplate, templateDefaultParams } from "@/lib/whatsapp-templates";
 import {
@@ -56,7 +56,7 @@ import { previewOfMessage, senderKind } from "@/lib/whatsapp-inbox";
 import type { RecordKind } from "@/lib/whatsapp-recording";
 
 /** Shown in small letters in the header of this screen, so it is visible to the eye whether the newest code was loaded (format: date-number; bump it with every change of this screen). */
-const WHATSAPP_SCREEN_VERSION = "20261210-2";
+const WHATSAPP_SCREEN_VERSION = "20261210-3";
 
 export const Route = createFileRoute("/_authenticated/admin/whatsapp")({
   // ?phone=972... opens that conversation (used by the "new messages" card on the admin home).
@@ -388,6 +388,17 @@ function WhatsAppAdmin() {
   // ---- Clarity helpers -------------------------------------------------
   const [filter, setFilter] = useState<"all" | "waiting" | "bot" | "failed">("all");
   const [searchText, setSearchText] = useState("");
+  // Which of the business's own numbers to show (digits), null = all. Offered only when more than one number has been used,
+  // always in the order 053 first.
+  const [numberFilter, setNumberFilter] = useState<string | null>(null);
+  const usedNumbers = useMemo(
+    () => orderBusinessPhones(((convos.data ?? []) as any[]).map((r) => r.business_phone as string | null)),
+    [convos.data],
+  );
+  const sameNumber = (a?: string | null, b?: string | null) =>
+    !!a && !!b && a.replace(/\D/g, "").slice(-9) === b.replace(/\D/g, "").slice(-9);
+  const numberCount = (n: string | null) =>
+    ((convos.data ?? []) as any[]).filter((r) => (n ? sameNumber(r.business_phone, n) : true)).length;
 
   /** Newest failed outgoing message in the last 3 days (conversation list holds each number's newest message) — drives the red "sending is not working" banner. */
   const sendProblem = useMemo(() => {
@@ -416,6 +427,7 @@ function WhatsAppAdmin() {
   );
   const visibleConvos = useMemo(() => {
     let rows = (convos.data ?? []) as any[];
+    if (numberFilter) rows = rows.filter((r) => sameNumber(r.business_phone, numberFilter));
     if (filter === "waiting") rows = rows.filter((r) => r.direction === "in");
     else if (filter === "bot") rows = rows.filter((r) => senderKind(r) === "bot" || senderKind(r) === "bot_handoff");
     else if (filter === "failed") rows = rows.filter((r) => r.direction === "out" && r.status === "failed");
@@ -426,7 +438,7 @@ function WhatsAppAdmin() {
       );
     }
     return rows;
-  }, [convos.data, filter, searchText]);
+  }, [convos.data, filter, searchText, numberFilter]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Only a HINT, never a block: WhatsApp allows free-form messages within 24h of the customer's last message, but this site may simply not have her newest message (a reply can reach another project's webhook), so Meta decides on send and a refusal is explained in Hebrew. Evaluated once the thread has loaded. */
   const windowClosed = useMemo(() => {
@@ -449,7 +461,7 @@ function WhatsAppAdmin() {
 
   const activeBusinessLabel = useMemo(() => {
     const row = (convos.data ?? []).find((c: any) => c.phone === activePhone) as any;
-    return labelForBusinessPhone(row?.business_phone);
+    return businessPhoneName(row?.business_phone);
   }, [convos.data, activePhone]);
 
   return (
@@ -622,6 +634,25 @@ function WhatsAppAdmin() {
                 </button>
               ))}
             </div>
+            {usedNumbers.length > 1 && (
+              <div className="flex gap-1.5 overflow-x-auto pb-0.5" aria-label="סינון לפי מספר עסקי">
+                {[null, ...usedNumbers].map((n) => (
+                  <button
+                    key={n ?? "all"}
+                    type="button"
+                    onClick={() => setNumberFilter(n)}
+                    className="shrink-0 h-7 px-2.5 rounded-full text-[11px] transition whitespace-nowrap border"
+                    style={
+                      numberFilter === n
+                        ? { background: WA.accent, color: "#fff", borderColor: WA.accent }
+                        : { background: "#fff", color: WA.muted, borderColor: WA.line }
+                    }
+                  >
+                    {n ? businessPhoneName(n) : "כל המספרים"} ({numberCount(n)})
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
@@ -660,9 +691,9 @@ function WhatsAppAdmin() {
                       {previewOfMessage(c)}
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5 mt-1 text-[10px]">
-                      {labelForBusinessPhone(c.business_phone) && (
+                      {businessPhoneName(c.business_phone) && (
                         <span className="shrink-0 px-1.5 py-0.5 rounded-full" style={{ background: WA.panel, color: WA.accentDark }}>
-                          {labelForBusinessPhone(c.business_phone)}
+                          {businessPhoneName(c.business_phone)}
                         </span>
                       )}
                       {waiting && (

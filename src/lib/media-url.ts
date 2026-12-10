@@ -16,10 +16,22 @@ function isStorageHost(host: string): boolean {
   return h.endsWith(".lovable.cloud") || h.endsWith(".supabase.co");
 }
 
+// The photographer site (michalsiboni.co.il) has its own storage, and WhatsApp messages are mirrored between the two
+// sites (drizzle/migrations/0057), so a mirrored message can carry a signed file URL of THAT project. The /media proxy
+// of this site only talks to this project's storage and would answer 404 for such a URL, so those are left untouched
+// (the browser opens them straight from the photographer project's storage).
+const OTHER_SITE_STORAGE_HOSTS = [
+  "c--e8817718-9163-4b31-ac2e-160807ccd75f-prod.lovable.cloud",
+  "biwpatdupnwgsqubfjnc.supabase.co",
+];
+function isOtherSiteStorage(host: string): boolean {
+  return OTHER_SITE_STORAGE_HOSTS.includes(host.toLowerCase());
+}
+
 export function toSiteMediaUrl<T extends string | null | undefined>(url: T): T {
   if (!url) return url;
   const m = STORAGE_OBJECT_RE.exec(url);
-  if (!m || !isStorageHost(m[1])) return url;
+  if (!m || !isStorageHost(m[1]) || isOtherSiteStorage(m[1])) return url;
   return `/media/${m[2].toLowerCase()}/${m[3]}` as T;
 }
 

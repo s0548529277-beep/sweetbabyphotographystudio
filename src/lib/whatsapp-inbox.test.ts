@@ -15,6 +15,7 @@ const row = (o: Partial<WhatsAppSummaryRow>): WhatsAppSummaryRow => ({
 });
 
 test("senderKind tells customer, bot, hand-over, admin and old rows apart", () => {
+  assert.equal(senderKind({ direction: "out", sent_by: "admin_template" }), "admin");
   assert.equal(senderKind({ direction: "in" }), "customer");
   assert.equal(senderKind({ direction: "out", sent_by: "bot" }), "bot");
   assert.equal(senderKind({ direction: "out", sent_by: "bot_handoff" }), "bot_handoff");

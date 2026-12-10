@@ -4,16 +4,17 @@
 // code into the client bundle.
 //
 // 2026-12-07: the studio's WhatsApp connection now is the 053-418-1051 line (Meta account "Lovable Labs"), so it is
-// the first entry and the default tag of every message sent from the admin / the bot. The old 058 line stays listed
-// only so the history of old conversations keeps its label. Receiving tags every incoming message/status with the
-// number Meta says it was sent to (value.metadata.display_phone_number in the webhook payload). Sending FROM another
-// number would need that number's own connection, which a project cannot have next to this one (one connection per
-// project in Lovable).
-export type BusinessNumberId = "main" | "old" | "booking";
+// the first entry and the default tag of every message sent from the admin / the bot.
+// 2026-12-10: the old 058 line was removed (its conversations were deleted at the owner's request, backup in the
+// database schema `backup`). Receiving tags every incoming message/status with the number Meta says it was sent to
+// (value.metadata.display_phone_number in the webhook payload). Sending FROM another number would need that number's
+// own connection, which a project cannot have next to this one (one connection per project in Lovable).
+// The conversation table is also mirrored with the photographer site (see drizzle/migrations/0057), so the same 053
+// label is used on both sites.
+export type BusinessNumberId = "main" | "booking";
 
 export const BUSINESS_NUMBERS: { id: BusinessNumberId; label: string; digits: string }[] = [
-  { id: "main", label: "קו וואטסאפ עסקי (053)", digits: "972534181051" },
-  { id: "old", label: "קו ישן (058)", digits: "972583270184" },
+  { id: "main", label: "קו ראשי (053)", digits: "972534181051" },
   { id: "booking", label: "קו הזמנות (054)", digits: "972548529277" },
 ];
 
@@ -30,6 +31,39 @@ export function labelForBusinessPhone(phone?: string | null): string | undefined
   const target = lastDigits(phone);
   if (!target) return undefined;
   return BUSINESS_NUMBERS.find((b) => lastDigits(b.digits) === target)?.label;
+}
+
+/** A readable name for any business number: its label when known, else the number in local format ("053-418-1051"). */
+export function businessPhoneName(phone?: string | null): string | undefined {
+  if (!phone) return undefined;
+  const known = labelForBusinessPhone(phone);
+  if (known) return known;
+  const digits = phone.replace(/\D/g, "");
+  if (digits.startsWith("972") && digits.length === 12) {
+    return `0${digits.slice(3, 5)}-${digits.slice(5, 8)}-${digits.slice(8)}`;
+  }
+  return phone;
+}
+
+/** Orders business numbers the way BUSINESS_NUMBERS lists them (053 first); numbers that are not listed come last, in their given order. Duplicates (same last 9 digits) are dropped. */
+export function orderBusinessPhones(phones: Iterable<string | null | undefined>): string[] {
+  const seen = new Set<string>();
+  const list: string[] = [];
+  for (const p of phones) {
+    if (!p) continue;
+    const key = lastDigits(p);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    list.push(p);
+  }
+  const rank = (p: string) => {
+    const i = BUSINESS_NUMBERS.findIndex((b) => lastDigits(b.digits) === lastDigits(p));
+    return i === -1 ? BUSINESS_NUMBERS.length : i;
+  };
+  return list
+    .map((p, i) => ({ p, i }))
+    .sort((a, b) => rank(a.p) - rank(b.p) || a.i - b.i)
+    .map((x) => x.p);
 }
 
 /** Converts common Israeli phone input shapes ("054-123-4567", "0541234567", "+972 54-123-4567") to the digits-only, country-code-prefixed format sendWhatsAppText/sendWhatsAppTemplate require (e.g. "972541234567") — no "+", no leading "0". */

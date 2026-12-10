@@ -137,7 +137,8 @@ export const sendWhatsAppTemplateAdmin = createServerFn({ method: "POST" })
       phone,
       body: summary,
       status: "sent",
-      sent_by: "admin",
+      // A template (confirmation / reminder) is Michal's message but must not silence the other site's bot for 24 hours.
+      sent_by: "admin_template",
       business_phone: DEFAULT_BUSINESS_PHONE,
     });
     if (error) throw new Error(error.message);

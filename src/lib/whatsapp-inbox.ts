@@ -22,7 +22,8 @@ export function senderKind(row: { direction: string; sent_by?: string | null }):
   const by = row.sent_by ?? "";
   if (by === "bot_handoff") return "bot_handoff";
   if (/^bot/.test(by)) return "bot";
-  if (by === "admin") return "admin";
+  // "admin_template" = a template sent from the admin screen (confirmation / reminder): Michal's message, but it does not count as her answering a customer.
+  if (by === "admin" || by === "admin_template") return "admin";
   return "unknown";
 }
 
