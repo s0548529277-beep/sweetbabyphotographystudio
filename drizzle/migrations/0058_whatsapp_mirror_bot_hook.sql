@@ -1,0 +1,28 @@
+-- DOCUMENTATION COPY of a change applied LIVE via query_database on 2026-12-10 (like 0046-0057, not in the drizzle journal).
+-- The live function public.apply_remote_whatsapp_message(p_secret, p_row) (created in 0057) was REPLACED with a version that:
+--   * keeps the INSERT ... RETURNING id INTO v_new_id (new variable v_new_id uuid)
+--   * after inserting a NEW incoming row (direction 'in') that is younger than 5 minutes, and only when
+--     app_settings.whatsapp_mirror_bot is '1' (real) or 'dry' (decision only, adds dryRun:true), asks the studio route
+--     POST https://sweetbabyphoto.shop/api/whatsapp-mirror-incoming (header x-cron-secret = app_settings.email_drafts_cron_secret,
+--     body {id}, via net.http_post, errors only RAISE WARNING) to let the studio bot answer it.
+-- The full body of the function is NOT repeated here: take the 0057 body and apply the change below. Do NOT re-run 0057 blindly,
+-- it would remove this hook.
+--
+--   INSERT INTO public.whatsapp_messages (...) VALUES (...) RETURNING id INTO v_new_id;
+--   IF n.direction = 'in' AND coalesce(n.created_at, now()) > now() - interval '5 minutes'
+--      AND coalesce((SELECT value FROM public.app_settings WHERE key = 'whatsapp_mirror_bot'), '0') IN ('1','dry') THEN
+--     BEGIN
+--       PERFORM net.http_post(
+--         url := 'https://sweetbabyphoto.shop/api/whatsapp-mirror-incoming',
+--         headers := jsonb_build_object('Content-Type','application/json',
+--           'x-cron-secret', (SELECT value FROM public.app_settings WHERE key = 'email_drafts_cron_secret')),
+--         body := CASE WHEN v_mode = 'dry' THEN jsonb_build_object('id', v_new_id, 'dryRun', true)
+--                      ELSE jsonb_build_object('id', v_new_id) END,
+--         timeout_milliseconds := 90000);
+--     EXCEPTION WHEN OTHERS THEN RAISE WARNING 'mirror bot call failed: %', SQLERRM; END;
+--   END IF;
+--
+-- Switches (studio DB, table app_settings, key whatsapp_mirror_bot): '1' = bot answers, 'dry' = route only decides,
+-- anything else or missing = off. Photographer DB: app_settings.site_options = {"whatsapp_bot":false} keeps ITS bot off
+-- (never both on). Idempotent no-op file: running it changes nothing.
+select 1;
