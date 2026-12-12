@@ -12,6 +12,7 @@ import { Link } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles, ArrowLeft, MapPin, Star, Clock } from "lucide-react";
 import { CountUp } from "@/components/CountUp";
+import { DayGlance } from "@/components/DayGlance";
 // The owner's own gradient-heart artwork (created directly in Drive), not a
 // hand-built recreation — swap this file in @/assets to change it.
 import heartGradient from "@/assets/heart-gradient.png";
@@ -213,6 +214,9 @@ export function HeroLightArch({ slide, setSlide, slides, logo, aspect }: HeroPro
                 סטודיו בוטיק · בית שמש · מאז 2023
               </span>
             </div>
+
+            {/* היום בבית שמש: weather, golden hour and the produce of the season (switch: home_day_glance) */}
+            <DayGlance />
 
             <h1 className="mt-6 text-[2.9rem] leading-[1.05] md:text-[4.8rem] md:leading-[1.02] text-[#2d3d2b]" style={{ fontFamily: "'DM Serif Display', serif", fontWeight: 500 }}>
               <span className="block mb-3 text-right">

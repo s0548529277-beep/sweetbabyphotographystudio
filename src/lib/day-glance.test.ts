@@ -10,6 +10,7 @@ import {
   monthOfIso,
   parseOpenMeteo,
   seasonOfMonth,
+  SPOTS_NOTE,
   sunInfo,
   weatherUrl,
 } from "./day-glance";
@@ -94,4 +95,16 @@ test("the weather request asks only for Beit Shemesh and sends nothing about a v
   assert.equal(u.searchParams.get("latitude"), "31.747");
   assert.equal(u.searchParams.get("timezone"), "Asia/Jerusalem");
   assert.deepEqual([...u.searchParams.keys()].sort(), ["current", "daily", "forecast_days", "latitude", "longitude", "timezone"]);
+});
+
+test("photo spots exist only for the months we have sources for, and are real short lines", () => {
+  const withSpots = SEASONS.map((s, i) => [i, s.spots] as const).filter(([, sp]) => sp && sp.length > 0).map(([i]) => i);
+  assert.deepEqual(withSpots, [0, 1, 2, 11]); // January, February, March, December
+  for (const i of withSpots) {
+    for (const line of SEASONS[i].spots!) assert.ok(line.length > 10 && line.length < 90, line);
+  }
+  assert.match(SEASONS[11].spots!.join(" "), /כרכומים/);
+  assert.match(SEASONS[1].spots!.join(" "), /בית גוברין/);
+  assert.match(SPOTS_NOTE, /דיווחי פריחה/);
+  assert.equal(seasonOfMonth(6).spots, undefined);
 });

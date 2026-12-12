@@ -26,7 +26,6 @@ import cardMichal from "@/assets/home-card-michal.jpg";
 import cardProps from "@/assets/home-card-props.jpg";
 import cardStudio from "@/assets/home-card-studio.jpg";
 import { HeroLightArch } from "@/components/home-hero-variants";
-import { DayGlance } from "@/components/DayGlance";
 
 const HERO_SLIDES: string[] = [
   hero0.url,
@@ -101,10 +100,6 @@ function Home() {
           resolving; see home-hero-variants.tsx for details. HeroFullBleed
           is kept in that file in case this design is ever wanted back. */}
       <HeroLightArch slide={slide} setSlide={setSlide} slides={slides} logo={logo} aspect={heroGallery.aspect} />
-
-
-      {/* היום בבית שמש: weather, golden hour and the produce of the season (switch: home_day_glance) */}
-      {optionOn("home_day_glance") && <DayGlance />}
 
       {/* THREE OFFERINGS */}
       <section className="container-page py-16 md:py-24" dir="rtl">
