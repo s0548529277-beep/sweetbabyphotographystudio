@@ -21,3 +21,16 @@ export function customerEmailInNotice(text: string): string | null {
   return null;
 }
 
+
+/** The studio mailbox the sites mail their lead notices to. */
+export const NOTICE_MAILBOX = "m0548529277@gmail.com";
+
+/**
+ * A lead notice that is stored in Gmail WITHOUT reaching the inbox (owner, 2026-12-13: "always prepare the draft, only no notification
+ * to my mail"). Only an inquiry notice (see SITE_INQUIRY_SUBJECT) that carries the customer's e-mail qualifies: for her the draft
+ * assistant prepares a draft, so the notice itself is only the assistant's input. A notice without an e-mail (a phone-only lead) is NOT
+ * silent: nobody will make a draft for it, so the mail stays the alert. Orders and the visitor alerts never match.
+ */
+export function isSilentLeadNotice(to: string, subject: string, bodyText: string): boolean {
+  return to.trim().toLowerCase() === NOTICE_MAILBOX && SITE_INQUIRY_SUBJECT.test(subject) && customerEmailInNotice(bodyText) !== null;
+}

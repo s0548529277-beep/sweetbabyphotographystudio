@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { SITE_INQUIRY_SUBJECT, customerEmailInNotice } from "./site-inquiry";
+import { SITE_INQUIRY_SUBJECT, customerEmailInNotice, isSilentLeadNotice } from "./site-inquiry";
 
 test("site inquiry subjects: real inquiries match, visitor alerts and other mail do not", () => {
   const yes = [
@@ -36,4 +36,18 @@ test("customerEmailInNotice skips the studio / owner / site addresses and finds 
   assert.equal(customerEmailInNotice(text), "dana.cohen@gmail.com");
   assert.equal(customerEmailInNotice("מאת: m0548529277@gmail.com\nטלפון: 0501234567"), null);
   assert.equal(customerEmailInNotice("מאת: m0548529277+x@gmail.com\nאימייל: a@b.co.il"), "a@b.co.il");
+});
+
+test("a lead notice is stored silently only when it goes to the studio mailbox, is an inquiry and carries the customer's e-mail", () => {
+  const body = "שם: רחל\nטלפון: 0501234567\nמייל: rachel@example.com";
+  const m = "m0548529277@gmail.com";
+  assert.equal(isSilentLeadNotice(m, "ליד חדש · צילומים עם מיכל · רחל", body), true);
+  assert.equal(isSilentLeadNotice(" M0548529277@gmail.com ", "🔥 ליד חם מהשאלון · רחל · מיני", body), true);
+  // no customer e-mail (phone only) or only the studio's own address: the notice stays the alert
+  assert.equal(isSilentLeadNotice(m, "ליד חדש · צילומים עם מיכל · רחל", "טלפון: 0501234567 · מייל: —"), false);
+  assert.equal(isSilentLeadNotice(m, "ליד חדש · צילומים עם מיכל · רחל", "נשלח אל m0548529277@gmail.com"), false);
+  // orders, visitor alerts and mail to anyone else are never silent
+  assert.equal(isSilentLeadNotice(m, "הזמנת סטודיו חדשה · רחל", body), false);
+  assert.equal(isSilentLeadNotice(m, "🔥 ליד חם: רחל", body), false);
+  assert.equal(isSilentLeadNotice("rachel@example.com", "ליד חדש · צילומים עם מיכל · רחל", body), false);
 });

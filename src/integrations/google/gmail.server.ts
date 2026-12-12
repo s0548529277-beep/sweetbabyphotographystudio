@@ -6,6 +6,7 @@
 import { applyStoredEmailDesign } from "@/lib/email-design.server";
 import { LEAD_SUBJECT_HEADER, encodeLeadSubject, isThreadedLeadSubject, leadThreadSubject, withLeadTitle } from "@/lib/lead-thread";
 import { SITE_MAIL_LABELS, classifySiteMail, type SiteMailKind } from "@/lib/mail-labels";
+import { isSilentLeadNotice } from "@/lib/site-inquiry";
 
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/google_mail/gmail/v1";
 
@@ -211,6 +212,28 @@ export async function sendGmailDetailed(message: GmailMessage): Promise<{ ok: bo
   const mime = buildMime(outgoing);
   const raw = toBase64Url(new TextEncoder().encode(mime));
 
+  // Lead notices with the customer's e-mail inside are the draft assistant's input: store them in Gmail WITHOUT the inbox (no mail,
+  // no notification) while the option "lead_notice_silent" is on. Any failure falls through to the normal send below.
+  try {
+    if (
+      !message.attachments?.length &&
+      isSilentLeadNotice(message.to, message.subject, htmlToPlainText(message.html)) &&
+      (await (await import("@/lib/site-options.server")).isSiteOptionOn("lead_notice_silent"))
+    ) {
+      const stored = await storeNoticeSilently(lovableKey, connKey, outgoing);
+      if (stored) {
+        try {
+          if (stored.id) await labelSiteMailMessage(connKey, stored.id, message.subject);
+        } catch (e) {
+          console.error("[SWEETBABY] silent notice label failed", e);
+        }
+        return { ok: true, threadId: stored.threadId, id: stored.id };
+      }
+    }
+  } catch (e) {
+    console.error("[SWEETBABY] silent notice failed, sending it normally", e);
+  }
+
   try {
     const res = await fetch(`${GATEWAY_URL}/users/me/messages/send`, {
       method: "POST",
@@ -247,6 +270,30 @@ export async function sendGmailDetailed(message: GmailMessage): Promise<{ ok: bo
     console.error("[SWEETBABY] gmail send failed", message.to, e);
     return { ok: false };
   }
+}
+
+/**
+ * Puts the mail into the mailbox with Gmail's messages.insert: no INBOX, no UNREAD, nothing is sent over SMTP, so nothing arrives
+ * and nothing notifies. Returns null on any failure (the caller then sends the mail the normal way).
+ */
+async function storeNoticeSilently(
+  lovableKey: string,
+  connKey: string,
+  message: GmailMessage,
+): Promise<{ id?: string; threadId?: string } | null> {
+  const withId: GmailMessage = { ...message, messageId: message.messageId ?? `<notice-${crypto.randomUUID()}@sweetbabyphoto.shop>` };
+  const mime = `Date: ${new Date().toUTCString().replace("GMT", "+0000")}\r\n${buildMime(withId)}`;
+  const res = await fetch(`${GATEWAY_URL}/users/me/messages`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${lovableKey}`, "X-Connection-Api-Key": connKey },
+    body: JSON.stringify({ raw: toBase64Url(new TextEncoder().encode(mime)) }),
+  });
+  if (!res.ok) {
+    console.error("[SWEETBABY] silent notice insert error", res.status, await res.text());
+    return null;
+  }
+  const j = (await res.json().catch(() => null)) as any;
+  return j?.id ? { id: j.id, threadId: j.threadId } : null;
 }
 
 /** Today's lead thread (and the Message-ID to reply to). Empty = none yet, or Gmail did not answer: a new thread starts. */
