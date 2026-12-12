@@ -65,3 +65,20 @@ test("summarize ignores delivery-status marker rows (phone = unknown)", () => {
 test("previewOfMessage does not put a second robot before a bot message that already starts with one", () => {
   assert.equal(previewOfMessage(row({ direction: "out", sent_by: "bot", body: "🤖 שלום" })), "🤖 שלום");
 });
+
+test("summarize shows the name next to the number: message name, saved name, or the number in local format", () => {
+  const rows: WhatsAppSummaryRow[] = [
+    row({ phone: "972523975659", contact_name: "WhatsApp Business", created_at: "2026-12-09T19:30:00Z" }),
+    row({ phone: "972528071770", contact_name: null, created_at: "2026-12-09T19:20:00Z" }),
+    row({ phone: "972553173954", contact_name: "רוגע לך", created_at: "2026-12-09T19:10:00Z" }),
+  ];
+  const names = new Map([["523975659", "אורית עשור"]]);
+  const s = summarizeWhatsAppInbox(rows, NOW, 8, names);
+  const by = (p: string) => s.items.find((i) => i.phone === p)!;
+  assert.equal(by("972523975659").name, "אורית עשור");
+  assert.equal(by("972523975659").hasName, true);
+  assert.equal(by("972523975659").phoneLabel, "052-397-5659");
+  assert.equal(by("972528071770").name, "052-807-1770");
+  assert.equal(by("972528071770").hasName, false);
+  assert.equal(by("972553173954").name, "רוגע לך");
+});

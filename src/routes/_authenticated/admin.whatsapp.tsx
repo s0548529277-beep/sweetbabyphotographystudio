@@ -54,6 +54,7 @@ import { WhatsAppMedia } from "@/components/WhatsAppMedia";
 import { WA_MICHAL as WA, NAME_COLORS_MICHAL as NAME_COLORS, AVATAR_BG_MICHAL as AVATAR_BG, WALLPAPER_IMAGE_MICHAL as WALLPAPER_IMAGE, hashIdx, initials } from "@/lib/chat-look";
 import { WhatsAppRecorder, useRecordingSupport } from "@/components/WhatsAppRecorder";
 import { previewOfMessage, senderKind } from "@/lib/whatsapp-inbox";
+import { cleanName, formatPhoneLocal, searchHaystack } from "@/lib/whatsapp-names";
 import type { RecordKind } from "@/lib/whatsapp-recording";
 
 /** Small tag colours of the bot's classification of a conversation (סטודיו / צילום / אישי / לא ברור). */
@@ -65,7 +66,7 @@ const KIND_TAG_CLASS: Record<ConversationKind, string> = {
 };
 
 /** Shown in small letters in the header of this screen, so it is visible to the eye whether the newest code was loaded (format: date-number; bump it with every change of this screen). */
-const WHATSAPP_SCREEN_VERSION = "20261210-7";
+const WHATSAPP_SCREEN_VERSION = "20261212-1";
 
 export const Route = createFileRoute("/_authenticated/admin/whatsapp")({
   // ?phone=972... opens that conversation (used by the "new messages" card on the admin home).
@@ -444,8 +445,11 @@ function WhatsAppAdmin() {
     else if (filter === "failed") rows = rows.filter((r) => r.direction === "out" && r.status === "failed");
     const q = searchText.trim().toLowerCase();
     if (q) {
+      // name (WhatsApp name or the one saved in the studio's records) + the number in every form people type it
       rows = rows.filter((r) =>
-        `${r.contact_name ?? ""} ${r.phone ?? ""} ${r.body ?? ""} ${r.media_filename ?? ""}`.toLowerCase().includes(q),
+        `${searchHaystack(r.display_name || cleanName(r.contact_name), r.phone)} ${r.body ?? ""} ${r.media_filename ?? ""} ${r.media_summary ?? ""}`
+          .toLowerCase()
+          .includes(q),
       );
     }
     return rows;
@@ -465,10 +469,12 @@ function WhatsAppAdmin() {
     setNewConvoOpen(true);
   };
 
-  const activeName = useMemo(() => {
+  // The person's name when known (WhatsApp name or a saved customer record), else the number in local format.
+  const activeRealName = useMemo(() => {
     const row = (convos.data ?? []).find((c: any) => c.phone === activePhone) as any;
-    return row?.contact_name || activePhone || "";
+    return (row?.display_name as string | null) || cleanName(row?.contact_name) || "";
   }, [convos.data, activePhone]);
+  const activeName = activeRealName || formatPhoneLocal(activePhone) || activePhone || "";
 
   const activeBusinessLabel = useMemo(() => {
     const row = (convos.data ?? []).find((c: any) => c.phone === activePhone) as any;
@@ -675,7 +681,8 @@ function WhatsAppAdmin() {
             {visibleConvos.map((c: any) => {
               const waiting = c.direction === "in";
               const kind = senderKind(c);
-              const name = c.contact_name || c.phone;
+              const realName: string = c.display_name || cleanName(c.contact_name);
+              const name = realName || formatPhoneLocal(c.phone) || c.phone;
               return (
                 <button
                   key={c.phone}
@@ -692,6 +699,11 @@ function WhatsAppAdmin() {
                     <div className="flex items-start justify-between gap-2">
                       <span className="min-w-0 text-[15px] break-words [overflow-wrap:anywhere]" dir="auto" style={{ color: WA.ink, fontWeight: waiting ? 700 : 500 }}>
                         {name}
+                        {realName && (
+                          <span dir="ltr" className="mx-1.5 inline-block whitespace-nowrap text-[11px] font-normal" style={{ color: WA.muted }}>
+                            {formatPhoneLocal(c.phone)}
+                          </span>
+                        )}
                       </span>
                       <span className="shrink-0 text-[11px] pt-0.5" style={{ color: waiting ? WA.unread : WA.muted, fontWeight: waiting ? 600 : 400 }}>
                         {listTime(c.created_at)}
@@ -827,9 +839,9 @@ function WhatsAppAdmin() {
                         </span>
                       )}
                     </div>
-                    {activeName !== activePhone && (
+                    {activeRealName && (
                       <div className="text-xs max-md:text-white/80 md:text-[#7a6b60]" dir="ltr" style={{ textAlign: "right" }}>
-                        {activePhone}
+                        {formatPhoneLocal(activePhone)}
                       </div>
                     )}
                     <div className="md:hidden text-[10px] text-white/60">גרסת מסך {WHATSAPP_SCREEN_VERSION}</div>

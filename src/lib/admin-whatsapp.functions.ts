@@ -6,6 +6,8 @@ import { DEFAULT_BUSINESS_PHONE, toWhatsAppPhone } from "@/lib/whatsapp-numbers"
 import { findWhatsAppTemplate, templateSummary } from "@/lib/whatsapp-templates";
 import { summarizeWhatsAppInbox, type WhatsAppSummaryRow } from "@/lib/whatsapp-inbox";
 import { KIND_STATE_KEY, kindOfPhone, parseKindState } from "@/lib/whatsapp-conversation-kind";
+import { displayNameFor, namesFromMessages, phoneKey } from "@/lib/whatsapp-names";
+import { lookupSavedNames } from "@/lib/whatsapp-names.server";
 
 async function assertAdmin(supabase: any, userId: string) {
   const { data } = await supabase.from("user_roles").select("role").eq("user_id", userId);
@@ -55,7 +57,15 @@ export const listWhatsAppConversations = createServerFn({ method: "POST" })
     } catch (e) {
       console.error("[SWEETBABY] whatsapp conversation kinds read failed", e);
     }
-    return Array.from(byPhone.values()).map((row) => ({ ...row, conversation_kind: kindOfPhone(kinds, row.phone) }));
+    // The person's name next to the number: a real name on ANY message of that number first, else the name saved for that
+    // number in the studio's own records (orders, bookings, clients, leads ...). Numbers with no name anywhere stay numbers.
+    const fromMessages = namesFromMessages(rows);
+    const fromRecords = await lookupSavedNames(Array.from(byPhone.keys()).filter((p) => !fromMessages.has(phoneKey(p))));
+    return Array.from(byPhone.values()).map((row) => ({
+      ...row,
+      conversation_kind: kindOfPhone(kinds, row.phone),
+      display_name: displayNameFor(row.phone, fromMessages, fromRecords) || null,
+    }));
   });
 
 /**
@@ -73,7 +83,12 @@ export const getWhatsAppInboxSummary = createServerFn({ method: "POST" })
       .order("created_at", { ascending: false })
       .limit(400);
     if (error) throw new Error(error.message);
-    return summarizeWhatsAppInbox((data ?? []) as WhatsAppSummaryRow[]);
+    const rows = (data ?? []) as WhatsAppSummaryRow[];
+    // names for the card: the WhatsApp name on any message, else the saved customer record of that number
+    const fromMessages = namesFromMessages(rows);
+    const fromRecords = await lookupSavedNames(Array.from(new Set(rows.map((r) => r.phone))).filter((p) => !fromMessages.has(phoneKey(p))));
+    const names = new Map([...fromRecords, ...fromMessages]);
+    return summarizeWhatsAppInbox(rows, Date.now(), 8, names);
   });
 
 export const listWhatsAppThread = createServerFn({ method: "POST" })

@@ -1,5 +1,6 @@
 // Pure helpers for the WhatsApp inbox summary (admin home card, sidebar badge) and for the "who sent it" marks.
 // No I/O, so the rules are tested in whatsapp-inbox.test.ts.
+import { cleanName, formatPhoneLocal, phoneKey } from "./whatsapp-names";
 
 export type WhatsAppSummaryRow = {
   phone: string;
@@ -59,7 +60,12 @@ export type InboxState = "waiting" | "bot" | "admin";
 
 export type InboxItem = {
   phone: string;
+  /** The person's name when known (WhatsApp name or a saved customer record), else the number in local format. */
   name: string;
+  /** True when `name` is a real name (so the screen also shows the number next to it). */
+  hasName: boolean;
+  /** The number in local format (052-397-5659). */
+  phoneLabel: string;
   preview: string;
   at: string;
   state: InboxState;
@@ -80,7 +86,13 @@ const THREE_DAYS = 3 * 24 * 3600 * 1000;
  * `rows` newest first (as the query returns them). One item per phone, taken from its newest message; a conversation is
  * listed when its newest message is from the last 3 days. Waiting ones come first, then the bot / admin answered ones.
  */
-export function summarizeWhatsAppInbox(rows: WhatsAppSummaryRow[], now = Date.now(), maxItems = 8): InboxSummary {
+export function summarizeWhatsAppInbox(
+  rows: WhatsAppSummaryRow[],
+  now = Date.now(),
+  maxItems = 8,
+  /** phone-key (last 9 digits) -> name, from the messages and the saved customer records; optional. */
+  displayNames?: Map<string, string>,
+): InboxSummary {
   const seen = new Set<string>();
   const items: InboxItem[] = [];
   let waiting = 0;
@@ -97,9 +109,13 @@ export function summarizeWhatsAppInbox(rows: WhatsAppSummaryRow[], now = Date.no
     const state: InboxState = kind === "customer" ? "waiting" : kind === "bot" || kind === "bot_handoff" ? "bot" : "admin";
     if (state === "waiting") waiting++;
     if (isFailed) failed++;
+    const realName = displayNames?.get(phoneKey(r.phone)) || cleanName(r.contact_name);
+    const phoneLabel = formatPhoneLocal(r.phone);
     items.push({
       phone: r.phone,
-      name: (r.contact_name ?? "").trim() || r.phone,
+      name: realName || phoneLabel,
+      hasName: !!realName,
+      phoneLabel,
       preview: previewOfMessage(r),
       at: r.created_at,
       state,

@@ -87,6 +87,11 @@ export function AdminWhatsAppNewCard() {
                     <span className="flex items-center justify-between gap-2">
                       <span className="min-w-0 break-words text-sm font-medium [overflow-wrap:anywhere]" dir="auto">
                         {item.name}
+                        {item.hasName && (
+                          <span dir="ltr" className="mx-1.5 inline-block whitespace-nowrap text-[11px] font-normal text-muted-foreground">
+                            {item.phoneLabel}
+                          </span>
+                        )}
                       </span>
                       <span className="shrink-0 text-[11px] text-muted-foreground">{ago(item.at)}</span>
                     </span>
