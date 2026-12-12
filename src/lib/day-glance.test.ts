@@ -38,9 +38,9 @@ test("the golden hours are exactly one hour from the sun", () => {
 
 test("the golden hour line follows the time of day", () => {
   const s = { sunrise: "06:30", morningGoldenEnd: "07:30", eveningGoldenStart: "15:40", sunset: "16:40" };
-  assert.match(goldenSummary(s, 5 * 60).text, /בבוקר 06:30–07:30/);
+  assert.match(goldenSummary(s, 5 * 60).text, /בבוקר \u206606:30–07:30\u2069/);
   assert.equal(goldenSummary(s, 7 * 60).now, true);
-  assert.match(goldenSummary(s, 12 * 60).text, /בערב 15:40–16:40/);
+  assert.match(goldenSummary(s, 12 * 60).text, /בערב \u206615:40–16:40\u2069/);
   assert.equal(goldenSummary(s, 16 * 60).now, true);
   assert.match(goldenSummary(s, 18 * 60).text, /מחר בבוקר/);
 });

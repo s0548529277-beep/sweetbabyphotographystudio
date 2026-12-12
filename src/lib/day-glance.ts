@@ -82,6 +82,11 @@ export function sunInfo(dateIso: string, lat: number = GLANCE_PLACE.lat, lon: nu
   };
 }
 
+/** Keeps "06:31–07:31" left-to-right inside Hebrew text (an LTR isolate), otherwise the two times appear swapped. */
+export function ltrRange(from: string, to: string): string {
+  return `\u2066${from}–${to}\u2069`;
+}
+
 /** One line about the golden hour that fits the moment of the day. */
 export function goldenSummary(sun: SunInfo, nowMin: number): { emoji: string; text: string; now: boolean } {
   const sr = hmToMinutes(sun.sunrise);
@@ -89,9 +94,9 @@ export function goldenSummary(sun: SunInfo, nowMin: number): { emoji: string; te
   const es = hmToMinutes(sun.eveningGoldenStart);
   const ss = hmToMinutes(sun.sunset);
   if ((nowMin >= sr && nowMin <= me) || (nowMin >= es && nowMin <= ss)) return { emoji: "✨", text: "עכשיו שעת הזהב!", now: true };
-  if (nowMin < sr) return { emoji: "🌅", text: `שעת זהב בבוקר ${sun.sunrise}–${sun.morningGoldenEnd}`, now: false };
-  if (nowMin < es) return { emoji: "🌇", text: `שעת זהב בערב ${sun.eveningGoldenStart}–${sun.sunset}`, now: false };
-  return { emoji: "🌅", text: `שעת זהב מחר בבוקר ${sun.sunrise}–${sun.morningGoldenEnd}`, now: false };
+  if (nowMin < sr) return { emoji: "🌅", text: `שעת זהב בבוקר ${ltrRange(sun.sunrise, sun.morningGoldenEnd)}`, now: false };
+  if (nowMin < es) return { emoji: "🌇", text: `שעת זהב בערב ${ltrRange(sun.eveningGoldenStart, sun.sunset)}`, now: false };
+  return { emoji: "🌅", text: `שעת זהב מחר בבוקר ${ltrRange(sun.sunrise, sun.morningGoldenEnd)}`, now: false };
 }
 
 // ── Produce of the season (Jerusalem, Beit Shemesh, Judean hills and Shfela) ──

@@ -18,7 +18,7 @@ export function DayGlance() {
         <div className="mt-1 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-[14px] text-[#2d3d2b]">
           {g.weather && w && (
             <span className="whitespace-nowrap">
-              <span aria-hidden="true">{w.emoji}</span> {g.weather.temp}° · {w.text}
+              <span aria-hidden="true">{w.emoji}</span> <bdi dir="ltr">{g.weather.temp}°</bdi> · {w.text}
             </span>
           )}
           {g.golden && (
@@ -49,10 +49,10 @@ export function DayGlance() {
               {g.weather && w ? (
                 <>
                   <div>
-                    {w.text}, {g.weather.temp}°
+                    {w.text}, <bdi dir="ltr">{g.weather.temp}°</bdi>
                   </div>
-                  {g.weather.feels !== null && <div>מרגיש כמו {g.weather.feels}°</div>}
-                  {g.weather.rainChance !== null && <div>סיכוי לגשם היום: {g.weather.rainChance}%</div>}
+                  {g.weather.feels !== null && <div>מרגיש כמו <bdi dir="ltr">{g.weather.feels}°</bdi></div>}
+                  {g.weather.rainChance !== null && <div>סיכוי לגשם היום: <bdi dir="ltr">{g.weather.rainChance}%</bdi></div>}
                 </>
               ) : (
                 <div>מזג האוויר לא זמין כרגע</div>
@@ -63,13 +63,13 @@ export function DayGlance() {
               {g.sun ? (
                 <>
                   <div>
-                    זריחה {g.sun.sunrise} · שקיעה {g.sun.sunset}
+                    זריחה <bdi dir="ltr">{g.sun.sunrise}</bdi> · שקיעה <bdi dir="ltr">{g.sun.sunset}</bdi>
                   </div>
                   <div>
-                    בוקר {g.sun.sunrise}–{g.sun.morningGoldenEnd}
+                    בוקר <bdi dir="ltr">{g.sun.sunrise}–{g.sun.morningGoldenEnd}</bdi>
                   </div>
                   <div>
-                    ערב {g.sun.eveningGoldenStart}–{g.sun.sunset}
+                    ערב <bdi dir="ltr">{g.sun.eveningGoldenStart}–{g.sun.sunset}</bdi>
                   </div>
                 </>
               ) : (
