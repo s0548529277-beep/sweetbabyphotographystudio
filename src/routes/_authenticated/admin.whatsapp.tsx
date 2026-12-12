@@ -65,9 +65,6 @@ const KIND_TAG_CLASS: Record<ConversationKind, string> = {
   unclear: "bg-yellow-100 text-yellow-900",
 };
 
-/** Shown in small letters in the header of this screen, so it is visible to the eye whether the newest code was loaded (format: date-number; bump it with every change of this screen). */
-const WHATSAPP_SCREEN_VERSION = "20261212-1";
-
 export const Route = createFileRoute("/_authenticated/admin/whatsapp")({
   // ?phone=972... opens that conversation (used by the "new messages" card on the admin home).
   // The router parses a bare number in the address (?phone=972501234567) as a NUMBER, a quoted one as text: accept both
@@ -499,7 +496,6 @@ function WhatsAppAdmin() {
           <div className="min-w-0">
             <h2 className="font-display text-xl md:text-2xl text-white truncate">וואטסאפ</h2>
             <p className="hidden sm:block text-sm text-white/85">קבלה ושליחה של הודעות, תמונות וסרטונים — ישירות מכאן, בלי טלפון חכם</p>
-            <p className="text-[10px] text-white/60" dir="rtl">גרסת מסך {WHATSAPP_SCREEN_VERSION}</p>
           </div>
         </div>
         <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
@@ -772,7 +768,6 @@ function WhatsAppAdmin() {
             ) : (
               <span />
             )}
-            <span className="shrink-0 text-[10px] opacity-70">גרסת מסך {WHATSAPP_SCREEN_VERSION}</span>
           </div>
         </aside>
 
@@ -844,7 +839,6 @@ function WhatsAppAdmin() {
                         {formatPhoneLocal(activePhone)}
                       </div>
                     )}
-                    <div className="md:hidden text-[10px] text-white/60">גרסת מסך {WHATSAPP_SCREEN_VERSION}</div>
                   </div>
                 </div>
               </header>
