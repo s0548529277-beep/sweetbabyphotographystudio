@@ -1,7 +1,7 @@
 import { isImmediateOrder } from "@/lib/orderSummary";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -11,73 +11,48 @@ import { sendBookingPaymentReminder } from "@/lib/bookings.functions";
 import { getVisitorJourneys } from "@/lib/visitor-tracking.functions";
 import { VisitorJourneyPanel } from "@/components/VisitorJourneyPanel";
 import type { VisitorJourney } from "@/lib/visitor-journey";
-import { Target, Plus, MessageCircle, Mail, Phone, PhoneCall, ShoppingCart, Inbox, Users, CheckCircle2, Percent, UserPlus, PenLine } from "lucide-react";
+import { Target, Plus, MessageCircle, Mail, Phone, PhoneCall, ShoppingCart, Inbox, UserPlus, Search, ChevronDown, Clock, CheckCircle2, MessagesSquare, Trash2 } from "lucide-react";
 import { AdminPageHeader, AdminCard, StatTile, EmptyState, AdminChips } from "@/components/admin/AdminUI";
-import { LEAD_STAGES, LEAD_STATUS_KEYS, OPEN_LEAD_STAGES } from "@/lib/lead-status";
+import { LeadCard } from "@/components/admin/LeadCard";
+import { OPEN_LEAD_STAGES } from "@/lib/lead-status";
 import { isOwnerTestContact } from "@/lib/lead-exclusions";
 import { LeadScoreBadge, LeadScoreCard, useLeadScoring } from "@/components/admin/LeadScore";
-import { fromInquiryLead } from "@/lib/lead-score";
+import { fromInquiryLead, scoreLead } from "@/lib/lead-score";
+import { LEADS_SWEEP_LOG_KEY, type SweepLogEntry } from "@/lib/lead-hygiene";
+import {
+  LEAD_SECTIONS,
+  SOURCE_GROUPS,
+  SOURCE_LABEL,
+  TOPIC_LABEL,
+  closedThisMonth,
+  isDueToday,
+  isHotLead,
+  isOverdueNew,
+  matchesSearch,
+  parseSweepLog,
+  sectionOf,
+  sortSection,
+  sourceGroupOf,
+  waLink,
+  type LeadRow,
+  type LeadSectionKey,
+} from "@/lib/leads-view";
 import { heError } from "@/lib/he-errors";
 
 // Inquiry leads (table public.inquiry_leads — NOT public.leads, which is the
 // older newsletter sign-up table). Filled automatically every hour by the
 // scheduled email assistant (Claude) via the upsert_lead_from_assistant RPC
 // — see drizzle/migrations/0023_inquiry_leads.sql — and editable here.
+//
+// The screen is built like the clients page (/admin/newborn-packages): a summary row, chip filters with counts,
+// then one card per lead (components/admin/LeadCard.tsx) grouped in sections: who needs an answer now, follow-up /
+// reminders, in conversation, and (collapsed) closed. The grouping / sorting / wording rules are in lib/leads-view.ts.
 
 export const Route = createFileRoute("/_authenticated/admin/leads")({
   component: LeadsAdmin,
 });
 
-type Lead = {
-  id: string;
-  name: string | null;
-  email: string | null;
-  phone: string | null;
-  source: string;
-  topic: string;
-  message: string | null;
-  status: string;
-  referred_to_shulamit: boolean;
-  remind_at: string | null;
-  first_contact_at: string;
-  last_contact_at: string | null;
-  follow_up_sent_at: string | null;
-  gmail_thread_id: string | null;
-  notes: string | null;
-  created_at: string;
-};
-
-const STATUS: Record<string, { label: string; cls: string }> = Object.fromEntries(LEAD_STAGES.map((x) => [x.key, { label: x.label, cls: x.cls }]));
-
-const TOPIC: Record<string, string> = {
-  newborn: "ניו בורן",
-  birth_basket: "סל לידה",
-  upsherin: "חלאקה",
-  family: "משפחה / ילדים",
-  outdoor: "צילומי חוץ",
-  studio: "השכרת סטודיו",
-  props: "השכרת אביזרים",
-  other: "אחר",
-};
-
-const SOURCE: Record<string, string> = {
-  email: "מייל",
-  site_form: "טופס באתר",
-  whatsapp: "וואטסאפ",
-  phone: "טלפון",
-  photography_request: "בקשת צילום",
-  funnel: "שאלון באתר",
-  booking_draft: "הזמנה שלא הושלמה",
-  booking: "שריון סטודיו",
-  quiz_photographer: "שאלון אתר הצלמת",
-  site_inquiry: "פנייה מהאתר",
-  shulamit: "דרך שולמית",
-  other: "אחר",
-};
-
-// Written into notes by email-drafts.server.ts (DRAFT_READY_NOTE) when the
-// assistant prepared a Gmail draft that she hasn't sent yet.
-const DRAFT_READY_NOTE = "✍️ הוכנה טיוטה (לא נשלחה)";
+type Lead = LeadRow;
 
 type DraftsStatus = {
   at?: string;
@@ -92,19 +67,54 @@ type DraftsStatus = {
 
 const fmt = (d: string | null) => (d ? new Date(d).toLocaleDateString("he-IL") : "—");
 
-function waLink(phone: string) {
-  const digits = phone.replace(/\D/g, "");
-  const intl = digits.startsWith("0") ? `972${digits.slice(1)}` : digits;
-  return `https://wa.me/${intl}`;
+const SECTION_DOT: Record<LeadSectionKey, string> = {
+  now: "bg-rose-500",
+  followup: "bg-amber-500",
+  talk: "bg-violet-500",
+  closed: "bg-emerald-500",
+};
+
+const PAGE = 20;
+
+/** A grid of lead cards that shows 20 and offers "show more", so a long closed list does not slow the page. */
+function PagedCards({ items, render }: { items: Lead[]; render: (l: Lead) => ReactNode }) {
+  const [limit, setLimit] = useState(PAGE);
+  return (
+    <>
+      <div className="grid items-start gap-3 xl:grid-cols-2">{items.slice(0, limit).map(render)}</div>
+      {items.length > limit && (
+        <div className="mt-3 flex justify-center">
+          <Button variant="outline" className="h-10 rounded-full" onClick={() => setLimit((n) => n + PAGE)}>
+            הצגת עוד {Math.min(PAGE, items.length - limit)} (נשארו {items.length - limit})
+          </Button>
+        </div>
+      )}
+    </>
+  );
+}
+
+function SectionTitle({ section, count, children }: { section: LeadSectionKey; count: number; children?: ReactNode }) {
+  const def = LEAD_SECTIONS.find((x) => x.key === section)!;
+  return (
+    <>
+      <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${SECTION_DOT[section]}`} />
+      <h3 className="font-display text-lg text-primary">{def.title}</h3>
+      <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs text-primary">{count}</span>
+      {children}
+      <span className="basis-full text-xs font-normal text-muted-foreground sm:basis-auto">{def.description}</span>
+    </>
+  );
 }
 
 function LeadsAdmin() {
   const qc = useQueryClient();
   // Hot / warm / cold badge (option "admin_lead_scoring", off by default).
   const scoring = useLeadScoring();
-  const [statusFilter, setStatusFilter] = useState<string>("open");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [sourceFilter, setSourceFilter] = useState<string>("all");
   const [topicFilter, setTopicFilter] = useState<string>("all");
   const [search, setSearch] = useState("");
+  const [closedOpen, setClosedOpen] = useState(false);
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState({ name: "", phone: "", email: "", topic: "newborn", source: "phone", message: "" });
 
@@ -137,6 +147,16 @@ function LeadsAdmin() {
       }
     },
     refetchInterval: 60000,
+  });
+
+  // Leads that the hygiene sweep removed because the person already closed an order (app_settings.leads_sweep_log, newest 200).
+  const sweepLog = useQuery({
+    queryKey: ["admin-leads-sweep-log"],
+    queryFn: async (): Promise<SweepLogEntry[]> => {
+      const { data } = await (supabase as any).from("app_settings").select("value").eq("key", LEADS_SWEEP_LOG_KEY).maybeSingle();
+      return parseSweepLog(data?.value);
+    },
+    refetchInterval: 5 * 60000,
   });
 
   const stuck = useQuery({
@@ -271,60 +291,94 @@ function LeadsAdmin() {
   });
   const journeyOf = (key: string) => journeys.data?.[key];
 
+  // "now" is refreshed together with the data (every minute), so the waiting times stay current.
+  const now = useMemo(() => Date.now(), [leads.dataUpdatedAt]);
+
   const counts = useMemo(() => {
     const c = { new: 0, replied: 0, in_talk: 0, follow_up: 0, booked: 0, not_relevant: 0 } as Record<
       "new" | "replied" | "in_talk" | "follow_up" | "booked" | "not_relevant",
       number
     >;
     for (const l of all) if (l.status in c) c[l.status as keyof typeof c] += 1;
-    return { ...c, total: all.length, conversion: all.length ? Math.round((c.booked / all.length) * 100) : 0 };
+    return { ...c, total: all.length, open: all.filter((l) => OPEN_LEAD_STAGES.includes(l.status)).length, conversion: all.length ? Math.round((c.booked / all.length) * 100) : 0 };
   }, [all]);
 
-  // "למי לחזור היום": new inquiries unanswered for over a day, and answered
-  // ones that went quiet 3+ days with no follow-up yet.
-  const callBack = useMemo(() => {
-    const now = Date.now();
-    const DAY = 86_400_000;
-    const since = (d: string | null) => (d ? now - Date.parse(d) : 0);
-    const unanswered = all
-      .filter((l) => l.status === "new" && since(l.first_contact_at) > DAY)
-      .sort((a, b) => Date.parse(a.first_contact_at) - Date.parse(b.first_contact_at));
-    const quiet = all
-      .filter(
-        (l) => l.status === "replied" && !l.follow_up_sent_at && since(l.last_contact_at ?? l.first_contact_at) > 3 * DAY,
-      )
-      .sort(
-        (a, b) =>
-          Date.parse(a.last_contact_at ?? a.first_contact_at) - Date.parse(b.last_contact_at ?? b.first_contact_at),
-      );
-    return { unanswered, quiet };
+  const stats = useMemo(
+    () => ({
+      overdue: all.filter((l) => isOverdueNew(l, now)).length,
+      dueToday: all.filter((l) => isDueToday(l, now)).length,
+      closedMonth: closedThisMonth(all, now),
+    }),
+    [all, now],
+  );
+
+  const sourceCounts = useMemo(() => {
+    const c: Record<string, number> = {};
+    for (const l of all) c[sourceGroupOf(l.source)] = (c[sourceGroupOf(l.source)] ?? 0) + 1;
+    return c;
   }, [all]);
 
-  const rows = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return all.filter((l) => {
-      if (statusFilter === "open" && !OPEN_LEAD_STAGES.includes(l.status)) return false;
-      if (statusFilter !== "open" && statusFilter !== "all" && l.status !== statusFilter) return false;
-      if (topicFilter !== "all" && l.topic !== topicFilter) return false;
-      if (q && !`${l.name ?? ""} ${l.email ?? ""} ${l.phone ?? ""} ${l.message ?? ""} ${l.notes ?? ""}`.toLowerCase().includes(q))
-        return false;
-      return true;
-    }).sort((a, b) => {
-      // several stages on screen: group by stage (open first, then closed, then not relevant), newest first inside a stage
-      const ia = LEAD_STATUS_KEYS.indexOf(a.status), ib = LEAD_STATUS_KEYS.indexOf(b.status);
-      if (ia !== ib) return ia - ib;
-      return Date.parse(b.first_contact_at) - Date.parse(a.first_contact_at);
-    });
-  }, [all, statusFilter, topicFilter, search]);
+  // hot = the notice marked her hot, the visitor tracker says so, or (when scoring is on) the score is "hot"
+  const isHot = (l: Lead) =>
+    OPEN_LEAD_STAGES.includes(l.status) &&
+    (isHotLead(l) || !!journeyOf(`lead:${l.id}`)?.hot || (scoring.enabled && scoreLead(fromInquiryLead(l), scoring.weights, new Date(now)).tier === "hot"));
 
-  const update = async (id: string, patch: Partial<Lead>) => {
+  const filtersActive = statusFilter !== "all" || sourceFilter !== "all" || topicFilter !== "all" || search.trim() !== "";
+  const clearFilters = () => {
+    setStatusFilter("all");
+    setSourceFilter("all");
+    setTopicFilter("all");
+    setSearch("");
+  };
+
+  const visible = useMemo(
+    () =>
+      all.filter((l) => {
+        if (statusFilter === "open" && !OPEN_LEAD_STAGES.includes(l.status)) return false;
+        if (statusFilter !== "open" && statusFilter !== "all" && l.status !== statusFilter) return false;
+        if (sourceFilter !== "all" && sourceGroupOf(l.source) !== sourceFilter) return false;
+        if (topicFilter !== "all" && l.topic !== topicFilter) return false;
+        return matchesSearch(l, search);
+      }),
+    [all, statusFilter, sourceFilter, topicFilter, search],
+  );
+
+  const sections = useMemo(
+    () =>
+      LEAD_SECTIONS.map((sec) => ({
+        ...sec,
+        leads: sortSection(
+          sec.key,
+          visible.filter((l) => sectionOf(l.status) === sec.key),
+        ),
+      })),
+    [visible],
+  );
+
+  // One save for every card: updates the list at once (the card jumps to its new section), then writes to the database.
+  const update = async (id: string, patch: Partial<Lead>, okMessage?: string) => {
+    const stamp = new Date().toISOString();
+    const full: Partial<Lead> = {
+      ...patch,
+      // remind_at ("תזכירי לי מחר") only lives while the lead is parked; any other stage clears it.
+      ...(patch.status && patch.status !== "follow_up" ? { remind_at: null } : {}),
+      // she just answered / talked to her: the "last contact" clock (waiting label, "quiet for 3 days" rule) starts now.
+      ...(patch.status === "replied" || patch.status === "in_talk" ? { last_contact_at: stamp } : {}),
+    };
+    const key = ["admin-inquiry-leads"];
+    const prev = qc.getQueryData<Lead[]>(key);
+    if (prev) qc.setQueryData<Lead[]>(key, prev.map((l) => (l.id === id ? { ...l, ...full, updated_at: stamp } : l)));
     const { error } = await supabase
       .from("inquiry_leads" as never)
-      // remind_at ("תזכירי לי מחר") only lives while the lead is parked; any other stage clears it.
-      .update({ ...patch, ...(patch.status && patch.status !== "follow_up" ? { remind_at: null } : {}), updated_at: new Date().toISOString() } as never)
+      .update({ ...full, updated_at: stamp } as never)
       .eq("id", id);
-    if (error) return toast.error(heError(error.message));
-    qc.invalidateQueries({ queryKey: ["admin-inquiry-leads"] });
+    if (error) {
+      if (prev) qc.setQueryData(key, prev);
+      toast.error(heError(error.message));
+      return;
+    }
+    if (okMessage) toast.success(okMessage);
+    qc.invalidateQueries({ queryKey: key });
   };
 
   const addLead = async () => {
@@ -344,104 +398,95 @@ function LeadsAdmin() {
     qc.invalidateQueries({ queryKey: ["admin-inquiry-leads"] });
   };
 
+  const draftsProblem = !!(draftsStatus.data && (draftsStatus.data.errors?.length || draftsStatus.data.reason === "no_gmail"));
+  const draftsBar = draftsStatus.data ? (
+      <div
+        className={`rounded-3xl border px-5 py-3 text-sm flex flex-wrap items-center gap-x-4 gap-y-1 shadow-sm ${
+          draftsStatus.data.errors?.length || draftsStatus.data.reason === "no_gmail"
+            ? "border-rose-200 bg-rose-50 text-rose-900"
+            : "border-primary/10 bg-card text-forest/80"
+        }`}
+      >
+        <span className="font-medium">✍️ עוזר הטיוטות</span>
+        <span>
+          בדיקה אחרונה:{" "}
+          {draftsStatus.data.at
+            ? new Date(draftsStatus.data.at).toLocaleString("he-IL", { dateStyle: "short", timeStyle: "short" })
+            : "—"}
+        </span>
+        {draftsStatus.data.reason === "no_gmail" ? (
+          <span>אין חשבון ג׳ימייל מחובר לאתר</span>
+        ) : (
+          <>
+            <span>הוכנו בבדיקה הזו: {draftsStatus.data.created ?? 0}</span>
+            {draftsStatus.data.lastDraftAt && (
+              <span>
+                טיוטה אחרונה:{" "}
+                {new Date(draftsStatus.data.lastDraftAt).toLocaleString("he-IL", { dateStyle: "short", timeStyle: "short" })}
+              </span>
+            )}
+            {(draftsStatus.data.pending ?? 0) > 0 && <span>ממתינות לבדיקה הבאה: {draftsStatus.data.pending}</span>}
+            {draftsStatus.data.errors?.length ? (
+              <span title={draftsStatus.data.errors.join("\n")}>תקלות: {draftsStatus.data.errors.length}</span>
+            ) : (
+              <span>בלי תקלות</span>
+            )}
+          </>
+        )}
+      </div>
+  ) : null;
+
+  const sourceItems = [
+    { key: "all", label: "הכל", count: all.length },
+    ...SOURCE_GROUPS.filter((g) => (sourceCounts[g.key] ?? 0) > 0 || sourceFilter === g.key).map((g) => ({ key: g.key, label: g.label, count: sourceCounts[g.key] ?? 0 })),
+  ];
+  const statusItems = [
+    { key: "all", label: "הכל", count: counts.total },
+    { key: "open", label: "פתוחות", count: counts.open },
+    { key: "new", label: "חדש", count: counts.new },
+    { key: "replied", label: "נענתה", count: counts.replied },
+    { key: "in_talk", label: "בשיחה", count: counts.in_talk },
+    { key: "follow_up", label: "מעקב", count: counts.follow_up },
+    { key: "booked", label: "סגרה ✓", count: counts.booked },
+    { key: "not_relevant", label: "לא רלוונטי", count: counts.not_relevant },
+  ];
+  const closedForced = statusFilter === "booked" || statusFilter === "not_relevant";
+  const closedShown = closedForced || closedOpen;
+  const sweep = sweepLog.data ?? [];
+
   return (
     <div className="space-y-6">
       <AdminPageHeader
         icon={Target}
         title="לידים ופניות"
-        description="כל פנייה שמגיעה במייל, בטופס באתר או דרך שולמית נרשמת כאן אוטומטית, ואפשר לעדכן סטטוס ולהוסיף הערות."
+        description="כל פנייה שמגיעה במייל, בטופס באתר, בשאלון או דרך שולמית נרשמת כאן אוטומטית. כל ליד בכרטיס משלו: אפשר לסמן שענית, להעביר לשיחה, לקבוע תזכורת או לסגור."
         actions={
-          <Button size="sm" className="rounded-full" onClick={() => setAdding((v) => !v)}>
+          <Button size="sm" className="h-10 rounded-full" onClick={() => setAdding((v) => !v)}>
             <Plus className="h-4 w-4 ml-1" /> ליד ידני
           </Button>
         }
       />
 
-      {/* Email drafts assistant — last run */}
-      {draftsStatus.data && (
-        <div
-          className={`rounded-3xl border px-5 py-3 text-sm flex flex-wrap items-center gap-x-4 gap-y-1 shadow-sm ${
-            draftsStatus.data.errors?.length || draftsStatus.data.reason === "no_gmail"
-              ? "border-rose-200 bg-rose-50 text-rose-900"
-              : "border-primary/10 bg-card text-forest/80"
-          }`}
-        >
-          <span className="font-medium">✍️ עוזר הטיוטות</span>
-          <span>
-            בדיקה אחרונה:{" "}
-            {draftsStatus.data.at
-              ? new Date(draftsStatus.data.at).toLocaleString("he-IL", { dateStyle: "short", timeStyle: "short" })
-              : "—"}
-          </span>
-          {draftsStatus.data.reason === "no_gmail" ? (
-            <span>אין חשבון ג׳ימייל מחובר לאתר</span>
-          ) : (
-            <>
-              <span>הוכנו בבדיקה הזו: {draftsStatus.data.created ?? 0}</span>
-              {draftsStatus.data.lastDraftAt && (
-                <span>
-                  טיוטה אחרונה:{" "}
-                  {new Date(draftsStatus.data.lastDraftAt).toLocaleString("he-IL", { dateStyle: "short", timeStyle: "short" })}
-                </span>
-              )}
-              {(draftsStatus.data.pending ?? 0) > 0 && <span>ממתינות לבדיקה הבאה: {draftsStatus.data.pending}</span>}
-              {draftsStatus.data.errors?.length ? (
-                <span title={draftsStatus.data.errors.join("\n")}>תקלות: {draftsStatus.data.errors.length}</span>
-              ) : (
-                <span>בלי תקלות</span>
-              )}
-            </>
-          )}
-        </div>
-      )}
+      {/* A problem with the e-mail assistant is shown on top; otherwise its status is a quiet line at the bottom */}
+      {draftsProblem && draftsBar}
 
-      {/* Visitors who started a studio booking and stopped */}
-      {(stuck.data?.length ?? 0) > 0 && (
-        <AdminCard icon={ShoppingCart} title={`התחילו להזמין סטודיו ולא סיימו (${stuck.data!.length})`} description="נעצרו באמצע ההזמנה באתר. כדאי ליצור קשר.">
-          <ul className="space-y-2">
-            {stuck.data!.map((d: any) => {
-              const pr = d.progress ?? {};
-              const stepName = ["בחירת מועד", "שאלון", "פרטים ותנאים", "תשלום"][Number(d.step)] ?? "";
-              const slot = pr.date && pr.time ? `${pr.date} ${pr.time}${pr.hours ? ` (${pr.hours} ש׳)` : ""}` : "לא נבחר מועד";
-              return (
-                <li key={d.client_key} className="bg-cream/40 rounded-2xl border border-primary/10 px-4 py-3 text-xs flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                  <span className="font-medium text-sm">{d.name || d.email || d.phone}</span>
-                  <span className="text-forest/70">{slot}</span>
-                  {pr.sessionType && <span className="text-forest/70">{pr.sessionType}</span>}
-                  <span className="text-forest/60">נעצרה ב: {stepName} · {fmt(d.updated_at)}</span>
-                  <span className="flex items-center gap-2 mr-auto">
-                    {d.phone && (
-                      <>
-                        <a href={waLink(d.phone)} target="_blank" rel="noreferrer" className="text-emerald-700" aria-label="וואטסאפ">
-                          <MessageCircle className="h-4 w-4" />
-                        </a>
-                        <a href={`tel:${d.phone}`} className="text-forest" aria-label="חיוג">
-                          <Phone className="h-4 w-4" />
-                        </a>
-                      </>
-                    )}
-                    {d.email && (
-                      <a href={`mailto:${d.email}`} className="text-forest" aria-label="מייל">
-                        <Mail className="h-4 w-4" />
-                      </a>
-                    )}
-                    <button type="button" className="text-forest/60 underline" onClick={() => markStuckHandled(d.client_key)}>
-                      טופל
-                    </button>
-                  </span>
-                  <div className="basis-full">
-                    <VisitorJourneyPanel journey={journeyOf(`draft:${d.client_key}`)} />
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </AdminCard>
-      )}
+      {/* Summary */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatTile
+          icon={Inbox}
+          label="דורשות מענה"
+          value={counts.new}
+          tone={counts.new > 0 ? "warn" : "default"}
+          hint={stats.overdue > 0 ? `${stats.overdue} מחכות מעל יום` : `מתוך ${counts.total} פניות`}
+        />
+        <StatTile icon={Clock} label="במעקב היום" value={stats.dueToday} tone={stats.dueToday > 0 ? "warn" : "default"} hint="תזכורות שהגיע זמנן ושקטות 3+ ימים" />
+        <StatTile icon={MessagesSquare} label="בשיחה" value={counts.in_talk} />
+        <StatTile icon={CheckCircle2} label="נסגרו החודש" value={stats.closedMonth} tone="good" hint={`${counts.conversion}% מכלל הפניות`} />
+      </div>
 
       {/* Who to get back to today */}
-      {(callBack.unanswered.length > 0 || callBack.quiet.length > 0 || (unpaid.data?.length ?? 0) > 0 || (carts.data?.length ?? 0) > 0 || (immediate.data?.length ?? 0) > 0) && (
-        <AdminCard icon={PhoneCall} title="למי לחזור היום" description="מי מחכה לתשובה, ואיפה כדאי ליזום קשר." className="space-y-4">
+      {((unpaid.data?.length ?? 0) > 0 || (carts.data?.length ?? 0) > 0 || (immediate.data?.length ?? 0) > 0) && (
+        <AdminCard icon={PhoneCall} title="הזמנות ועגלות שמחכות לך" description="הזמנות מיידיות, עגלות ושריונים בלי מקדמה. הלידים עצמם בסעיפים למטה." className="space-y-4">
           {(immediate.data?.length ?? 0) > 0 && (
             <div>
               <div className="text-xs text-red-700 font-medium mb-1.5">📞 הזמנות מיידיות (בתוך 24 שעות) — ביקשנו מהן להתקשר אלייך; אם לא התקשרו, אפשר ליזום ({immediate.data!.length})</div>
@@ -514,47 +559,8 @@ function LeadsAdmin() {
               </ul>
             </div>
           )}
-          {[
-            { title: "לא נענו יותר מיום", list: callBack.unanswered, date: (l: Lead) => l.first_contact_at },
-            { title: "נענו ושקטות 3+ ימים, בלי מעקב", list: callBack.quiet, date: (l: Lead) => l.last_contact_at ?? l.first_contact_at },
-          ]
-            .filter((g) => g.list.length)
-            .map((g) => (
-              <div key={g.title}>
-                <div className="text-xs font-medium text-forest mb-1.5">
-                  {g.title} ({g.list.length})
-                </div>
-                <ul className="flex flex-wrap gap-2">
-                  {g.list.slice(0, 8).map((l) => (
-                    <li key={l.id} className="bg-cream/50 rounded-2xl border border-primary/10 px-3 py-1.5 text-xs flex flex-wrap items-center gap-x-2 gap-y-1 max-w-full">
-                      <span className="font-medium">{l.name || l.email || l.phone || "ללא שם"}</span>
-                      <span className="text-forest/60">{TOPIC[l.topic] ?? l.topic} · {fmt(g.date(l))}</span>
-                      {l.phone && (
-                        <a href={waLink(l.phone)} target="_blank" rel="noreferrer" className="text-emerald-700" aria-label="וואטסאפ">
-                          <MessageCircle className="h-3.5 w-3.5" />
-                        </a>
-                      )}
-                      {l.email && (
-                        <a href={`mailto:${l.email}`} className="text-sky-700" aria-label="מייל">
-                          <Mail className="h-3.5 w-3.5" />
-                        </a>
-                      )}
-                    </li>
-                  ))}
-                  {g.list.length > 8 && <li className="text-xs text-forest/60 self-center">ועוד {g.list.length - 8}</li>}
-                </ul>
-              </div>
-            ))}
         </AdminCard>
       )}
-
-      {/* Summary */}
-      <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
-        <StatTile icon={Users} label="סה״כ פניות" value={counts.total} />
-        <StatTile icon={Inbox} label="לא נענו" value={counts.new} tone={counts.new > 0 ? "warn" : "default"} />
-        <StatTile icon={CheckCircle2} label="סגרו" value={counts.booked} tone="good" />
-        <StatTile icon={Percent} label="אחוז סגירה" value={`${counts.conversion}%`} />
-      </div>
 
       {scoring.enabled && <LeadScoreCard leads={all.map(fromInquiryLead)} />}
 
@@ -565,12 +571,12 @@ function LeadsAdmin() {
           <Input placeholder="טלפון" dir="ltr" value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} />
           <Input placeholder="מייל" dir="ltr" value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} />
           <select className="border rounded-md h-10 px-2 bg-background text-base" value={draft.topic} onChange={(e) => setDraft({ ...draft, topic: e.target.value })}>
-            {Object.entries(TOPIC).map(([k, v]) => (
+            {Object.entries(TOPIC_LABEL).map(([k, v]) => (
               <option key={k} value={k}>{v}</option>
             ))}
           </select>
           <select className="border rounded-md h-10 px-2 bg-background text-base" value={draft.source} onChange={(e) => setDraft({ ...draft, source: e.target.value })}>
-            {Object.entries(SOURCE).map(([k, v]) => (
+            {Object.entries(SOURCE_LABEL).map(([k, v]) => (
               <option key={k} value={k}>{v}</option>
             ))}
           </select>
@@ -583,136 +589,211 @@ function LeadsAdmin() {
         </AdminCard>
       )}
 
-      {/* Filters + list */}
-      <AdminCard title="כל הפניות" description="סננות לפי שלב, נושא או חיפוש חופשי. אפשר לעדכן סטטוס והערות ישירות בשורה.">
-        <div className="mb-4 space-y-3">
-          <AdminChips
-            value={statusFilter}
-            onChange={setStatusFilter}
-            items={[
-              { key: "open", label: "פתוחות (בטיפול)", count: all.filter((l) => OPEN_LEAD_STAGES.includes(l.status)).length },
-              { key: "all", label: "הכל", count: counts.total },
-              { key: "new", label: "לא נענו", count: counts.new },
-              { key: "replied", label: "נענו", count: counts.replied },
-              { key: "in_talk", label: "בשיחה", count: counts.in_talk },
-              { key: "follow_up", label: "נשלח מעקב", count: counts.follow_up },
-              { key: "booked", label: "סגרו ✓", count: counts.booked },
-              { key: "not_relevant", label: "לא רלוונטי", count: counts.not_relevant },
-            ]}
-          />
-          <div className="flex flex-wrap gap-2 items-center">
-            <select className="border rounded-xl h-10 px-3 bg-background text-base sm:text-sm" value={topicFilter} onChange={(e) => setTopicFilter(e.target.value)}>
+      {/* Filters */}
+      <AdminCard
+        title="כל הפניות"
+        description={filtersActive ? `מוצגות ${visible.length} מתוך ${all.length} פניות` : `${all.length} פניות. סננות לפי מקור ושלב, או חפשי שם, טלפון או מייל.`}
+        actions={
+          filtersActive ? (
+            <Button variant="ghost" size="sm" className="h-10 rounded-full" onClick={clearFilters}>
+              ניקוי סינון
+            </Button>
+          ) : undefined
+        }
+      >
+        <div className="space-y-3">
+          <div>
+            <p className="mb-1.5 text-[11px] font-medium tracking-wide text-muted-foreground">מקור</p>
+            <AdminChips value={sourceFilter} onChange={setSourceFilter} items={sourceItems} />
+          </div>
+          <div>
+            <p className="mb-1.5 text-[11px] font-medium tracking-wide text-muted-foreground">שלב</p>
+            <AdminChips value={statusFilter} onChange={setStatusFilter} items={statusItems} />
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative min-w-0 basis-full sm:max-w-sm sm:flex-1 sm:basis-auto">
+              <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+              <Input
+                className="h-10 rounded-xl pr-9 text-base sm:text-sm"
+                placeholder="חיפוש שם / טלפון / מייל / הודעה"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                aria-label="חיפוש בלידים"
+              />
+            </div>
+            <select
+              className="h-10 w-full rounded-xl border bg-background px-3 text-base sm:w-auto sm:text-sm"
+              value={topicFilter}
+              onChange={(e) => setTopicFilter(e.target.value)}
+              aria-label="סינון לפי נושא"
+            >
               <option value="all">כל הנושאים</option>
-              {Object.entries(TOPIC).map(([k, v]) => (
-                <option key={k} value={k}>{v}</option>
+              {Object.entries(TOPIC_LABEL).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
               ))}
             </select>
-            <Input className="h-10 w-full rounded-xl sm:max-w-xs" placeholder="חיפוש שם / טלפון / מייל" value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
         </div>
+      </AdminCard>
 
-        {rows.length === 0 ? (
-          leads.isLoading ? (
-            <div className="py-10 text-center text-sm text-muted-foreground">טוען…</div>
-          ) : (
-            <EmptyState icon={Inbox} title="אין לידים בסינון הזה" text="אפשר לשנות את השלב או הנושא, או להוסיף ליד ידני." />
-          )
-        ) : (
-      <div className="overflow-x-auto rounded-2xl border border-primary/10">
-        <table className="w-full text-sm">
-          <thead className="bg-cream/60 text-right">
-            <tr>
-              <th className="p-3 font-medium">פנתה</th>
-              <th className="p-3 font-medium">שם וקשר</th>
-              <th className="p-3 font-medium">נושא</th>
-              <th className="p-3 font-medium">מקור</th>
-              <th className="p-3 font-medium min-w-[220px]">מה ביקשה</th>
-              <th className="p-3 font-medium">סטטוס</th>
-              <th className="p-3 font-medium">קשר אחרון / מעקב</th>
-              <th className="p-3 font-medium min-w-[200px]">הערות</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((l) => (
-              <tr key={l.id} className="border-t border-primary/5 align-top">
-                <td className="p-3 whitespace-nowrap text-forest/70">{fmt(l.first_contact_at)}</td>
-                <td className="p-3">
-                  <div className="font-medium text-primary">{l.name || "—"}</div>
-                  {scoring.enabled && (
-                    <div className="mt-1">
-                      <LeadScoreBadge lead={fromInquiryLead(l)} weights={scoring.weights} />
-                    </div>
-                  )}
-                  <div className="flex gap-2 mt-1 text-forest/70">
-                    {l.phone && (
-                      <a href={waLink(l.phone)} target="_blank" rel="noreferrer" className="flex items-center gap-1 hover:text-primary" dir="ltr">
-                        <MessageCircle className="h-3.5 w-3.5" /> {l.phone}
+      {/* Sections of lead cards */}
+      {leads.isLoading ? (
+        <div className="py-10 text-center text-sm text-muted-foreground">טוען…</div>
+      ) : visible.length === 0 ? (
+        <EmptyState
+          icon={Inbox}
+          title="אין לידים בסינון הזה"
+          text="אפשר לשנות את המקור, השלב או הנושא, או להוסיף ליד ידני."
+          action={
+            filtersActive ? (
+              <Button variant="outline" className="h-10 rounded-full" onClick={clearFilters}>
+                ניקוי סינון
+              </Button>
+            ) : undefined
+          }
+        />
+      ) : (
+        <div className="space-y-8">
+          {sections.map((sec) => {
+            const renderCard = (l: Lead) => (
+              <LeadCard
+                key={l.id}
+                lead={l}
+                now={now}
+                hot={isHot(l)}
+                scoreBadge={scoring.enabled ? <LeadScoreBadge lead={fromInquiryLead(l)} weights={scoring.weights} /> : null}
+                journey={<VisitorJourneyPanel journey={journeyOf(`lead:${l.id}`)} />}
+                onUpdate={(patch, okMessage) => update(l.id, patch, okMessage)}
+              />
+            );
+            if (sec.key === "closed") {
+              if (statusFilter === "open" || sec.leads.length === 0) return null;
+              return (
+                <section key={sec.key}>
+                  <button
+                    type="button"
+                    disabled={closedForced}
+                    onClick={() => setClosedOpen((v) => !v)}
+                    aria-expanded={closedShown}
+                    className="mb-3 flex min-h-10 w-full flex-wrap items-center gap-2 rounded-xl text-right disabled:cursor-default"
+                  >
+                    <SectionTitle section="closed" count={sec.leads.length}>
+                      {!closedForced && <ChevronDown className={`mr-auto h-4 w-4 text-muted-foreground transition-transform ${closedShown ? "rotate-180" : ""}`} aria-hidden />}
+                    </SectionTitle>
+                  </button>
+                  {closedShown && <PagedCards items={sec.leads} render={renderCard} />}
+                </section>
+              );
+            }
+            if (sec.leads.length === 0) {
+              const calm = sec.key === "now" && (statusFilter === "all" || statusFilter === "open") && sourceFilter === "all" && topicFilter === "all" && !search.trim();
+              return calm ? (
+                <section key={sec.key}>
+                  <div className="mb-3 flex flex-wrap items-center gap-2">
+                    <SectionTitle section="now" count={0} />
+                  </div>
+                  <div className="rounded-2xl border border-dashed border-forest/30 bg-forest/5 px-4 py-4 text-sm text-forest">אין פניות שממתינות למענה כרגע.</div>
+                </section>
+              ) : null;
+            }
+            return (
+              <section key={sec.key}>
+                <div className="mb-3 flex flex-wrap items-center gap-2">
+                  <SectionTitle section={sec.key} count={sec.leads.length} />
+                </div>
+                <PagedCards items={sec.leads} render={renderCard} />
+              </section>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Visitors who started a studio booking and stopped */}
+      {(stuck.data?.length ?? 0) > 0 && (
+        <AdminCard icon={ShoppingCart} title={`התחילו להזמין סטודיו ולא סיימו (${stuck.data!.length})`} description="נעצרו באמצע ההזמנה באתר. כדאי ליצור קשר.">
+          <ul className="space-y-2">
+            {stuck.data!.map((d: any) => {
+              const pr = d.progress ?? {};
+              const stepName = ["בחירת מועד", "שאלון", "פרטים ותנאים", "תשלום"][Number(d.step)] ?? "";
+              const slot = pr.date && pr.time ? `${pr.date} ${pr.time}${pr.hours ? ` (${pr.hours} ש׳)` : ""}` : "לא נבחר מועד";
+              return (
+                <li key={d.client_key} className="bg-cream/40 rounded-2xl border border-primary/10 px-4 py-3 text-xs flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                  <span className="font-medium text-sm">{d.name || d.email || d.phone}</span>
+                  <span className="text-forest/70">{slot}</span>
+                  {pr.sessionType && <span className="text-forest/70">{pr.sessionType}</span>}
+                  <span className="text-forest/60">נעצרה ב: {stepName} · {fmt(d.updated_at)}</span>
+                  <span className="flex items-center gap-2 mr-auto">
+                    {d.phone && (
+                      <>
+                        <a href={waLink(d.phone)} target="_blank" rel="noreferrer" className="text-emerald-700" aria-label="וואטסאפ">
+                          <MessageCircle className="h-4 w-4" />
+                        </a>
+                        <a href={`tel:${d.phone}`} className="text-forest" aria-label="חיוג">
+                          <Phone className="h-4 w-4" />
+                        </a>
+                      </>
+                    )}
+                    {d.email && (
+                      <a href={`mailto:${d.email}`} className="text-forest" aria-label="מייל">
+                        <Mail className="h-4 w-4" />
                       </a>
                     )}
-                    {!l.phone && <Phone className="h-3.5 w-3.5 opacity-30" />}
+                    <button type="button" className="text-forest/60 underline" onClick={() => markStuckHandled(d.client_key)}>
+                      טופל
+                    </button>
+                  </span>
+                  <div className="basis-full">
+                    <VisitorJourneyPanel journey={journeyOf(`draft:${d.client_key}`)} />
                   </div>
-                  {l.email && (
-                    <a href={`mailto:${l.email}`} className="flex items-center gap-1 text-xs text-forest/60 hover:text-primary mt-1" dir="ltr">
-                      <Mail className="h-3 w-3" /> {l.email}
-                    </a>
+                </li>
+              );
+            })}
+          </ul>
+        </AdminCard>
+      )}
+
+      {!draftsProblem && draftsBar}
+
+      {/* Leads the hygiene sweep removed because the person already closed an order */}
+      <section className="rounded-2xl border border-primary/10 bg-card/60 text-sm">
+        {sweep.length === 0 ? (
+          <div className="flex items-center gap-2 px-4 py-3 text-xs text-muted-foreground">
+            <Trash2 className="h-3.5 w-3.5" aria-hidden /> הוסרו אוטומטית — סגרו הזמנה: אין
+          </div>
+        ) : (
+          <details className="group">
+            <summary className="flex min-h-10 cursor-pointer list-none select-none items-center gap-2 px-4 py-3 text-xs text-forest/80 [&::-webkit-details-marker]:hidden">
+              <Trash2 className="h-3.5 w-3.5" aria-hidden /> הוסרו אוטומטית — סגרו הזמנה ({sweep.length})
+              <ChevronDown className="mr-auto h-3.5 w-3.5 transition-transform group-open:rotate-180" aria-hidden />
+            </summary>
+            <p className="border-t border-primary/10 px-4 pt-2.5 text-[11px] text-muted-foreground">
+              פניות של מי שכבר סגרה הזמנה באתר או בהתכתבות נמחקות מהרשימה אוטומטית. כאן מופיעות עד 50 האחרונות.
+            </p>
+            <ul className="max-h-80 divide-y divide-primary/5 overflow-y-auto">
+              {sweep.slice(0, 50).map((e, i) => (
+                <li key={`${e.t}-${i}`} className="px-4 py-2.5 text-xs">
+                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                    <span className="break-words font-medium text-primary [overflow-wrap:anywhere]">{e.name || e.email || e.phone || "ללא שם"}</span>
+                    {e.source && <span className="text-muted-foreground">{SOURCE_LABEL[e.source] ?? e.source}</span>}
+                    <span className="mr-auto whitespace-nowrap text-muted-foreground">
+                      {new Date(e.t).toLocaleString("he-IL", { timeZone: "Asia/Jerusalem", day: "numeric", month: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" })}
+                    </span>
+                  </div>
+                  {(e.phone || e.email) && (
+                    <div className="mt-0.5 flex flex-wrap gap-x-3 text-muted-foreground" dir="ltr">
+                      {e.phone && <span>{e.phone}</span>}
+                      {e.email && <span className="break-all">{e.email}</span>}
+                    </div>
                   )}
-                  <VisitorJourneyPanel journey={journeyOf(`lead:${l.id}`)} />
-                </td>
-                <td className="p-3">
-                  <select
-                    className="border rounded-md h-8 px-1 bg-background text-xs"
-                    value={l.topic}
-                    onChange={(e) => update(l.id, { topic: e.target.value })}
-                  >
-                    {Object.entries(TOPIC).map(([k, v]) => (
-                      <option key={k} value={k}>{v}</option>
-                    ))}
-                  </select>
-                  {l.referred_to_shulamit && <div className="text-[11px] text-forest/60 mt-1">הועברה לשולמית</div>}
-                </td>
-                <td className="p-3 text-forest/70 whitespace-nowrap">{SOURCE[l.source] ?? l.source}</td>
-                <td className="p-3 text-forest/80 text-xs leading-relaxed">{l.message || "—"}</td>
-                <td className="p-3">
-                  <select
-                    className={`rounded-full h-8 px-2 text-xs border-0 ${STATUS[l.status]?.cls ?? ""}`}
-                    value={l.status}
-                    onChange={(e) => update(l.id, { status: e.target.value })}
-                  >
-                    {Object.entries(STATUS).map(([k, v]) => (
-                      <option key={k} value={k}>{v.label}</option>
-                    ))}
-                  </select>
-                  {l.status === "follow_up" && l.remind_at && (
-                    <div className="text-[11px] text-amber-700 mt-1">⏰ תזכורת: {new Date(l.remind_at).toLocaleString("he-IL", { timeZone: "Asia/Jerusalem", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}</div>
-                  )}
-                  {l.status === "booked" && (
-                    <Link to="/admin/newborn-packages" search={{ fromLead: l.id } as never} className="text-[11px] text-emerald-700 underline mt-1 inline-block">פתיחת כרטיס לקוח</Link>
-                  )}
-                  {l.status === "new" && l.notes?.includes(DRAFT_READY_NOTE) && (
-                    <div className="text-[11px] text-amber-700 mt-1">טיוטה מחכה בג׳ימייל – עוד לא נשלחה</div>
-                  )}
-                </td>
-                <td className="p-3 text-xs text-forest/70 whitespace-nowrap">
-                  <div>{fmt(l.last_contact_at)}</div>
-                  {l.follow_up_sent_at && <div className="text-amber-700">מעקב: {fmt(l.follow_up_sent_at)}</div>}
-                </td>
-                <td className="p-3">
-                  <textarea
-                    defaultValue={l.notes ?? ""}
-                    rows={2}
-                    className="w-full border rounded-md p-1.5 text-xs bg-background"
-                    onBlur={(e) => {
-                      if ((e.target.value || null) !== (l.notes || null)) update(l.id, { notes: e.target.value || null });
-                    }}
-                  />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                  {e.reason && <div className="mt-0.5 break-words text-forest/80 [overflow-wrap:anywhere]">{e.reason}</div>}
+                </li>
+              ))}
+            </ul>
+          </details>
         )}
-      </AdminCard>
+      </section>
     </div>
   );
 }

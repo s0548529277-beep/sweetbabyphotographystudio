@@ -11,10 +11,14 @@
 // Only leads of the last LEAD_WINDOW_DAYS days are listed (owner request 2026-11-26), the owner's own and her husband's test
 // contacts are never listed, and under every person there are two buttons — "לא רלוונטי" and "שנה סטטוס" (remind tomorrow /
 // already a customer / in talk / answered) — instead of the WhatsApp link.
+// After the owner reset the leads list (app_settings.leads_reset_at) every source ignores rows created before the reset
+// (a lead she parked with "תזכירי לי" whose time came is still listed). No reset = nothing changes.
 // Called by the external scheduler through /api/send-booking-reminders.
 
 import { isOwnerTestContact } from "@/lib/lead-exclusions";
 import { BUTTON_ROW_NOTE, leadStatusButtonsHtml } from "@/lib/lead-status.server";
+import { afterEpoch } from "@/lib/lead-hygiene";
+import { getLeadsResetEpoch } from "@/lib/lead-hygiene.server";
 
 const DIGEST_TO = "m0548529277@gmail.com";
 const STATE_KEY = "follow_up_digest_state";
@@ -111,6 +115,9 @@ export async function collectFollowUps(db: any): Promise<Person[]> {
   const iso = (ms: number) => new Date(ms).toISOString();
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" });
   const leadSince = iso(now - LEAD_WINDOW_DAYS * 86_400_000);
+  // The leads reset (0 = none, or unreadable): rows created before it are ignored in every source below.
+  const epoch = await getLeadsResetEpoch(db).catch(() => 0);
+  const afterReset = (ts: string | null | undefined) => afterEpoch(ts, epoch);
   const safe = async (fn: () => Promise<void>, name: string) => {
     try {
       await fn();
@@ -130,6 +137,7 @@ export async function collectFollowUps(db: any): Promise<Person[]> {
       .order("created_at", { ascending: false })
       .limit(300);
     for (const n of data ?? []) {
+      if (!afterReset(n.created_at)) continue;
       const b = (n.body ?? {}) as any;
       if (n.type === "voice_message") {
         add(
@@ -152,7 +160,7 @@ export async function collectFollowUps(db: any): Promise<Person[]> {
   await safe(async () => {
     const { data } = await db
       .from("inquiry_leads")
-      .select("id, name, email, phone, topic, message, status, first_contact_at, last_contact_at, follow_up_sent_at, source, notes, remind_at")
+      .select("id, name, email, phone, topic, message, status, created_at, first_contact_at, last_contact_at, follow_up_sent_at, source, notes, remind_at")
       .in("status", ["new", "replied", "follow_up"])
       // 60 days back only so a lead she parked with "תזכירי לי" can still come back; every other stage is cut to the window below.
       .gte("first_contact_at", iso(now - 60 * 86_400_000))
@@ -161,6 +169,8 @@ export async function collectFollowUps(db: any): Promise<Person[]> {
       const first = Date.parse(l.first_contact_at);
       const last = Date.parse(l.last_contact_at ?? l.first_contact_at);
       const remindAt = l.status === "follow_up" && l.remind_at ? Date.parse(l.remind_at) : NaN;
+      // Created before the leads reset = ignored, unless she parked it with "תזכירי לי" and the reminder time has come.
+      if (!afterReset(l.created_at ?? l.first_contact_at) && !(isFinite(remindAt) && remindAt <= now)) continue;
       // Outside the window only a lead she asked to be reminded about (and whose time came) is still listed.
       if (first < now - LEAD_WINDOW_DAYS * 86_400_000 && !(isFinite(remindAt) && remindAt <= now)) continue;
       // A row the digest (or a lead mail) opened itself is still "new" while the original reason (phone message, funnel…) is listed: do not list it twice.
@@ -191,6 +201,7 @@ export async function collectFollowUps(db: any): Promise<Person[]> {
       .gte("created_at", iso(now - 7 * 86_400_000))
       .limit(100);
     for (const l of data ?? []) {
+      if (!afterReset(l.created_at)) continue;
       add({ id: l.id, name: l.name, phone: l.phone, email: l.email }, { weight: 75, remind: true, icon: "🔥", text: `ליד חם מהשאלון${l.funnel ? ` (${esc(l.funnel)})` : ""}${l.recommendation ? `: ${clip(l.recommendation, 80)}` : ""}`, at: l.created_at }, "funnel");
     }
   }, "funnel_leads");
@@ -198,13 +209,14 @@ export async function collectFollowUps(db: any): Promise<Person[]> {
   await safe(async () => {
     const { data } = await db
       .from("booking_drafts")
-      .select("client_key, name, phone, email, step, updated_at")
+      .select("client_key, name, phone, email, step, created_at, updated_at")
       .eq("completed", false)
       .eq("handled", false)
       .gte("updated_at", iso(now - 2 * 86_400_000))
       .lte("updated_at", iso(now - 30 * 60_000))
       .limit(60);
     for (const d of data ?? []) {
+      if (!afterReset(d.created_at)) continue;
       if (!d.phone && !d.email) continue;
       add({ id: d.client_key, name: d.name, phone: d.phone, email: d.email }, { weight: 55, icon: "🛒", text: `התחילה הזמנה ולא סיימה${d.step ? ` (נעצרה בשלב ${esc(d.step)})` : ""}`, at: d.updated_at }, "booking_draft");
     }
@@ -221,6 +233,7 @@ export async function collectFollowUps(db: any): Promise<Person[]> {
       .lte("created_at", iso(now - 60 * 60_000))
       .limit(60);
     for (const b of data ?? []) {
+      if (!afterReset(b.created_at)) continue;
       const [y, m, d] = String(b.session_date).split("-");
       add(
         { id: b.id, name: b.contact_name, phone: b.contact_phone, email: b.contact_email },
@@ -240,6 +253,7 @@ export async function collectFollowUps(db: any): Promise<Person[]> {
       .gte("created_at", iso(now - 7 * 86_400_000))
       .limit(40);
     for (const r of data ?? []) {
+      if (!afterReset(r.created_at)) continue;
       const o = r.original ?? {};
       add(
         { id: r.id, name: o.contact_name, phone: o.contact_phone, email: o.contact_email },

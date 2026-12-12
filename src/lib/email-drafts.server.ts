@@ -33,6 +33,8 @@ import { SITE_INQUIRY_QUERY, SITE_INQUIRY_SUBJECT, customerEmailInNotice } from 
 import { LEAD_SUBJECT_HEADER, LEAD_THREAD_QUERY, effectiveSubject } from "./lead-thread";
 import { isOwnStudioAddress } from "./studio-addresses";
 import { isBlankTemplateDraft } from "./draft-template";
+import { afterEpoch } from "./lead-hygiene";
+import { getLeadsResetEpoch } from "./lead-hygiene.server";
 
 /**
  * How much one run may do. LEGACY = what the old hourly route (/api/send-booking-reminders, called from outside every 15 min)
@@ -702,6 +704,9 @@ export async function runEmailDraftAssistant(
   result.ran = true;
   result.account = acc.email;
   const k = acc.connKey;
+  // Lead reset (app_settings.leads_reset_at, set by the owner / coordinator): a message sent before it must not create or update a
+  // lead any more. 0 = never reset = exactly the behaviour as before. Drafts are NOT affected by the reset.
+  const resetEpoch = await getLeadsResetEpoch(db);
 
   const seen: Seen = JSON.parse((await getSetting(db, SEEN_KEY)) || '{"ids":[]}');
   const seenSet = new Set(seen.ids);
@@ -799,6 +804,8 @@ export async function runEmailDraftAssistant(
         );
         const body = g.extractGmailPlainText(full.payload) || full.snippet || "";
         remember(`qz:${qm.id}`);
+        // A notice from before the lead reset is not a lead any more (it stays remembered, so it is not looked at again).
+        if (!afterEpoch(Number(full.internalDate) || null, resetEpoch)) continue;
         // The daily lead thread also holds visitor alerts and studio-funnel notices: only photographer quiz notices here.
         if (!/מהשאלון|בחרה בחבילה/.test(subj)) continue;
         const phone = body.match(/(?:טלפון)\s*:?\s*(\+?[\d][\d\- ]{7,16}\d)/)?.[1]?.replace(/[^\d+]/g, "") ?? null;
@@ -1308,7 +1315,8 @@ export async function runEmailDraftAssistant(
       remember(seenId);
       made++;
       result.created.push({ to: addrOf(to), summary: a.summary, brand, kind: "new", flags: a.flags, autoSent });
-      if (a.isClient || isSiteInquiry) {
+      // No lead row for a message from before the lead reset (the draft above is made as usual).
+      if ((a.isClient || isSiteInquiry) && afterEpoch(Number(last.internalDate) || null, resetEpoch)) {
         await upsertLead(db, {
           name: a.clientName || (isSiteInquiry ? "" : nameOf(from)) || null,
           email: isSiteForm || isSiteInquiry ? to : fromAddr,
@@ -1414,7 +1422,8 @@ export async function runEmailDraftAssistant(
         if (readyId) await g.gmailApi(k, `/users/me/threads/${threadId}/modify`, { method: "POST", body: { addLabelIds: [readyId] } });
         fu++;
         result.created.push({ to: clientAddr, summary: w.summary, brand, kind: "followup" });
-        await markFollowUpDraft(db, lead, threadId, clientAddr);
+        // A client message from before the lead reset does not touch a lead row (the follow-up draft itself is made as usual).
+        await markFollowUpDraft(db, afterEpoch(Number(client?.internalDate) || null, resetEpoch) ? lead : null, threadId, clientAddr);
       }
     }
   } catch (e: any) {

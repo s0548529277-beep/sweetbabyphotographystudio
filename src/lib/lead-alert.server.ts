@@ -1,7 +1,9 @@
 // Sends the "new lead" e-mail to the owner for the sources that had no alert (see lead-alert.ts).
 // Opt-in: option `lead_alert_all_sources` (OFF by default). NEVER throws, so a mail problem can never lose or delay a lead.
 // The score and rating in the subject appear only while `admin_lead_scoring` is on. The owner's and her husband's own test
-// contacts get no mail (same rule as the quiz mail). The dependencies are injectable so the logic is covered by tests.
+// contacts get no mail (same rule as the quiz mail). One automatic mail per person: a person already mailed in the last 72h by any
+// lead mail (funnel / visitor alert / this one) gets "duplicate" and no second mail, except a new HOT one (lead-hygiene.ts).
+// The dependencies are injectable so the logic is covered by tests.
 import { isOptionOn, type OptionsMap } from "./site-options";
 import { DEFAULT_WEIGHTS, scoreLead, type ScoreWeights } from "./lead-score";
 import { isOwnerTestContact } from "./lead-exclusions";
@@ -9,7 +11,7 @@ import { LEAD_ALERT_ROW_SOURCE, leadAlertHtml, leadAlertSubject, toScorable, typ
 
 const OWNER_EMAIL = "m0548529277@gmail.com";
 
-export type AlertResult = "sent" | "off" | "owner_test" | "no_contact" | "not_first" | "failed";
+export type AlertResult = "sent" | "off" | "owner_test" | "no_contact" | "not_first" | "duplicate" | "failed";
 
 export type AlertDeps = {
   loadOptions: () => Promise<OptionsMap>;
@@ -19,6 +21,10 @@ export type AlertDeps = {
   send: (mail: { to: string; subject: string; html: string; fromName: string }) => Promise<boolean>;
   /** WhatsApp only: true when this message is the first ever from the number */
   isFirstWhatsAppMessage: (phone: string) => Promise<boolean>;
+  /** false = the same person already got a lead mail in the last 72h (a new hot lead is still allowed); must fail open (true) */
+  noticeAllowed: (lead: LeadAlertInput, hot: boolean) => Promise<boolean>;
+  /** writes the sent mail into the lead-notice log; never throws */
+  recordNotice: (lead: LeadAlertInput, hot: boolean) => Promise<void>;
 };
 
 function defaultDeps(): AlertDeps {
@@ -51,6 +57,22 @@ function defaultDeps(): AlertDeps {
       if (error || count == null) return false; // unsure = no mail (a read problem must never turn into a mail per message)
       return count <= 1;
     },
+    noticeAllowed: async (lead, hot) => {
+      try {
+        const { leadNoticeAllowed } = await import("./lead-hygiene.server");
+        return await leadNoticeAllowed({ phone: lead.phone, email: lead.email, hot });
+      } catch {
+        return true; // a hygiene problem never swallows a lead mail
+      }
+    },
+    recordNotice: async (lead, hot) => {
+      try {
+        const { recordLeadNotice } = await import("./lead-hygiene.server");
+        await recordLeadNotice({ phone: lead.phone, email: lead.email, hot });
+      } catch {
+        /* best effort */
+      }
+    },
   };
 }
 
@@ -72,6 +94,16 @@ export async function notifyNewLead(lead: LeadAlertInput, overrides: Partial<Ale
         score = null; // no rating is better than no mail
       }
     }
+    // Same person already mailed in the last 72h = no second mail. Checked BEFORE the status buttons are built, because building them
+    // opens a row in the leads board: a suppressed mail must not leave a new row behind. A failing check lets the mail through.
+    const hot = score?.tier === "hot";
+    let allowed = true;
+    try {
+      allowed = await deps.noticeAllowed(lead, hot);
+    } catch {
+      allowed = true;
+    }
+    if (!allowed) return "duplicate";
     const statusButtonsHtml = await deps.statusButtons(lead);
     const ok = await deps.send({
       to: OWNER_EMAIL,
@@ -79,6 +111,13 @@ export async function notifyNewLead(lead: LeadAlertInput, overrides: Partial<Ale
       html: leadAlertHtml(lead, { score, statusButtonsHtml }),
       fromName: "Sweetbaby · לידים",
     });
+    if (ok) {
+      try {
+        await deps.recordNotice(lead, hot);
+      } catch {
+        /* best effort */
+      }
+    }
     return ok ? "sent" : "failed";
   } catch (e) {
     console.error("[SWEETBABY] new-lead alert failed", e instanceof Error ? e.message : "unknown");

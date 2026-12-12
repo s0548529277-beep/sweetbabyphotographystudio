@@ -12,6 +12,8 @@
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { isOwnerTestContact } from "@/lib/lead-exclusions";
 import { rowMatches, parseIgnoreList, inIgnoreList, last9, lowerEmail } from "@/lib/closed-customer";
+import { afterEpoch } from "@/lib/lead-hygiene";
+import { getLeadsResetEpoch, leadNoticeAllowed, recordLeadNotice } from "@/lib/lead-hygiene.server";
 import { buildJourney, emailKey, phoneKey, type VisitorJourney } from "@/lib/visitor-journey";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -210,7 +212,7 @@ export async function maybeSendAlert(db: any, visitorId: string, reason: "identi
     .eq("visitor_id", visitorId)
     .order("created_at", { ascending: false })
     .limit(10);
-  const identities = (ids ?? []) as { name: string | null; phone: string | null; email: string | null; kind: string }[];
+  const identities = (ids ?? []) as { name: string | null; phone: string | null; email: string | null; kind: string; created_at?: string | null }[];
   if (identities.length === 0) return false;
   const phone = identities.find((i) => i.phone)?.phone ?? null;
   const email = identities.find((i) => i.email)?.email ?? null;
@@ -231,6 +233,27 @@ export async function maybeSendAlert(db: any, visitorId: string, reason: "identi
   const state = await loadAlertState(db);
   if (Date.now() - (state.perVisitor[visitorId] ?? 0) < ALERT_PER_VISITOR_MS) return false;
   if (state.day.count >= ALERT_MAX_PER_DAY) return false;
+
+  // After the owner reset the leads list (app_settings.leads_reset_at): a visitor with no activity after the reset (neither a visit
+  // nor a newly left detail) is not alerted about. Fail-open: an unreadable epoch (0) or unknown timestamps never block the alert.
+  try {
+    const epoch = await getLeadsResetEpoch(db);
+    if (epoch) {
+      const stamps = [journey.lastSeen, ...identities.map((i) => i.created_at ?? null)]
+        .map((t) => (t ? Date.parse(t) : NaN))
+        .filter((t) => Number.isFinite(t));
+      const latest = stamps.length ? Math.max(...stamps) : null;
+      if (!afterEpoch(latest, epoch)) return false;
+    }
+  } catch (e) {
+    console.error("[SWEETBABY] leads reset check failed", e);
+  }
+
+  // One automatic mail per person: the same person was already mailed in the last 72h (funnel mail, lead alert, WhatsApp contact)
+  // = no second mail, except a new HOT one. Placed before the lead row is opened, so a suppressed mail leaves no row behind.
+  // leadNoticeAllowed is fail-open (a problem reading the log never swallows an alert).
+  const noticeLead = { phone: phone ? `0${phone}` : null, email, hot: journey.hot };
+  if (!(await leadNoticeAllowed(noticeLead, db))) return false;
 
   const { sendGmail } = await import("@/integrations/google/gmail.server");
   // Instead of the WhatsApp link: "לא רלוונטי" / "שנה סטטוס" (needs a lead row; mailed without buttons when none can be opened).
@@ -258,6 +281,7 @@ export async function maybeSendAlert(db: any, visitorId: string, reason: "identi
     fromName: "Sweetbaby · התראת ליד",
   });
   if (sent) {
+    await recordLeadNotice(noticeLead, db);
     state.perVisitor[visitorId] = Date.now();
     state.day.count += 1;
     await db.from("app_settings").upsert({ key: ALERT_KEY, value: JSON.stringify(state), updated_at: new Date().toISOString() });

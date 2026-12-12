@@ -133,25 +133,56 @@ export const submitFunnelLead = createServerFn({ method: "POST" })
       throw new Error("שמירת הפרטים נכשלה");
     }
 
-    // Tie the visitor id (only sent after the cookie banner was accepted) to these details, and add the history to the mail.
+    // The browsing history goes into the mail below. The visitor id is tied to these details only AFTER the owner mail was decided /
+    // sent (see linkVisitor below): linking can fire the "hot visitor" alert, and that alert must see this mail in the lead-notice
+    // log, otherwise the poorer alert would go out first and this one (with the answers) would be swallowed (owner 2026-12-12).
     let journeyHtml = "";
     try {
-      const { linkVisitorFromRequest, journeyEmailBlock } = await import("@/lib/visitor-tracking.server");
-      await linkVisitorFromRequest({ kind: "funnel", refId: String(saved?.id ?? ""), name: data.name, phone: data.phone, email });
+      const { journeyEmailBlock } = await import("@/lib/visitor-tracking.server");
       journeyHtml = await journeyEmailBlock();
     } catch (e) {
-      console.error("[SWEETBABY] funnel visitor link failed", e);
+      console.error("[SWEETBABY] funnel journey block failed", e);
     }
+    const linkVisitor = async () => {
+      try {
+        const { linkVisitorFromRequest } = await import("@/lib/visitor-tracking.server");
+        await linkVisitorFromRequest({ kind: "funnel", refId: String(saved?.id ?? ""), name: data.name, phone: data.phone, email });
+      } catch (e) {
+        console.error("[SWEETBABY] funnel visitor link failed", e);
+      }
+    };
 
     // The owner and her husband try the quiz: the lead is kept but no "new lead" mail is sent for them (owner request 2026-11-26).
     const { isOwnerTestContact } = await import("@/lib/lead-exclusions");
-    if (isOwnerTestContact({ name: data.name, phone: data.phone, email })) return { ok: true };
+    if (isOwnerTestContact({ name: data.name, phone: data.phone, email })) {
+      await linkVisitor();
+      return { ok: true };
+    }
 
     try {
       const { sendGmail } = await import("@/integrations/google/gmail.server");
       // Instead of the WhatsApp button: "לא רלוונטי" / "שנה סטטוס" (the lead gets a row in inquiry_leads so the buttons work).
+      // The row is ALWAYS opened, also when the owner mail is skipped below: no lead is ever lost (owner 2026-12-12).
       const { findOrCreateLeadId, leadStatusButtonsHtml } = await import("@/lib/lead-status.server");
       const leadId = await findOrCreateLeadId(supabaseAdmin as any, { name: data.name, phone: data.phone, email, source: "funnel", message: `${result.hot ? "ליד חם · " : ""}${result.headline}` });
+
+      // One automatic mail per person: skip when the same person was already mailed in the last 72h (except a new HOT one), or when
+      // she already closed an order on the site. Both checks are fail-open: a hygiene problem never swallows a lead mail.
+      const { leadNoticeAllowed, recordLeadNotice, loadClosedContactIndex } = await import("@/lib/lead-hygiene.server");
+      const { inClosedIndex } = await import("@/lib/lead-hygiene");
+      if (!(await leadNoticeAllowed({ phone: data.phone, email, hot: result.hot }, supabaseAdmin))) {
+        await linkVisitor();
+        return { ok: true };
+      }
+      try {
+        if (inClosedIndex(await loadClosedContactIndex(supabaseAdmin), data.phone, email)) {
+          await linkVisitor();
+          return { ok: true };
+        }
+      } catch (e) {
+        console.error("[SWEETBABY] funnel closed-customer check failed", e);
+      }
+
       const statusButtons = leadId ? await leadStatusButtonsHtml(leadId) : "";
       const rows = answerLines(funnel, data.answers, questions)
         .map((r) => `<tr><td style="padding:6px 10px;color:#8a7466">${esc(r.q)}</td><td style="padding:6px 10px">${esc(r.a)}</td></tr>`)
@@ -175,14 +206,16 @@ export const submitFunnelLead = createServerFn({ method: "POST" })
         <div style="text-align:center">${statusButtons}</div>
         <p style="text-align:center;font-size:12px;color:#8a7466">לא נשלחה שום הודעה אוטומטית ללידה. כל הלידים: ${SITE}/admin/funnel-leads</p>
       </div>`;
-      await sendGmail({
+      const sent = await sendGmail({
         to: NOTIFY_TO,
         subject: `${result.hot ? "🔥 ליד חם" : "ליד חדש"} · ${FUNNEL_LABELS[funnel]} · ${data.name}`,
         html,
         fromName: "Sweetbaby · לידים",
       });
+      if (sent) await recordLeadNotice({ phone: data.phone, email, hot: result.hot }, supabaseAdmin);
     } catch (e) {
       console.error("[SWEETBABY] funnel lead email failed", e);
     }
+    await linkVisitor();
     return { ok: true };
   });

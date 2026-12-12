@@ -62,13 +62,16 @@ test("toScorable: a brand-new open lead of the right source", () => {
 type Sent = { to: string; subject: string; html: string; fromName: string };
 function deps(opts: Record<string, boolean>, extra: Partial<AlertDeps> = {}) {
   const sent: Sent[] = [];
-  const log = { weights: 0, buttons: 0, first: 0 };
+  const log = { weights: 0, buttons: 0, first: 0, checked: 0, recorded: [] as { phone?: string | null; email?: string | null; hot: boolean }[] };
   const d: Partial<AlertDeps> = {
     loadOptions: async () => opts,
     loadWeights: async () => (log.weights++, DEFAULT_WEIGHTS),
     statusButtons: async () => (log.buttons++, "<b>BTN</b>"),
     send: async (m) => (sent.push(m), true),
     isFirstWhatsAppMessage: async () => (log.first++, true),
+    // the lead-notice log is faked too: no test touches the database (nobody mailed before, so everything is allowed)
+    noticeAllowed: async () => (log.checked++, true),
+    recordNotice: async (lead, hot) => void log.recorded.push({ phone: lead.phone, email: lead.email, hot }),
     ...extra,
   };
   return { d, sent, log };
@@ -150,4 +153,57 @@ test("WhatsApp: an error while checking 'first message' never turns into a mail"
   const broken = deps({ lead_alert_all_sources: true }, { isFirstWhatsAppMessage: async () => { throw new Error("db"); } });
   assert.equal(await notifyNewWhatsAppContact({ phone: "972501234567", contactName: null, body: "היי" }, broken.d), "failed");
   assert.equal(broken.sent.length, 0);
+});
+
+// ---- one automatic mail per person (lead-hygiene): a duplicate is not mailed and opens no lead row ----
+
+test("alert: a person who was already mailed gets 'duplicate' - nothing is sent and no lead row is opened", async () => {
+  const a = deps({ lead_alert_all_sources: true }, { noticeAllowed: async () => false });
+  assert.equal(await notifyNewLead(startLead, a.d), "duplicate");
+  assert.equal(a.sent.length, 0);
+  assert.equal(a.log.buttons, 0, "the status buttons (which open a row in the leads board) are not built for a suppressed mail");
+  assert.equal(a.log.recorded.length, 0);
+});
+
+test("alert: a sent mail is written to the notice log, a failed one is not", async () => {
+  const ok = deps({ lead_alert_all_sources: true });
+  assert.equal(await notifyNewLead(startLead, ok.d), "sent");
+  assert.equal(ok.log.checked, 1);
+  assert.deepEqual(ok.log.recorded, [{ phone: startLead.phone, email: startLead.email, hot: false }]);
+
+  const bad = deps({ lead_alert_all_sources: true }, { send: async () => false });
+  assert.equal(await notifyNewLead(startLead, bad.d), "failed");
+  assert.equal(bad.log.recorded.length, 0, "a mail that never left is not recorded, so a retry is not suppressed");
+});
+
+test("alert: the hot flag of the rating reaches the check and the log", async () => {
+  const seen: boolean[] = [];
+  const h = deps({ lead_alert_all_sources: true, admin_lead_scoring: true }, { noticeAllowed: async (_l, hot) => (seen.push(hot), true) });
+  assert.equal(await notifyNewLead(startLead, h.d), "sent"); // 70 points = hot with the default weights
+  assert.deepEqual(seen, [true]);
+  assert.equal(h.log.recorded[0].hot, true);
+  const c = deps({ lead_alert_all_sources: true });
+  await notifyNewLead(startLead, c.d);
+  assert.equal(c.log.recorded[0].hot, false, "no rating = not hot");
+});
+
+test("alert: a failing notice check lets the mail through, a failing log write never loses it", async () => {
+  const a = deps({ lead_alert_all_sources: true }, { noticeAllowed: async () => { throw new Error("db"); } });
+  assert.equal(await notifyNewLead(startLead, a.d), "sent");
+  const b = deps({ lead_alert_all_sources: true }, { recordNotice: async () => { throw new Error("db"); } });
+  assert.equal(await notifyNewLead(startLead, b.d), "sent");
+});
+
+test("alert: the owner's own test and a lead without contact details never reach the notice check", async () => {
+  const o = deps({ lead_alert_all_sources: true });
+  await notifyNewLead({ source: "start_form", name: "מיכל סיבוני", phone: "0548529277" }, o.d);
+  await notifyNewLead({ source: "start_form", name: "x" }, o.d);
+  assert.equal(o.log.checked, 0);
+});
+
+test("WhatsApp: a number that was already mailed (e.g. by the quiz) gets 'duplicate' too", async () => {
+  const w = deps({ lead_alert_all_sources: true }, { noticeAllowed: async () => false });
+  assert.equal(await notifyNewWhatsAppContact({ phone: "972501234567", contactName: "דנה", body: "היי" }, w.d), "duplicate");
+  assert.equal(w.sent.length, 0);
+  assert.equal(w.log.buttons, 0);
 });
