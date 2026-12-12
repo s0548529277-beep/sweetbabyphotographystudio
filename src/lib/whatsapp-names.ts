@@ -99,3 +99,101 @@ export function searchHaystack(name: string, phone: string | null | undefined): 
   const key = phoneKey(phone);
   return `${name} ${phone ?? ""} ${formatPhoneLocal(phone)} ${key ? `0${key}` : ""}`.toLowerCase();
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Where a name came from, and names the owner typed by hand. Same file in both repos (byte-identical).
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** A resolved name and a short Hebrew label of where it came from ("שם ידני", "שם בוואטסאפ", "הזמנת ניו-בורן" ...). */
+export type NameWithSource = { name: string; source: string };
+
+export const SOURCE_MANUAL = "שם ידני";
+export const SOURCE_WHATSAPP = "שם בוואטסאפ";
+
+/** Saved records of ONE table with the Hebrew label that is shown as the name's source. */
+export type LabeledNameRecords = { label: string; records: NameRecord[] };
+
+/** Like indexNames, but remembers which table (label) each name came from. `lists` in priority order, newest first inside a list. */
+export function indexNamesWithSource(lists: LabeledNameRecords[], wanted?: Set<string>): Map<string, NameWithSource> {
+  const out = new Map<string, NameWithSource>();
+  for (const list of lists) {
+    for (const rec of list.records) {
+      const key = phoneKey(rec.phone);
+      if (!key || out.has(key)) continue;
+      if (wanted && !wanted.has(key)) continue;
+      const n = cleanName(rec.name);
+      if (n) out.set(key, { name: n, source: list.label });
+    }
+  }
+  return out;
+}
+
+/**
+ * Final name + source for a number. Priority: a name typed by hand (manual) > the name on its WhatsApp messages >
+ * a saved customer record. null when nothing is known (the screen then shows the number only).
+ */
+export function resolveNameWithSource(
+  phone: string | null | undefined,
+  manual: Map<string, string>,
+  fromMessages: Map<string, string>,
+  fromRecords: Map<string, NameWithSource>,
+): NameWithSource | null {
+  const key = phoneKey(phone);
+  if (!key) return null;
+  const m = cleanName(manual.get(key));
+  if (m) return { name: m, source: SOURCE_MANUAL };
+  const w = fromMessages.get(key);
+  if (w) return { name: w, source: SOURCE_WHATSAPP };
+  return fromRecords.get(key) ?? null;
+}
+
+/** app_settings key that holds the names typed by hand (one JSON map, keyed by phoneKey). */
+export const MANUAL_NAMES_KEY = "whatsapp_manual_names";
+const MANUAL_NAMES_MAX = 500;
+const MANUAL_NAME_MAX_LEN = 60;
+
+/** Reads the stored JSON ({key: {name, at}} — a bare string value is also accepted) into phone-key -> name. Bad JSON = empty. */
+export function parseManualNames(raw: string | null | undefined): Map<string, string> {
+  const out = new Map<string, string>();
+  if (!raw) return out;
+  try {
+    const obj = JSON.parse(raw);
+    if (!obj || typeof obj !== "object") return out;
+    for (const [k, v] of Object.entries(obj as Record<string, unknown>)) {
+      const key = phoneKey(k);
+      const name = cleanName(typeof v === "string" ? v : (v as { name?: string } | null)?.name);
+      if (key && name) out.set(key, name);
+    }
+  } catch {
+    /* ignore */
+  }
+  return out;
+}
+
+/**
+ * Returns the JSON to store after setting (or, with an empty / unusable name, removing) the manual name of `phone`.
+ * `rawCurrent` is the JSON stored now. Keeps the newest MANUAL_NAMES_MAX entries. Throws on a number that is not usable.
+ */
+export function withManualName(rawCurrent: string | null | undefined, phone: string, name: string, nowIso: string): string {
+  const key = phoneKey(phone);
+  if (!key) throw new Error("מספר טלפון לא תקין");
+  let obj: Record<string, { name: string; at: string }> = {};
+  try {
+    const parsed = rawCurrent ? JSON.parse(rawCurrent) : {};
+    if (parsed && typeof parsed === "object") {
+      for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+        const kk = phoneKey(k);
+        const nn = cleanName(typeof v === "string" ? v : (v as { name?: string } | null)?.name);
+        const at = typeof v === "object" && v && typeof (v as { at?: unknown }).at === "string" ? (v as { at: string }).at : "";
+        if (kk && nn) obj[kk] = { name: nn, at };
+      }
+    }
+  } catch {
+    obj = {};
+  }
+  const cleaned = cleanName(name).slice(0, MANUAL_NAME_MAX_LEN).trim();
+  if (cleaned) obj[key] = { name: cleaned, at: nowIso };
+  else delete obj[key];
+  const entries = Object.entries(obj).sort((a, b) => (b[1].at || "").localeCompare(a[1].at || "")).slice(0, MANUAL_NAMES_MAX);
+  return JSON.stringify(Object.fromEntries(entries));
+}

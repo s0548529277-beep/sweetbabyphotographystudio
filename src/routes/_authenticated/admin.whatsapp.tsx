@@ -35,11 +35,13 @@ import {
   sendWhatsAppTemplateAdmin,
   getWhatsAppBotHandoff,
   resumeWhatsAppBot,
+  setWhatsAppContactName,
+  lookupWhatsAppNameForPhone,
 } from "@/lib/admin-whatsapp.functions";
 import { businessPhoneName, orderBusinessPhones } from "@/lib/whatsapp-numbers";
 import { CONVERSATION_KIND_LABELS, type ConversationKind } from "@/lib/whatsapp-conversation-kind";
 import { explainWhatsAppFailure, hebrewSendError, incomingTypeLabel } from "@/lib/whatsapp-errors";
-import { WHATSAPP_TEMPLATES, findWhatsAppTemplate, templateDefaultParams } from "@/lib/whatsapp-templates";
+import { WHATSAPP_TEMPLATES, findWhatsAppTemplate, templateDefaultParams, templateNameParam } from "@/lib/whatsapp-templates";
 import {
   Dialog,
   DialogContent,
@@ -54,7 +56,7 @@ import { WhatsAppMedia } from "@/components/WhatsAppMedia";
 import { WA_MICHAL as WA, NAME_COLORS_MICHAL as NAME_COLORS, AVATAR_BG_MICHAL as AVATAR_BG, WALLPAPER_IMAGE_MICHAL as WALLPAPER_IMAGE, hashIdx, initials } from "@/lib/chat-look";
 import { WhatsAppRecorder, useRecordingSupport } from "@/components/WhatsAppRecorder";
 import { previewOfMessage, senderKind } from "@/lib/whatsapp-inbox";
-import { cleanName, formatPhoneLocal, searchHaystack } from "@/lib/whatsapp-names";
+import { cleanName, formatPhoneLocal, searchHaystack, SOURCE_MANUAL, SOURCE_WHATSAPP } from "@/lib/whatsapp-names";
 import type { RecordKind } from "@/lib/whatsapp-recording";
 
 /** Small tag colours of the bot's classification of a conversation (סטודיו / צילום / אישי / לא ברור). */
@@ -186,6 +188,8 @@ function WhatsAppAdmin() {
   const fetchHandoff = useServerFn(getWhatsAppBotHandoff);
   const doResumeBot = useServerFn(resumeWhatsAppBot);
   const doSendTemplate = useServerFn(sendWhatsAppTemplateAdmin);
+  const doSetName = useServerFn(setWhatsAppContactName);
+  const doLookupName = useServerFn(lookupWhatsAppNameForPhone);
 
   const config = useQuery({ queryKey: ["whatsapp-config"], queryFn: () => fetchConfig({}) });
   const convos = useQuery({
@@ -251,6 +255,40 @@ function WhatsAppAdmin() {
   const [newParams, setNewParams] = useState<Record<string, string>>(() => templateDefaultParams(WHATSAPP_TEMPLATES[0]?.id ?? ""));
   const [sendingTemplate, setSendingTemplate] = useState(false);
   const newTemplate = findWhatsAppTemplate(newTemplateId);
+  // The name field of the template is pre-filled with the name known for the typed number (typed by hand, WhatsApp name or a
+  // saved record). Once she edits the field herself it is never overwritten; no error is shown when nothing is found.
+  const nameTouched = useRef(false);
+  const [newKnownName, setNewKnownName] = useState("");
+  useEffect(() => {
+    if (newConvoOpen) nameTouched.current = false;
+  }, [newConvoOpen]);
+  useEffect(() => {
+    if (!newConvoOpen) return;
+    if (newPhone.replace(/\D/g, "").length < 9) {
+      setNewKnownName("");
+      return;
+    }
+    let cancelled = false;
+    const t = setTimeout(async () => {
+      try {
+        const r = await doLookupName({ data: { phone: newPhone.trim() } });
+        if (cancelled) return;
+        const known = r?.name ?? "";
+        setNewKnownName(known);
+        if (!nameTouched.current) {
+          const value = templateNameParam(newTemplateId, known) ?? templateDefaultParams(newTemplateId).name;
+          if (value) setNewParams((prev) => ({ ...prev, name: value }));
+        }
+      } catch {
+        /* quiet: the default name stays */
+      }
+    }, 500);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [newPhone, newConvoOpen, newTemplateId]);
 
   const sendNewConversation = async () => {
     if (!newPhone.trim() || !newTemplate) return;
@@ -270,6 +308,7 @@ function WhatsAppAdmin() {
       toast.success("ההודעה נשלחה");
       setNewConvoOpen(false);
       setNewPhone("");
+      setNewKnownName("");
       setNewParams(templateDefaultParams(newTemplateId));
       qc.invalidateQueries({ queryKey: ["whatsapp-conversations"] });
       setActivePhone(phone);
@@ -463,6 +502,9 @@ function WhatsAppAdmin() {
 
   const openTemplateForActive = () => {
     if (activePhone) setNewPhone(activePhone);
+    // the name of this conversation fills the template's name field (still editable)
+    setNewKnownName(activeRealName);
+    setNewParams(templateDefaultParams(newTemplateId, activeRealName));
     setNewConvoOpen(true);
   };
 
@@ -472,6 +514,43 @@ function WhatsAppAdmin() {
     return (row?.display_name as string | null) || cleanName(row?.contact_name) || "";
   }, [convos.data, activePhone]);
   const activeName = activeRealName || formatPhoneLocal(activePhone) || activePhone || "";
+  // Where the shown name came from ("שם ידני", "שם בוואטסאפ", "הזמנת ניו-בורן" ...): a small grey tag in the header.
+  const activeNameSource = useMemo(() => {
+    const row = (convos.data ?? []).find((c: any) => c.phone === activePhone) as any;
+    const fromServer = (row?.display_name_source as string | null) || "";
+    if (fromServer) return fromServer;
+    return cleanName(row?.contact_name) ? SOURCE_WHATSAPP : "";
+  }, [convos.data, activePhone]);
+
+  // Naming a conversation by hand (the numbers the site wrote to first have no name anywhere).
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState("");
+  const [savingName, setSavingName] = useState(false);
+  useEffect(() => {
+    setEditingName(false);
+  }, [activePhone]);
+  const startEditName = () => {
+    setNameDraft(activeRealName);
+    setEditingName(true);
+  };
+  const saveName = async (clear = false) => {
+    if (!activePhone) return;
+    setSavingName(true);
+    try {
+      await doSetName({ data: { phone: activePhone, name: clear ? "" : nameDraft.trim() } });
+      toast.success(clear ? "השם הידני נמחק" : "השם נשמר");
+      setEditingName(false);
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["whatsapp-conversations"] }),
+        qc.invalidateQueries({ queryKey: ["whatsapp-inbox-summary"] }),
+        qc.invalidateQueries({ queryKey: ["mail-wa-convs"] }),
+      ]);
+    } catch (e: any) {
+      toast.error(hebrewSendError(e, "שמירת השם נכשלה"));
+    } finally {
+      setSavingName(false);
+    }
+  };
 
   const activeBusinessLabel = useMemo(() => {
     const row = (convos.data ?? []).find((c: any) => c.phone === activePhone) as any;
@@ -535,7 +614,8 @@ function WhatsAppAdmin() {
                 value={newTemplateId}
                 onValueChange={(v) => {
                   setNewTemplateId(v);
-                  setNewParams(templateDefaultParams(v));
+                  nameTouched.current = false;
+                  setNewParams(templateDefaultParams(v, newKnownName));
                 }}
               >
                 <SelectTrigger className="rounded-xl">
@@ -555,7 +635,10 @@ function WhatsAppAdmin() {
                 <label className="text-xs text-muted-foreground mb-1 block">{p.label}</label>
                 <input
                   value={newParams[p.key] ?? ""}
-                  onChange={(e) => setNewParams((prev) => ({ ...prev, [p.key]: e.target.value }))}
+                  onChange={(e) => {
+                    if (p.key === "name") nameTouched.current = true;
+                    setNewParams((prev) => ({ ...prev, [p.key]: e.target.value }));
+                  }}
                   className="w-full h-11 md:h-10 rounded-xl border border-input bg-background px-3 text-base md:text-sm"
                 />
               </div>
@@ -824,20 +907,94 @@ function WhatsAppAdmin() {
                 <div className="relative min-w-0 flex-1 flex items-center gap-2.5 md:gap-3">
                   <Avatar name={activeName} seed={activePhone} size={40} />
                   <div className="min-w-0 flex-1">
-                    <div className="font-semibold text-[15px] flex flex-wrap items-center gap-x-1.5 md:text-[#3e3029]">
-                      <span dir="auto" className="min-w-0 break-words [overflow-wrap:anywhere]">
-                        {activeName}
-                      </span>
-                      {activeBusinessLabel && (
-                        <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded-full font-normal bg-white/20 md:bg-[#f3ebdd] md:text-[#4a2f26]">
-                          {activeBusinessLabel}
-                        </span>
-                      )}
-                    </div>
-                    {activeRealName && (
-                      <div className="text-xs max-md:text-white/80 md:text-[#7a6b60]" dir="ltr" style={{ textAlign: "right" }}>
-                        {formatPhoneLocal(activePhone)}
-                      </div>
+                    {editingName ? (
+                      <form
+                        className="space-y-1.5 py-1"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          if (!savingName) void saveName();
+                        }}
+                      >
+                        <input
+                          autoFocus
+                          value={nameDraft}
+                          onChange={(e) => setNameDraft(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Escape") setEditingName(false);
+                          }}
+                          maxLength={60}
+                          dir="auto"
+                          placeholder="שם הלקוחה"
+                          aria-label="שם הלקוחה"
+                          className="w-full h-10 rounded-lg border border-[#e6dccd] bg-white px-3 text-base text-[#3e3029] outline-none focus:ring-2 focus:ring-[#a18266]/40"
+                        />
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                          <button
+                            type="submit"
+                            disabled={savingName || !nameDraft.trim()}
+                            className="h-8 px-3 rounded-full bg-[#4a2f26] text-white disabled:opacity-50 max-md:bg-white max-md:text-[#4a2f26]"
+                          >
+                            {savingName ? "שומרת…" : "שמירה"}
+                          </button>
+                          {activeNameSource === SOURCE_MANUAL && (
+                            <button
+                              type="button"
+                              disabled={savingName}
+                              onClick={() => void saveName(true)}
+                              className="h-8 px-3 rounded-full border border-current/40 disabled:opacity-50 max-md:text-white md:text-[#7a3b2e]"
+                            >
+                              ניקוי שם
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            disabled={savingName}
+                            onClick={() => setEditingName(false)}
+                            className="h-8 px-3 rounded-full max-md:text-white/90 md:text-[#7a6b60] disabled:opacity-50"
+                          >
+                            ביטול
+                          </button>
+                        </div>
+                      </form>
+                    ) : (
+                      <>
+                        <div className="font-semibold text-[15px] flex flex-wrap items-center gap-x-1.5 md:text-[#3e3029]">
+                          <button
+                            type="button"
+                            onClick={startEditName}
+                            title="לחיצה לעריכת השם"
+                            className="min-w-0 text-start break-words [overflow-wrap:anywhere] hover:underline underline-offset-2"
+                          >
+                            <span dir="auto">{activeName}</span>
+                          </button>
+                          {activeBusinessLabel && (
+                            <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded-full font-normal bg-white/20 md:bg-[#f3ebdd] md:text-[#4a2f26]">
+                              {activeBusinessLabel}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs max-md:text-white/80 md:text-[#7a6b60]">
+                          {activeRealName ? (
+                            <>
+                              <button type="button" onClick={startEditName} dir="ltr" title="לחיצה לעריכת השם" className="hover:underline underline-offset-2">
+                                {formatPhoneLocal(activePhone)}
+                              </button>
+                              {activeNameSource && (
+                                <span
+                                  title="מאיפה הגיע השם"
+                                  className="shrink-0 text-[10px] px-1.5 py-0.5 rounded-full max-md:bg-white/20 max-md:text-white/90 md:bg-[#ebe8e3] md:text-[#6b6b6b]"
+                                >
+                                  {activeNameSource}
+                                </span>
+                              )}
+                            </>
+                          ) : (
+                            <button type="button" onClick={startEditName} className="underline underline-offset-2 hover:opacity-80">
+                              הוספת שם
+                            </button>
+                          )}
+                        </div>
+                      </>
                     )}
                   </div>
                 </div>

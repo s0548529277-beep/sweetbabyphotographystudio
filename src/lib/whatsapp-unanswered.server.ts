@@ -56,7 +56,21 @@ export async function runWhatsAppUnansweredAlert(): Promise<Record<string, unkno
     reported = [];
   }
 
-  const items = findUnanswered((msgs ?? []) as UnansweredRow[], new Set(reported)).filter(
+  const found = findUnanswered((msgs ?? []) as UnansweredRow[], new Set(reported));
+  // The mail shows the same name as /admin/whatsapp (typed by hand > WhatsApp name > saved record). Best effort: without it the
+  // name from the message itself (or the number) stays.
+  let named = found;
+  if (found.length) {
+    try {
+      const { resolveWhatsAppNames } = await import("@/lib/whatsapp-names-resolve.server");
+      const { phoneKey } = await import("@/lib/whatsapp-names");
+      const names = await resolveWhatsAppNames(found.map((i) => i.phone), (msgs ?? []) as UnansweredRow[]);
+      named = found.map((i) => ({ ...i, name: names.get(phoneKey(i.phone))?.name ?? i.name }));
+    } catch (e) {
+      console.warn("[SWEETBABY] whatsapp unanswered: name lookup failed", (e as Error)?.message ?? e);
+    }
+  }
+  const items = named.filter(
     // the owner and her husband try the line themselves — never an alert
     (i) => !isOwnerTestContact({ name: i.name, phone: i.phone }),
   );

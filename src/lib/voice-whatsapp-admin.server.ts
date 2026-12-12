@@ -8,6 +8,8 @@
 
 import { DEFAULT_BUSINESS_PHONE, toWhatsAppPhone } from "./whatsapp-numbers";
 import { findWhatsAppTemplate, templateDefaultParams, templateSummary, WHATSAPP_TEMPLATES } from "./whatsapp-templates";
+import { cleanName, phoneKey } from "./whatsapp-names";
+import { manualNameMatches } from "./whatsapp-names-resolve";
 
 // ---------------------------------------------------------------------------------------------------------------
 // Pure helpers (unit tested)
@@ -148,6 +150,23 @@ function toVoiceMessage(r: any): VoiceWaMessage {
   };
 }
 
+/**
+ * Gives every message the name the studio knows for that number — the SAME order as /admin/whatsapp: typed by hand > the name on
+ * the customer's WhatsApp messages > the name saved in the studio's records (orders, leads ...) — so the read-aloud says
+ * "מאורית" and not "המספר שמסתיים ב…" for a person the site knows. Best effort: on a failure the messages keep their own name.
+ */
+export async function withResolvedNames(rows: VoiceWaMessage[]): Promise<VoiceWaMessage[]> {
+  if (rows.length === 0) return rows;
+  try {
+    const { resolveWhatsAppNames } = await import("./whatsapp-names-resolve.server");
+    const names = await resolveWhatsAppNames(rows.map((m) => m.phone));
+    return rows.map((m) => ({ ...m, name: names.get(phoneKey(m.phone))?.name ?? (cleanName(m.name) || null) }));
+  } catch (e) {
+    console.warn("[SWEETBABY] voice whatsapp: name lookup failed", (e as Error)?.message ?? e);
+    return rows;
+  }
+}
+
 /** The newest incoming messages (newest first). Delivery-status marker rows (phone "unknown") are skipped. */
 export async function listRecentIncoming(limit = 5): Promise<VoiceWaMessage[]> {
   const supabase = await db();
@@ -159,7 +178,7 @@ export async function listRecentIncoming(limit = 5): Promise<VoiceWaMessage[]> {
     .order("created_at", { ascending: false })
     .limit(Math.max(1, Math.min(limit, 20)));
   if (error) throw new Error(error.message);
-  return ((data ?? []) as any[]).map(toVoiceMessage);
+  return withResolvedNames(((data ?? []) as any[]).map(toVoiceMessage));
 }
 
 /** Who wrote last (phone + known name), or null when nothing came in. */
@@ -177,6 +196,13 @@ export async function searchWhatsAppMessages(query: string, limit = 8): Promise<
   // The saved transcript / description is searchable too, so "the one about the schedule" finds a voice note.
   const filters = [`body.ilike.%${term}%`, `contact_name.ilike.%${term}%`, `media_summary.ilike.%${term}%`];
   if (digits.length >= 4) filters.push(`phone.ilike.%${digits.slice(-9)}%`);
+  // A name typed by hand is not on the messages, so "send to Orit" also finds the number that was named Orit by hand.
+  try {
+    const { loadManualNames } = await import("./whatsapp-manual-names.server");
+    for (const key of manualNameMatches(term, await loadManualNames())) filters.push(`phone.ilike.%${key}%`);
+  } catch (e) {
+    console.warn("[SWEETBABY] voice whatsapp: manual names read failed", (e as Error)?.message ?? e);
+  }
   const { data, error } = await supabase
     .from("whatsapp_messages")
     .select(MESSAGE_COLUMNS)
@@ -185,7 +211,7 @@ export async function searchWhatsAppMessages(query: string, limit = 8): Promise<
     .order("created_at", { ascending: false })
     .limit(Math.max(1, Math.min(limit, 8)));
   if (error) throw new Error(error.message);
-  return ((data ?? []) as any[]).map(toVoiceMessage);
+  return withResolvedNames(((data ?? []) as any[]).map(toVoiceMessage));
 }
 
 export type RecentReport = {
@@ -291,8 +317,18 @@ export async function sendOwnerText(phone: string, text: string): Promise<SendRe
 export async function sendOwnerTemplate(phone: string, templateId: string, nameHint?: string | null): Promise<SendResult> {
   const template = findWhatsAppTemplate(templateId);
   if (!template) return { ok: false, message: "התבנית לא מוכרת." };
-  const defaults = templateDefaultParams(template.name);
-  const params = template.params.map((p) => (p.key === "name" && nameHint?.trim() ? nameHint.trim() : defaults[p.key] ?? p.defaultValue ?? "-"));
+  // the name field: the name we were given (the conversation's name), else whatever the studio knows for that number, else the default
+  let hint = nameHint?.trim() || null;
+  if (!hint) {
+    try {
+      const { resolveNameForPhone } = await import("./whatsapp-names-resolve.server");
+      hint = (await resolveNameForPhone(phone))?.name ?? null;
+    } catch {
+      hint = null;
+    }
+  }
+  const defaults = templateDefaultParams(template.name, hint);
+  const params = template.params.map((p) => defaults[p.key] ?? p.defaultValue ?? "-");
   try {
     const { sendWhatsAppTemplate } = await import("./whatsapp.server");
     const { wamid } = await sendWhatsAppTemplate(phone, template.id, template.language, params);

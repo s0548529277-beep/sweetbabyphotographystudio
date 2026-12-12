@@ -1,6 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cleanName, displayNameFor, formatPhoneLocal, indexNames, namesFromMessages, phoneKey, searchHaystack } from "./whatsapp-names";
+import {
+  cleanName,
+  displayNameFor,
+  formatPhoneLocal,
+  indexNames,
+  indexNamesWithSource,
+  namesFromMessages,
+  parseManualNames,
+  phoneKey,
+  resolveNameWithSource,
+  searchHaystack,
+  SOURCE_MANUAL,
+  SOURCE_WHATSAPP,
+  withManualName,
+} from "./whatsapp-names";
 
 test("phoneKey matches any format by the last 9 digits and ignores non-numbers", () => {
   assert.equal(phoneKey("972523975659"), "523975659");
@@ -75,4 +89,43 @@ test("searchHaystack finds a conversation by name, stored number, local format o
   assert.ok(h.includes("972523975659"));
   assert.ok(h.includes("052-397-5659"));
   assert.ok(h.includes("0523975659"));
+});
+
+// ---- manual names + source labels ----
+
+test("indexNamesWithSource keeps the label of the table the name came from, priority order wins", () => {
+  const m = indexNamesWithSource([
+    { label: "הזמנת ניו-בורן", records: [{ phone: "0523975659", name: "אורית" }] },
+    { label: "ליד", records: [{ phone: "052-397-5659", name: "אורית ב" }, { phone: "0501234567", name: "דנה" }] },
+  ]);
+  assert.deepEqual(m.get("523975659"), { name: "אורית", source: "הזמנת ניו-בורן" });
+  assert.deepEqual(m.get("501234567"), { name: "דנה", source: "ליד" });
+});
+
+test("resolveNameWithSource: manual beats WhatsApp name beats saved record; null when unknown", () => {
+  const rec = new Map([["523975659", { name: "מרשומה", source: "ליד" }]]);
+  const msg = new Map([["523975659", "מוואטסאפ"]]);
+  const man = new Map([["523975659", "ידני"]]);
+  assert.deepEqual(resolveNameWithSource("972523975659", man, msg, rec), { name: "ידני", source: SOURCE_MANUAL });
+  assert.deepEqual(resolveNameWithSource("972523975659", new Map(), msg, rec), { name: "מוואטסאפ", source: SOURCE_WHATSAPP });
+  assert.deepEqual(resolveNameWithSource("972523975659", new Map(), new Map(), rec), { name: "מרשומה", source: "ליד" });
+  assert.equal(resolveNameWithSource("972500000000", new Map(), new Map(), rec), null);
+  assert.equal(resolveNameWithSource("unknown", man, msg, rec), null);
+});
+
+test("withManualName sets, replaces and removes a manual name; parseManualNames reads it back", () => {
+  let raw = withManualName(null, "972523975659", "  אורית   עשור ", "2026-12-12T10:00:00Z");
+  assert.equal(parseManualNames(raw).get("523975659"), "אורית עשור");
+  raw = withManualName(raw, "0523975659", "אורית ב", "2026-12-12T11:00:00Z");
+  assert.equal(parseManualNames(raw).get("523975659"), "אורית ב");
+  raw = withManualName(raw, "0501234567", "דנה", "2026-12-12T12:00:00Z");
+  assert.equal(parseManualNames(raw).size, 2);
+  raw = withManualName(raw, "972523975659", "", "2026-12-12T13:00:00Z");
+  assert.equal(parseManualNames(raw).has("523975659"), false);
+  assert.equal(parseManualNames(raw).size, 1);
+  assert.throws(() => withManualName(raw, "unknown", "x", "2026-12-12T13:00:00Z"));
+  // a generic name is not stored as a name
+  assert.equal(parseManualNames(withManualName(null, "0523975659", "לקוחה", "2026-12-12T13:00:00Z")).size, 0);
+  // garbage JSON does not crash
+  assert.equal(parseManualNames("{not json").size, 0);
 });

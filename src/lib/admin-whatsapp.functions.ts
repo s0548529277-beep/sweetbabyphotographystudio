@@ -6,8 +6,9 @@ import { DEFAULT_BUSINESS_PHONE, toWhatsAppPhone } from "@/lib/whatsapp-numbers"
 import { findWhatsAppTemplate, templateSummary } from "@/lib/whatsapp-templates";
 import { summarizeWhatsAppInbox, type WhatsAppSummaryRow } from "@/lib/whatsapp-inbox";
 import { KIND_STATE_KEY, kindOfPhone, parseKindState } from "@/lib/whatsapp-conversation-kind";
-import { displayNameFor, namesFromMessages, phoneKey } from "@/lib/whatsapp-names";
-import { lookupSavedNames } from "@/lib/whatsapp-names.server";
+import { cleanName, phoneKey } from "@/lib/whatsapp-names";
+import { resolveNameForPhone, resolveWhatsAppNames } from "@/lib/whatsapp-names-resolve.server";
+import { saveManualName } from "@/lib/whatsapp-manual-names.server";
 
 async function assertAdmin(supabase: any, userId: string) {
   const { data } = await supabase.from("user_roles").select("role").eq("user_id", userId);
@@ -57,15 +58,19 @@ export const listWhatsAppConversations = createServerFn({ method: "POST" })
     } catch (e) {
       console.error("[SWEETBABY] whatsapp conversation kinds read failed", e);
     }
-    // The person's name next to the number: a real name on ANY message of that number first, else the name saved for that
-    // number in the studio's own records (orders, bookings, clients, leads ...). Numbers with no name anywhere stay numbers.
-    const fromMessages = namesFromMessages(rows);
-    const fromRecords = await lookupSavedNames(Array.from(byPhone.keys()).filter((p) => !fromMessages.has(phoneKey(p))));
-    return Array.from(byPhone.values()).map((row) => ({
-      ...row,
-      conversation_kind: kindOfPhone(kinds, row.phone),
-      display_name: displayNameFor(row.phone, fromMessages, fromRecords) || null,
-    }));
+    // The person's name next to the number: a name the owner typed by hand first, then a real name on ANY message of that
+    // number, else the name saved for that number in the studio's own records (orders, bookings, clients, leads ...).
+    // `display_name_source` says which of them it was. Numbers with no name anywhere stay numbers.
+    const names = await resolveWhatsAppNames(byPhone.keys(), rows);
+    return Array.from(byPhone.values()).map((row) => {
+      const n = names.get(phoneKey(row.phone));
+      return {
+        ...row,
+        conversation_kind: kindOfPhone(kinds, row.phone),
+        display_name: n?.name ?? null,
+        display_name_source: n?.source ?? null,
+      };
+    });
   });
 
 /**
@@ -84,11 +89,47 @@ export const getWhatsAppInboxSummary = createServerFn({ method: "POST" })
       .limit(400);
     if (error) throw new Error(error.message);
     const rows = (data ?? []) as WhatsAppSummaryRow[];
-    // names for the card: the WhatsApp name on any message, else the saved customer record of that number
-    const fromMessages = namesFromMessages(rows);
-    const fromRecords = await lookupSavedNames(Array.from(new Set(rows.map((r) => r.phone))).filter((p) => !fromMessages.has(phoneKey(p))));
-    const names = new Map([...fromRecords, ...fromMessages]);
+    // names for the card: same order as the conversation list (typed by hand > WhatsApp name > saved customer record)
+    const resolved = await resolveWhatsAppNames(new Set(rows.map((r) => r.phone)), rows);
+    const names = new Map(Array.from(resolved, ([key, v]) => [key, v.name] as const));
     return summarizeWhatsAppInbox(rows, Date.now(), 8, names);
+  });
+
+/**
+ * Names (or clears, with an empty name) the conversation of a number by hand — for the numbers that have no name anywhere
+ * (the site wrote first, so WhatsApp never passed one). The name is kept per phone and shown in the list, the header, the
+ * search, the home card, the phone read-aloud and the unanswered mail; it beats every other name.
+ */
+export const setWhatsAppContactName = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ phone: z.string().min(1).max(40), name: z.string().max(80) }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    if (!phoneKey(data.phone)) throw new Error("מספר הטלפון לא תקין");
+    const typed = data.name.trim();
+    // A placeholder like "לקוחה" or a bare number is not a name (the shared rules drop it), so say so instead of silently clearing.
+    if (typed && !cleanName(typed)) throw new Error("זה לא שם — כתבי שם אמיתי של הלקוחה");
+    try {
+      await saveManualName(data.phone, typed);
+    } catch (e: any) {
+      throw new Error(`שמירת השם נכשלה (פרטים טכניים: ${e?.message ?? e})`);
+    }
+    return { ok: true, name: cleanName(typed) || null };
+  });
+
+/** The name known for a number typed into the "new conversation" dialog (manual > WhatsApp > saved records), or nulls. Never throws for "not found". */
+export const lookupWhatsAppNameForPhone = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ phone: z.string().min(1).max(40) }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    try {
+      const r = await resolveNameForPhone(data.phone);
+      return { name: r?.name ?? null, source: r?.source ?? null };
+    } catch (e) {
+      console.warn("[SWEETBABY] whatsapp name lookup for phone failed", (e as Error)?.message ?? e);
+      return { name: null, source: null };
+    }
   });
 
 export const listWhatsAppThread = createServerFn({ method: "POST" })

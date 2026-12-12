@@ -16,8 +16,10 @@
 //   session_feedback  — "היי {{1}}, בקשת השירות שסיימנו בתאריך {{2}} סגורה כעת. דרג את החוויה שלך מ-1 עד 5 ושתף כל משוב כדי לעזור לנו להשתפר."
 // `body` below is that text, used to show the real message in the conversation view (the site cannot read it back from Meta).
 
-/** `defaultValue` pre-fills the field on /admin/whatsapp (still editable). Markers inside the text: "@today" = Israel date dd/mm/yyyy, "@now" = Israel time HH:MM, "@code" = a short reference like 1812-2215 (day+month-hour+minute). */
-export type WhatsAppTemplateParam = { key: string; label: string; defaultValue?: string };
+import { cleanName } from "./whatsapp-names";
+
+/** `defaultValue` pre-fills the field on /admin/whatsapp (still editable). Markers inside the text: "@today" = Israel date dd/mm/yyyy, "@now" = Israel time HH:MM, "@code" = a short reference like 1812-2215 (day+month-hour+minute). `firstNameOnly` (only on the `name` param) = the template wants a first name, so only the first word of a known name is filled in. */
+export type WhatsAppTemplateParam = { key: string; label: string; defaultValue?: string; firstNameOnly?: boolean };
 
 export type WhatsAppTemplateDef = {
   /** Meta template name, sent verbatim. */
@@ -73,8 +75,20 @@ export const WHATSAPP_TEMPLATES: WhatsAppTemplateDef[] = [
   },
 ];
 
-/** Initial field values for a template, by param key (only params that have a default). */
-export function templateDefaultParams(name: string): Record<string, string> {
+/**
+ * The value for a template's `name` param when the customer's name is known (the full name, or only the first word when the
+ * param says `firstNameOnly`); null when the name is unknown / a placeholder or the template has no `name` param — the caller then
+ * keeps the default ("לקוחה").
+ */
+export function templateNameParam(templateName: string, contactName: string | null | undefined): string | null {
+  const p = findWhatsAppTemplate(templateName)?.params.find((x) => x.key === "name");
+  const n = cleanName(contactName);
+  if (!p || !n) return null;
+  return p.firstNameOnly ? n.split(" ")[0] : n;
+}
+
+/** Initial field values for a template, by param key (only params that have a default). `contactName` = the known name of the customer: it replaces the default in the `name` param. */
+export function templateDefaultParams(name: string, contactName?: string | null): Record<string, string> {
   const t = findWhatsAppTemplate(name);
   const out: Record<string, string> = {};
   const now = new Date();
@@ -87,6 +101,8 @@ export function templateDefaultParams(name: string): Record<string, string> {
     if (!p.defaultValue) continue;
     out[p.key] = p.defaultValue.replaceAll("@today", today).replaceAll("@now", time).replaceAll("@code", code);
   }
+  const known = templateNameParam(name, contactName);
+  if (known) out.name = known;
   return out;
 }
 

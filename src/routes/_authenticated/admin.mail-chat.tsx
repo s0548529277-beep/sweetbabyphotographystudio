@@ -601,7 +601,8 @@ function MailChatAdmin() {
         }
         continue;
       }
-      const name = r.contact_name || contact?.name || "";
+      // name order = the same as in /admin/whatsapp (typed by hand > WhatsApp name > saved record, resolved by the server), then the address book
+      const name = r.display_name || r.contact_name || contact?.name || "";
       const w: Conv = {
         key: `w:${r.phone}`,
         title: name || `+${r.phone}`,
@@ -771,6 +772,7 @@ function MailChatAdmin() {
   const allMessages: ChatMsg[] = useMemo(() => {
     const real = active?.threads.length ? ((thread.data?.messages ?? []) as ChatMsg[]) : [];
     const mine = pending.filter((p) => (p.wa ? p.threadId === `wa:${active?.waPhone}` : active?.threads.some((t) => t.threadId === p.threadId)));
+    const waDisplayName: string = active?.waPhone ? (((waConvsQ.data ?? []) as any[]).find((r) => r.phone === active.waPhone)?.display_name ?? "") : "";
     const wa: ChatMsg[] = active?.waPhone
       ? ((waThread.data ?? []) as any[]).map((r) => ({
           id: `wa-${r.id}`,
@@ -778,7 +780,7 @@ function MailChatAdmin() {
           account: "",
           at: Date.parse(r.created_at) || 0,
           fromMe: r.direction === "out",
-          fromName: r.contact_name || active.title,
+          fromName: waDisplayName || r.contact_name || active.title,
           fromEmail: "",
           to: [],
           subject: "",
@@ -790,7 +792,7 @@ function MailChatAdmin() {
         }))
       : [];
     return [...real, ...wa, ...mine].sort((a, b) => a.at - b.at);
-  }, [thread.data, waThread.data, pending, active]);
+  }, [thread.data, waThread.data, waConvsQ.data, pending, active]);
   // Search inside the open chat.
   const cq = chatSearch.trim().toLowerCase();
   const messages = useMemo(

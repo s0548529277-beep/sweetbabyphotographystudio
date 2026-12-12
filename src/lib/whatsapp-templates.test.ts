@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { WHATSAPP_TEMPLATES, findWhatsAppTemplate, templateDefaultParams, templateSummary } from "./whatsapp-templates";
+import { WHATSAPP_TEMPLATES, findWhatsAppTemplate, templateDefaultParams, templateNameParam, templateSummary } from "./whatsapp-templates";
 
 test("the three templates exist, Hebrew, name and id the same", () => {
   assert.deepEqual(WHATSAPP_TEMPLATES.map((t) => t.name), ["session_reminder", "session_confirmed", "session_feedback"]);
@@ -60,4 +60,29 @@ test("summary renders the real message with the values", () => {
 test("summary falls back to label: value when the body is not known", () => {
   const t = { name: "x", id: "x", label: "ת", language: "he", params: [{ key: "a", label: "א ({{1}})" }] };
   assert.equal(templateSummary(t, ["1"]), "[ת] א: 1");
+});
+
+test("a known customer name replaces the default name; an unknown or placeholder name keeps the default", () => {
+  assert.equal(templateDefaultParams("session_reminder").name, "לקוחה");
+  assert.equal(templateDefaultParams("session_reminder", "אורית עשור").name, "אורית עשור");
+  assert.equal(templateDefaultParams("session_feedback", "  דנה   לוי ").name, "דנה לוי");
+  assert.equal(templateDefaultParams("session_confirmed", "WhatsApp Business").name, "לקוחה");
+  assert.equal(templateDefaultParams("session_confirmed", "").name, "לקוחה");
+  assert.equal(templateDefaultParams("session_confirmed", null).name, "לקוחה");
+  // the other fields are not touched
+  assert.equal(templateDefaultParams("session_reminder", "אורית").business, "סוויט בייבי");
+  assert.equal(templateNameParam("nope", "אורית"), null);
+  assert.equal(templateNameParam("session_reminder", "0523975659"), null);
+});
+
+test("a template that asks for a first name gets only the first word of the known name", () => {
+  const t = findWhatsAppTemplate("session_feedback")!;
+  const p = t.params.find((x) => x.key === "name")!;
+  p.firstNameOnly = true;
+  try {
+    assert.equal(templateNameParam("session_feedback", "אורית עשור"), "אורית");
+  } finally {
+    delete p.firstNameOnly;
+  }
+  assert.equal(templateNameParam("session_feedback", "אורית עשור"), "אורית עשור");
 });
