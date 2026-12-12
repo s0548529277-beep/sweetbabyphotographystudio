@@ -6,19 +6,28 @@ import type {} from "@tanstack/react-start";
 //
 // /media/public/<bucket>/<path>          → storage public object
 // /media/sign/<bucket>/<path>?token=...  → storage signed object
+// /media/other/sign/<bucket>/<path>?token=...  → the same, but in the PHOTOGRAPHER site's storage (WhatsApp files that
+//   arrive there are mirrored here with that project's signed URL; its storage host is blocked by NetFree too).
+//   The host is a fixed constant, so this is not an open proxy.
 //
 // Adds no privileges: it only forwards the caller's own path + signed token
 // to the storage endpoint, never a service key, so anything it returns was
 // already reachable at the original storage URL.
+const OTHER_SITE_STORAGE_ORIGIN = "https://c--e8817718-9163-4b31-ac2e-160807ccd75f-prod.lovable.cloud";
+
 export const Route = createFileRoute("/media/$")({
   server: {
     handlers: {
       GET: async ({ request, params }) => {
-        const splat = String((params as { _splat?: string })._splat ?? "");
+        const rawSplat = String((params as { _splat?: string })._splat ?? "");
+        const other = rawSplat.startsWith("other/");
+        const splat = other ? rawSplat.slice("other/".length) : rawSplat;
         if (!/^(public|sign)\/[^?#]+$/.test(splat) || splat.split("/").some((s) => s === ".." || s === "")) {
           return new Response("Not found", { status: 404 });
         }
-        const base = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "").replace(/\/+$/, "");
+        const base = other
+          ? OTHER_SITE_STORAGE_ORIGIN
+          : (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "").replace(/\/+$/, "");
         if (!base) return new Response("Storage not configured", { status: 500 });
 
         const incoming = new URL(request.url);
@@ -31,7 +40,7 @@ export const Route = createFileRoute("/media/$")({
         // storage image-transform endpoint; if it is unavailable or fails we
         // silently fall through to the original file below.
         const w = Number(incoming.searchParams.get("w"));
-        if (splat.startsWith("public/") && Number.isFinite(w) && w >= 16 && w <= 400) {
+        if (!other && splat.startsWith("public/") && Number.isFinite(w) && w >= 16 && w <= 400) {
           try {
             const px = Math.round(w * 2); // 2x for retina screens
             const thumbUrl = `${base}/storage/v1/render/image/${splat}?width=${px}&height=${px}&resize=cover&quality=70`;

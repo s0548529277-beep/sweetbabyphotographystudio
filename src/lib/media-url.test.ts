@@ -9,12 +9,17 @@ test("this project's storage URLs go through the site's /media proxy", () => {
   );
 });
 
-test("a file URL of the photographer project (mirrored WhatsApp message) is left untouched", () => {
-  const url =
-    "https://c--e8817718-9163-4b31-ac2e-160807ccd75f-prod.lovable.cloud/storage/v1/object/sign/items/whatsapp/a.jpg?token=abc";
-  assert.equal(toSiteMediaUrl(url), url);
-  const direct = "https://biwpatdupnwgsqubfjnc.supabase.co/storage/v1/object/sign/items/whatsapp/a.jpg?token=abc";
-  assert.equal(toSiteMediaUrl(direct), direct);
+test("a file URL of the photographer project (mirrored WhatsApp message) goes through /media/other", () => {
+  assert.equal(
+    toSiteMediaUrl(
+      "https://c--e8817718-9163-4b31-ac2e-160807ccd75f-prod.lovable.cloud/storage/v1/object/sign/items/whatsapp/a.ogg?token=abc",
+    ),
+    "/media/other/sign/items/whatsapp/a.ogg?token=abc",
+  );
+  assert.equal(
+    toSiteMediaUrl("https://biwpatdupnwgsqubfjnc.supabase.co/storage/v1/object/sign/items/whatsapp/a.jpg?token=abc"),
+    "/media/other/sign/items/whatsapp/a.jpg?token=abc",
+  );
 });
 
 test("anything that is not a storage URL is returned unchanged", () => {

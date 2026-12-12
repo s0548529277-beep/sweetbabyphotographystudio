@@ -17,9 +17,10 @@ function isStorageHost(host: string): boolean {
 }
 
 // The photographer site (michalsiboni.co.il) has its own storage, and WhatsApp messages are mirrored between the two
-// sites (drizzle/migrations/0057), so a mirrored message can carry a signed file URL of THAT project. The /media proxy
-// of this site only talks to this project's storage and would answer 404 for such a URL, so those are left untouched
-// (the browser opens them straight from the photographer project's storage).
+// sites (drizzle/migrations/0057), so a mirrored message can carry a signed file URL of THAT project (the 053 line's
+// webhook points there, so every incoming voice note / photo is stored in its storage). Its host is blocked by
+// NetFree like ours, so such URLs go through /media/other/... (src/routes/media.$.ts forwards them to the photographer
+// project's storage; the host is a constant there, not taken from the request).
 const OTHER_SITE_STORAGE_HOSTS = [
   "c--e8817718-9163-4b31-ac2e-160807ccd75f-prod.lovable.cloud",
   "biwpatdupnwgsqubfjnc.supabase.co",
@@ -31,8 +32,9 @@ function isOtherSiteStorage(host: string): boolean {
 export function toSiteMediaUrl<T extends string | null | undefined>(url: T): T {
   if (!url) return url;
   const m = STORAGE_OBJECT_RE.exec(url);
-  if (!m || !isStorageHost(m[1]) || isOtherSiteStorage(m[1])) return url;
-  return `/media/${m[2].toLowerCase()}/${m[3]}` as T;
+  if (!m || !isStorageHost(m[1])) return url;
+  const prefix = isOtherSiteStorage(m[1]) ? "/media/other/" : "/media/";
+  return `${prefix}${m[2].toLowerCase()}/${m[3]}` as T;
 }
 
 const SITE_ORIGIN = "https://sweetbabyphoto.shop";

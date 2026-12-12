@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toSiteMediaUrl } from "@/lib/media-url";
 
 /**
@@ -30,6 +30,75 @@ function docIcon(ext: string): string {
   return "📎";
 }
 
+const SPEEDS = [1, 1.5, 2] as const;
+
+/** A voice note / audio file that plays right inside the chat (native player: play, scrub, volume) + speed and a clear message when the file cannot be loaded. */
+function VoiceNotePlayer({ src, filename }: { src: string; filename: string | null }) {
+  const ref = useRef<HTMLAudioElement>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [speedIdx, setSpeedIdx] = useState(0);
+  const speed = SPEEDS[speedIdx];
+
+  function nextSpeed() {
+    const i = (speedIdx + 1) % SPEEDS.length;
+    setSpeedIdx(i);
+    if (ref.current) ref.current.playbackRate = SPEEDS[i];
+  }
+
+  return (
+    <div className="mb-1 max-w-full" dir="ltr">
+      {!failed ? (
+        <div className="flex items-center gap-2">
+          <audio
+            key={attempt}
+            ref={ref}
+            src={src}
+            controls
+            preload="metadata"
+            className="h-10 min-w-0 flex-1 max-w-full"
+            onError={() => setFailed(true)}
+            onPlay={() => {
+              if (ref.current) ref.current.playbackRate = speed;
+            }}
+          />
+          <button
+            type="button"
+            onClick={nextSpeed}
+            className="shrink-0 rounded-full border border-current/20 px-2 py-1 text-[11px] font-semibold tabular-nums"
+            title="מהירות השמעה"
+            aria-label={`מהירות השמעה ${speed}`}
+          >
+            {speed}x
+          </button>
+        </div>
+      ) : (
+        <div dir="rtl" className="rounded-xl border border-current/15 bg-white/40 p-2 text-xs">
+          <div className="font-medium">לא הצלחתי לטעון את ההקלטה להשמעה.</div>
+          <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+            <button
+              type="button"
+              className="underline"
+              onClick={() => {
+                setFailed(false);
+                setAttempt((n) => n + 1);
+              }}
+            >
+              ניסיון נוסף
+            </button>
+            <a href={src} target="_blank" rel="noopener noreferrer" className="underline">
+              פתיחה בלשונית חדשה
+            </a>
+          </div>
+        </div>
+      )}
+      <a href={src} download={filename ?? undefined} dir="rtl" className="block text-[11px] underline mt-0.5">
+        הורדת ההקלטה
+      </a>
+    </div>
+  );
+}
+
 export function WhatsAppMedia({ url, type, filename, mime }: WhatsAppMediaProps) {
   const [open, setOpen] = useState(false);
   const src = toSiteMediaUrl(url);
@@ -42,16 +111,7 @@ export function WhatsAppMedia({ url, type, filename, mime }: WhatsAppMediaProps)
     );
   }
   if (type === "video") return <video src={src} controls preload="metadata" className="rounded-xl mb-1 max-h-64 max-w-full" />;
-  if (type === "audio") {
-    return (
-      <div className="mb-1">
-        <audio src={src} controls preload="metadata" className="max-w-full" />
-        <a href={src} download={filename ?? undefined} className="block text-[11px] underline mt-0.5">
-          הורדת ההקלטה
-        </a>
-      </div>
-    );
-  }
+  if (type === "audio") return <VoiceNotePlayer src={src} filename={filename} />;
 
   const ext = extOf(filename, url);
   const name = filename || `קובץ${ext ? `.${ext}` : ""}`;
