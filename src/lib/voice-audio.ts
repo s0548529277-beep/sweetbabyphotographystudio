@@ -12,8 +12,13 @@
 // why prefix and extension are admin-editable settings and not constants.
 
 export type VoiceAudioMode = "off" | "owner" | "on";
-/** Which narrator is heard when recordings are active: Emma (woman) or Asaf (man). */
-export type VoiceAudioVoice = "female" | "male";
+/** Which narrator is heard when recordings are active: Emma (woman), Asaf (man) or Alma (a second woman, chosen by the owner 2026-12-12). */
+export type VoiceAudioVoice = "female" | "male" | "alma";
+
+/** Any stored / posted value -> a known voice (default: Emma). */
+export function parseVoiceAudioVoice(value: unknown): VoiceAudioVoice {
+  return value === "male" || value === "alma" ? value : "female";
+}
 
 export const VOICE_AUDIO_MODE_KEY = "voice_audio_mode";
 export const VOICE_AUDIO_PREFIX_KEY = "voice_audio_prefix";
@@ -25,9 +30,10 @@ export const VOICE_AUDIO_OWNER_PHONES = ["0548529277", "0583270184"];
 
 export const VOICE_AUDIO_FILE_PREFIX = "sbp_";
 
-/** Yemot file name (without extension): sbp_<key> for the woman, sbp_m_<key> for the man. */
+/** Yemot file name (without extension): sbp_<key> for Emma, sbp_m_<key> for the man, sbp_a_<key> for Alma. */
 export function voiceAudioFileName(key: string, voice: VoiceAudioVoice = "female"): string {
-  return `${VOICE_AUDIO_FILE_PREFIX}${voice === "male" ? "m_" : ""}${key}`;
+  const tag = voice === "male" ? "m_" : voice === "alma" ? "a_" : "";
+  return `${VOICE_AUDIO_FILE_PREFIX}${tag}${key}`;
 }
 
 /**

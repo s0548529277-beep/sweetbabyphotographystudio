@@ -7,6 +7,7 @@ import {
   VOICE_AUDIO_MODE_KEY,
   VOICE_AUDIO_PREFIX_KEY,
   VOICE_AUDIO_VOICE_KEY,
+  parseVoiceAudioVoice,
   type VoiceAudioMode,
   type VoiceAudioVoice,
 } from "@/lib/voice-audio";
@@ -43,7 +44,7 @@ export const getVoiceAudioSettings = createServerFn({ method: "POST" })
     const mode = byKey.get(VOICE_AUDIO_MODE_KEY);
     return {
       mode: mode === "owner" || mode === "on" ? mode : "off",
-      voice: byKey.get(VOICE_AUDIO_VOICE_KEY) === "male" ? "male" : "female",
+      voice: parseVoiceAudioVoice(byKey.get(VOICE_AUDIO_VOICE_KEY)),
       prefix: byKey.get(VOICE_AUDIO_PREFIX_KEY) ?? "",
       ext: byKey.get(VOICE_AUDIO_EXT_KEY) ?? "",
       keys: VOICE_AUDIO_KEYS,
@@ -56,7 +57,7 @@ export const setVoiceAudioSettings = createServerFn({ method: "POST" })
     z
       .object({
         mode: z.enum(["off", "owner", "on"]),
-        voice: z.enum(["female", "male"]),
+        voice: z.enum(["female", "male", "alma"]),
         prefix: z.string().max(60).regex(/^[A-Za-z0-9_\-/]*$/, "תווים לא חוקיים בנתיב"),
         ext: z.string().max(10).regex(/^(\.[A-Za-z0-9]{1,6})?$/, "סיומת לא חוקית"),
       })
@@ -89,7 +90,7 @@ export type { VoiceAudioUploadResult } from "@/lib/voice-audio";
  */
 export const uploadVoiceAudioToYemot = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ key: z.string().min(1).max(60), voice: z.enum(["female", "male"]) }).parse(d))
+  .inputValidator((d: unknown) => z.object({ key: z.string().min(1).max(60), voice: z.enum(["female", "male", "alma"]) }).parse(d))
   .handler(async ({ data, context }) => {
     await assertAdmin(context.supabase, context.userId);
     const { uploadVoiceRecording } = await import("@/lib/voice-audio-upload.server");

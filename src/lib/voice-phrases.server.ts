@@ -17,6 +17,7 @@ import {
   VOICE_AUDIO_MODE_KEY,
   VOICE_AUDIO_PREFIX_KEY,
   VOICE_AUDIO_VOICE_KEY,
+  parseVoiceAudioVoice,
   type VoiceAudioMode,
   type VoiceAudioVoice,
 } from "@/lib/voice-audio";
@@ -323,7 +324,7 @@ export async function getVoiceBotConfig(): Promise<{
       } else if (key === VOICE_AUDIO_MODE_KEY) {
         if (row.value === "owner" || row.value === "on") voiceAudio.mode = row.value;
       } else if (key === VOICE_AUDIO_VOICE_KEY) {
-        if (row.value === "male") voiceAudio.voice = "male";
+        voiceAudio.voice = parseVoiceAudioVoice(row.value);
       } else if (key === VOICE_AUDIO_PREFIX_KEY) {
         voiceAudio.prefix = String((row as { value: string }).value ?? "").trim();
       } else if (key === VOICE_AUDIO_EXT_KEY) {

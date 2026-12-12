@@ -6,6 +6,7 @@ import {
   buildAudioPlan,
   isVoiceAudioActive,
   localPhone,
+  parseVoiceAudioVoice,
   splitTextByAudio,
   voiceAudioFileName,
   withRecordedTexts,
@@ -14,6 +15,7 @@ import {
 test("file names: woman sbp_<key>, man sbp_m_<key>", () => {
   assert.equal(voiceAudioFileName("greeting"), "sbp_greeting");
   assert.equal(voiceAudioFileName("greeting", "male"), "sbp_m_greeting");
+  assert.equal(voiceAudioFileName("greeting", "alma"), "sbp_a_greeting");
 });
 
 test("owner mode only for the owner's numbers (any format)", () => {
@@ -44,6 +46,17 @@ test("the thank-you phrase is not split into 'anything else'", () => {
   assert.deepEqual(parts, [{ kind: "file", file: "sbp_m_leave_message_thanks" }]);
 });
 
+test("third voice Alma: stored value parsing and the sbp_a_ plan", () => {
+  assert.equal(parseVoiceAudioVoice("alma"), "alma");
+  assert.equal(parseVoiceAudioVoice("male"), "male");
+  assert.equal(parseVoiceAudioVoice("female"), "female");
+  assert.equal(parseVoiceAudioVoice(undefined), "female");
+  assert.equal(parseVoiceAudioVoice("anything else"), "female");
+  const plan = buildAudioPlan("/", "", "alma");
+  const parts = splitTextByAudio(VOICE_AUDIO_TEXTS.leave_message_thanks, plan.items);
+  assert.deepEqual(parts, [{ kind: "file", file: "sbp_a_leave_message_thanks" }]);
+});
+
 test("unknown text stays plain; recorded texts replace phrases", () => {
   const plan = buildAudioPlan("", "");
   assert.deepEqual(splitTextByAudio("טקסט אחר לגמרי", plan.items), [{ kind: "text", text: "טקסט אחר לגמרי" }]);
@@ -62,7 +75,7 @@ test("every recorded key has a text and unique file", () => {
 test("every recorded phrase has both voices' files in public/voice-prompts", async () => {
   const { existsSync } = await import("node:fs");
   for (const key of VOICE_AUDIO_KEYS) {
-    for (const voice of ["female", "male"] as const) {
+    for (const voice of ["female", "male", "alma"] as const) {
       assert.ok(existsSync(`public/voice-prompts/${voiceAudioFileName(key, voice)}.wav`), `${voice} ${key}`);
     }
   }
