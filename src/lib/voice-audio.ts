@@ -12,12 +12,12 @@
 // why prefix and extension are admin-editable settings and not constants.
 
 export type VoiceAudioMode = "off" | "owner" | "on";
-/** Which narrator is heard when recordings are active: Emma (woman), Asaf (man) or Alma (a second woman, chosen by the owner 2026-12-12). */
-export type VoiceAudioVoice = "female" | "male" | "alma";
+/** Which narrator is heard when recordings are active: Emma (woman), Asaf (man), Alma (a second woman) or Maya (a young Israeli woman, ElevenLabs; chosen by the owner 2026-12-13). */
+export type VoiceAudioVoice = "female" | "male" | "alma" | "maya";
 
 /** Any stored / posted value -> a known voice (default: Emma). */
 export function parseVoiceAudioVoice(value: unknown): VoiceAudioVoice {
-  return value === "male" || value === "alma" ? value : "female";
+  return value === "male" || value === "alma" || value === "maya" ? value : "female";
 }
 
 export const VOICE_AUDIO_MODE_KEY = "voice_audio_mode";
@@ -30,9 +30,9 @@ export const VOICE_AUDIO_OWNER_PHONES = ["0548529277", "0583270184"];
 
 export const VOICE_AUDIO_FILE_PREFIX = "sbp_";
 
-/** Yemot file name (without extension): sbp_<key> for Emma, sbp_m_<key> for the man, sbp_a_<key> for Alma. */
+/** Yemot file name (without extension): sbp_<key> for Emma, sbp_m_<key> for the man, sbp_a_<key> for Alma, sbp_my_<key> for Maya. */
 export function voiceAudioFileName(key: string, voice: VoiceAudioVoice = "female"): string {
-  const tag = voice === "male" ? "m_" : voice === "alma" ? "a_" : "";
+  const tag = voice === "male" ? "m_" : voice === "alma" ? "a_" : voice === "maya" ? "my_" : "";
   return `${VOICE_AUDIO_FILE_PREFIX}${tag}${key}`;
 }
 
@@ -43,9 +43,10 @@ export function voiceAudioFileName(key: string, voice: VoiceAudioVoice = "female
  * was recorded. Change a text here -> re-record that file.
  */
 export const VOICE_AUDIO_TEXTS: Record<string, string> = {
-  // 2026-11-30 (owner): the opening also says that a message for Michal is left in extension 1 and that
-  // studio / props orders are on the site only; the keypad menu follows it.
-  greeting: "שלום, הגעתם לסטודיו סוויט בייבי. אפשר להשאיר הודעה לצלמת מיכל סיבוני בשלוחה מספר אחת. הזמנות סטודיו ואביזרים באתר בלבד, לחפש בגוגל סטודיו סוויט בייבי.",
+  // 2026-11-30 (owner): the opening says that studio / props orders are on the site only; the keypad menu follows it.
+  // 2026-12-13 (owner): warmer opening - no reception / cannot answer -> press 1 and leave a message, it reaches
+  // Michal's e-mail and she answers. The same three openings (day, night before / after midnight) are recorded in Maya.
+  greeting: "שלום, ברוכים הבאים לסטודיו סוויט בייבי. לפעמים אין קליטה ולפעמים אי אפשר לענות, ובדיוק בשביל זה יש כאן הודעה. מקישים אחת ומשאירים הודעה קצרה עם שם ובמה מדובר, והיא מגיעה ישר למייל של הצלמת מיכל סיבוני, שתשמח לחזור אליכם. הזמנות סטודיו ואביזרים באתר בלבד, לחפש בגוגל סטודיו סוויט בייבי.",
   menu_prompt:
     "אפשר לשאול אותי על הזמנת סטודיו, השכרת אביזרים, דרכי הגעה או הדרכה לשימוש בסטודיו, ואפשר גם להשאיר הודעה לצלמת מיכל סיבוני. או פשוט לשאול כל שאלה אחרת.",
   menu_prompt_dtmf:
@@ -79,19 +80,20 @@ export const VOICE_AUDIO_TEXTS: Record<string, string> = {
   // The two night greetings REPLACE greeting + night notice as ONE continuous recording
   // (the code used to split the greeting around the notice, which left all of it as TTS).
   greeting_night_late:
-    "שלום, הגעתם לסטודיו סוויט בייבי. אחרי עשר בלילה אין מענה. איסוף והחזרת אביזרים אפשר לתאם מחר משמונה בבוקר. אפשר להשאיר הודעה לצלמת מיכל סיבוני בשלוחה מספר אחת. הזמנות סטודיו ואביזרים באתר בלבד, לחפש בגוגל סטודיו סוויט בייבי.",
+    "שלום, ברוכים הבאים לסטודיו סוויט בייבי. אחרי עשר בלילה אין מענה. איסוף והחזרת אביזרים אפשר לתאם מחר משמונה בבוקר. אפשר להשאיר הודעה: מקישים אחת ומשאירים הודעה קצרה עם שם ובמה מדובר, והיא מגיעה ישר למייל של הצלמת מיכל סיבוני, שתשמח לחזור אליכם. הזמנות סטודיו ואביזרים באתר בלבד, לחפש בגוגל סטודיו סוויט בייבי.",
   greeting_night_early:
-    "שלום, הגעתם לסטודיו סוויט בייבי. אחרי עשר בלילה אין מענה. איסוף והחזרת אביזרים אפשר לתאם משמונה בבוקר. אפשר להשאיר הודעה לצלמת מיכל סיבוני בשלוחה מספר אחת. הזמנות סטודיו ואביזרים באתר בלבד, לחפש בגוגל סטודיו סוויט בייבי.",
+    "שלום, ברוכים הבאים לסטודיו סוויט בייבי. אחרי עשר בלילה אין מענה. איסוף והחזרת אביזרים אפשר לתאם משמונה בבוקר. אפשר להשאיר הודעה: מקישים אחת ומשאירים הודעה קצרה עם שם ובמה מדובר, והיא מגיעה ישר למייל של הצלמת מיכל סיבוני, שתשמח לחזור אליכם. הזמנות סטודיו ואביזרים באתר בלבד, לחפש בגוגל סטודיו סוויט בייבי.",
   no_choice: "לא זוהתה בחירה.",
   silence_goodbye: "לא התקבלה בחירה. אפשר להתקשר שוב בכל עת, ואפשר גם להשאיר הודעה לצלמת מיכל סיבוני. להתראות.",
 };
 
 /**
- * Which recordings carry the soft "Für Elise" background (owner, 2026-11-29: music ONLY in the
- * main part, not in the extensions). The music is baked into these files (about -16 dB under the
- * voice); every other recording is the voice alone. Informational — see scripts in the AGENTS.md log.
+ * Which recordings carry the soft background music. Owner 2026-12-13: music ONLY under the opening
+ * (the three greetings, acoustic arpeggio); the menus and every extension message are the voice alone.
+ * The music is baked into these files; the Emma / Asaf / Alma files made earlier still have Fur Elise
+ * under the two menus as well (the Maya files do not). Informational - see the AGENTS.md log.
  */
-export const VOICE_AUDIO_MUSIC_KEYS = ["greeting", "greeting_night_late", "greeting_night_early", "menu_prompt", "menu_prompt_dtmf"];
+export const VOICE_AUDIO_MUSIC_KEYS = ["greeting", "greeting_night_late", "greeting_night_early"];
 
 export const VOICE_AUDIO_KEYS = Object.keys(VOICE_AUDIO_TEXTS);
 

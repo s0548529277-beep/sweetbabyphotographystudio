@@ -57,7 +57,7 @@ export const setVoiceAudioSettings = createServerFn({ method: "POST" })
     z
       .object({
         mode: z.enum(["off", "owner", "on"]),
-        voice: z.enum(["female", "male", "alma"]),
+        voice: z.enum(["female", "male", "alma", "maya"]),
         prefix: z.string().max(60).regex(/^[A-Za-z0-9_\-/]*$/, "תווים לא חוקיים בנתיב"),
         ext: z.string().max(10).regex(/^(\.[A-Za-z0-9]{1,6})?$/, "סיומת לא חוקית"),
       })
@@ -90,7 +90,7 @@ export type { VoiceAudioUploadResult } from "@/lib/voice-audio";
  */
 export const uploadVoiceAudioToYemot = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ key: z.string().min(1).max(60), voice: z.enum(["female", "male", "alma"]) }).parse(d))
+  .inputValidator((d: unknown) => z.object({ key: z.string().min(1).max(60), voice: z.enum(["female", "male", "alma", "maya"]) }).parse(d))
   .handler(async ({ data, context }) => {
     await assertAdmin(context.supabase, context.userId);
     const { uploadVoiceRecording } = await import("@/lib/voice-audio-upload.server");

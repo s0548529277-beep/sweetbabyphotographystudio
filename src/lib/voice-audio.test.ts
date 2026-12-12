@@ -57,6 +57,14 @@ test("third voice Alma: stored value parsing and the sbp_a_ plan", () => {
   assert.deepEqual(parts, [{ kind: "file", file: "sbp_a_leave_message_thanks" }]);
 });
 
+test("fourth voice Maya: stored value parsing and the sbp_my_ plan", () => {
+  assert.equal(parseVoiceAudioVoice("maya"), "maya");
+  assert.equal(voiceAudioFileName("greeting", "maya"), "sbp_my_greeting");
+  const plan = buildAudioPlan("/", "", "maya");
+  const parts = splitTextByAudio(VOICE_AUDIO_TEXTS.leave_message_thanks, plan.items);
+  assert.deepEqual(parts, [{ kind: "file", file: "sbp_my_leave_message_thanks" }]);
+});
+
 test("unknown text stays plain; recorded texts replace phrases", () => {
   const plan = buildAudioPlan("", "");
   assert.deepEqual(splitTextByAudio("טקסט אחר לגמרי", plan.items), [{ kind: "text", text: "טקסט אחר לגמרי" }]);
@@ -75,15 +83,15 @@ test("every recorded key has a text and unique file", () => {
 test("every recorded phrase has both voices' files in public/voice-prompts", async () => {
   const { existsSync } = await import("node:fs");
   for (const key of VOICE_AUDIO_KEYS) {
-    for (const voice of ["female", "male", "alma"] as const) {
+    for (const voice of ["female", "male", "alma", "maya"] as const) {
       assert.ok(existsSync(`public/voice-prompts/${voiceAudioFileName(key, voice)}.wav`), `${voice} ${key}`);
     }
   }
 });
 
-test("music only under the main parts: greetings + main menus (owner 2026-11-29)", async () => {
+test("music only under the opening: the three greetings (owner 2026-12-13)", async () => {
   const { VOICE_AUDIO_MUSIC_KEYS } = await import("./voice-audio");
-  assert.deepEqual([...VOICE_AUDIO_MUSIC_KEYS].sort(), ["greeting", "greeting_night_early", "greeting_night_late", "menu_prompt", "menu_prompt_dtmf"]);
+  assert.deepEqual([...VOICE_AUDIO_MUSIC_KEYS].sort(), ["greeting", "greeting_night_early", "greeting_night_late"]);
   for (const k of VOICE_AUDIO_MUSIC_KEYS) assert.ok(VOICE_AUDIO_KEYS.includes(k));
 });
 
@@ -106,10 +114,11 @@ test("the new phrases are not contained in any other recorded text (and contain 
   }
 });
 
-test("every opening says: message for Michal in extension 1, orders on the site only, search Google (owner 2026-11-30)", () => {
+test("every opening says: press 1 to leave a message that reaches Michal by e-mail, orders on the site only, search Google (owner 2026-12-13)", () => {
   for (const k of ["greeting", "greeting_night_late", "greeting_night_early"]) {
     const t = VOICE_AUDIO_TEXTS[k];
-    assert.ok(t.includes("בשלוחה מספר אחת"), `${k}: extension 1`);
+    assert.ok(t.includes("מקישים אחת"), `${k}: press 1`);
+    assert.ok(t.includes("מגיעה ישר למייל של הצלמת מיכל סיבוני"), `${k}: the message reaches Michal by e-mail`);
     assert.ok(t.includes("הזמנות סטודיו ואביזרים באתר בלבד"), `${k}: orders on the site only`);
     assert.ok(t.includes("לחפש בגוגל סטודיו סוויט בייבי"), `${k}: search Google`);
   }

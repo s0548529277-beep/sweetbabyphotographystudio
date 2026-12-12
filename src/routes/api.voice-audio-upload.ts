@@ -6,7 +6,7 @@ import type {} from "@tanstack/react-start";
 // the 42 files can be moved without anyone being logged in to the admin. Header `x-cron-secret` must equal
 // app_settings.voice_audio_upload_secret (admin-only table, generated in the database, never stored in git).
 //
-// Body (JSON): { action: "upload", voice: "female" | "male" | "alma", keys?: string[] }  -> uploads those keys (all keys when omitted)
+// Body (JSON): { action: "upload", voice: "female" | "male" | "alma" | "maya", keys?: string[] }  -> uploads those keys (all keys when omitted)
 //              { action: "list" }                                               -> names of the files at the Yemot root
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -38,7 +38,7 @@ export const Route = createFileRoute("/api/voice-audio-upload")({
             // Verification aid (2026-11-30): the file objects exactly as Yemot returns them for a few of ours (size / date
           // fields show whether an upload REPLACED a file) and what else sits at the root.
           const files = (r.files ?? []) as any[];
-          const sample = files.filter((f) => ["sbp_greeting.wav", "sbp_m_greeting.wav", "sbp_a_greeting.wav", "sbp_no_choice.wav", "sbp_menu_prompt_dtmf.wav"].includes(String(f?.name)));
+          const sample = files.filter((f) => ["sbp_greeting.wav", "sbp_m_greeting.wav", "sbp_a_greeting.wav", "sbp_my_greeting.wav", "sbp_no_choice.wav", "sbp_menu_prompt_dtmf.wav"].includes(String(f?.name)));
           const others = r.names.filter((n) => !n.startsWith("sbp_"));
           return json(200, { ok: r.ok, total: r.names.length, sbp: mine, sample, otherCount: others.length, others: others.slice(0, 30), message: r.message ?? null, raw: r.raw ?? null, ms: Date.now() - started });
           }

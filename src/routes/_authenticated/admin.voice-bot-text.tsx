@@ -346,7 +346,7 @@ function VoiceAudioCard() {
   const doUpload = useServerFn(uploadVoiceAudioToYemot);
   const q = useQuery({ queryKey: ["admin-voice-audio"], queryFn: () => fetchSettings({}) });
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState<"female" | "male" | "alma" | null>(null);
+  const [uploading, setUploading] = useState<"female" | "male" | "alma" | "maya" | null>(null);
   const [progress, setProgress] = useState("");
   const [failures, setFailures] = useState<VoiceAudioUploadResult[]>([]);
   const [prefix, setPrefix] = useState<string | null>(null);
@@ -357,7 +357,7 @@ function VoiceAudioCard() {
   const prefixValue = prefix ?? q.data?.prefix ?? "";
   const extValue = ext ?? q.data?.ext ?? "";
 
-  const save = async (next: Partial<{ mode: "off" | "owner" | "on"; voice: "female" | "male" | "alma" }>) => {
+  const save = async (next: Partial<{ mode: "off" | "owner" | "on"; voice: "female" | "male" | "alma" | "maya" }>) => {
     if (saving || !q.data) return;
     setSaving(true);
     try {
@@ -371,7 +371,7 @@ function VoiceAudioCard() {
     }
   };
 
-  const upload = async (which: "female" | "male" | "alma") => {
+  const upload = async (which: "female" | "male" | "alma" | "maya") => {
     if (uploading || !q.data) return;
     setUploading(which);
     setFailures([]);
@@ -428,7 +428,7 @@ function VoiceAudioCard() {
 
       <div className="space-y-1.5">
         <div className="text-xs font-medium text-primary">הקול</div>
-        <div className="grid sm:grid-cols-3 gap-3">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <button
             type="button"
             disabled={saving || q.isLoading}
@@ -459,6 +459,16 @@ function VoiceAudioCard() {
               <UserRound className="h-4 w-4 text-blush-deep" /> קול אישה שנייה (Alma)
             </div>
           </button>
+          <button
+            type="button"
+            disabled={saving || q.isLoading}
+            onClick={() => save({ voice: "maya" })}
+            className={`text-right rounded-2xl border p-4 transition-colors ${voice === "maya" ? "border-primary bg-primary/5" : "border-primary/10 hover:bg-cream"}`}
+          >
+            <div className="flex items-center gap-2 text-sm font-medium text-primary mb-1">
+              <UserRound className="h-4 w-4 text-blush-deep" /> קול אישה צעירה (מאיה)
+            </div>
+          </button>
         </div>
       </div>
 
@@ -476,6 +486,9 @@ function VoiceAudioCard() {
           </Button>
           <Button size="sm" variant="outline" className="rounded-full" disabled={!!uploading || q.isLoading} onClick={() => upload("alma")}>
             {uploading === "alma" ? progress || "מעלה…" : "העלאת קול Alma"}
+          </Button>
+          <Button size="sm" variant="outline" className="rounded-full" disabled={!!uploading || q.isLoading} onClick={() => upload("maya")}>
+            {uploading === "maya" ? progress || "מעלה…" : "העלאת קול מאיה"}
           </Button>
         </div>
         {failures.length > 0 && (
