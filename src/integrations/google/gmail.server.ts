@@ -69,6 +69,8 @@ export type GmailMessage = {
   to: string;
   subject: string;
   html: string;
+  /** Optional hand-written plain-text twin; when missing it is derived from the HTML. */
+  text?: string;
   fromName?: string;
   attachments?: GmailAttachment[];
   /** Reply inside an existing Gmail thread (send threadId + the Message-ID of the previous mail in `inReplyTo`). */
@@ -111,7 +113,7 @@ function stripPinkHearts(subject: string): string {
   return subject.replace(/\s*💗\s*/g, " ").replace(/\s{2,}/g, " ").trim();
 }
 
-function buildMime({ to, subject, html, fromName = "Sweetbaby", attachments = [], inReplyTo, messageId, leadSubject }: GmailMessage): string {
+function buildMime({ to, subject, html, text, fromName = "Sweetbaby", attachments = [], inReplyTo, messageId, leadSubject }: GmailMessage): string {
   const headers = [
     `From: ${encodeHeader(fromName)} <m0548529277@gmail.com>`,
     `To: ${encodeAddressList(to)}`,
@@ -129,7 +131,7 @@ function buildMime({ to, subject, html, fromName = "Sweetbaby", attachments = []
     'Content-Type: text/plain; charset="UTF-8"',
     "Content-Transfer-Encoding: base64",
     "",
-    b64Body(htmlToPlainText(html)),
+    b64Body(text?.trim() ? text : htmlToPlainText(html)),
     "",
     `--${altBoundary}`,
     'Content-Type: text/html; charset="UTF-8"',

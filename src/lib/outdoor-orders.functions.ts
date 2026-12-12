@@ -4,13 +4,14 @@
 // album details, step trackers and email-code gate. Added 2026-11-04; the newborn code is untouched.
 import { buildBrandedMailHtml } from "@/lib/email-draft-design";
 import { withEmailHearts } from "@/lib/email-hearts";
+import { buildGalleryLinkEmail } from "@/lib/gallery-link-email";
 import { createServerFn } from "@tanstack/react-start";
 import { toSiteMediaUrl } from "@/lib/media-url";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { NEWBORN_TIMELINE_STEP_KEYS } from "@/lib/newborn-packages";
 import { emailHeartImgTag } from "@/lib/page-images";
-import { CM_SETTINGS_KEY, NEWBORN_ZIP_DOWNLOAD_LIMIT, fillEmailTemplate, parseCmSettings, textToEmailHtml } from "@/lib/client-management";
+import { CM_SETTINGS_KEY, NEWBORN_ZIP_DOWNLOAD_LIMIT, fillEmailTemplate, parseCmSettings } from "@/lib/client-management";
 import { heError } from "@/lib/he-errors";
 
 /** Editable email texts etc. (/admin/outdoor-packages → הגדרות). Never throws. */
@@ -488,17 +489,15 @@ export const sendOutdoorGalleryLinkByEmail = createServerFn({ method: "POST" })
     const link = `https://sweetbabyphoto.shop/outdoor/gallery/${order.access_token}`;
     const { sendGmail } = await import("@/integrations/google/gmail.server");
     const settings = await loadCmSettings(supabaseAdmin);
-    const text = fillEmailTemplate(settings.galleryEmailText, { שם: order.contact_name ?? "", קישור: link });
+    const filled = fillEmailTemplate(settings.galleryEmailText, { שם: order.contact_name ?? "", קישור: link });
+    // Same photographer look as before (shell, wordmark, hearts, signature and buttons are added by applyStoredEmailDesign);
+    // only the body is new: readable text, a real button and a clean plain-text part (see gallery-link-email.ts).
+    const mail = buildGalleryLinkEmail({ filledText: filled, link, codeMinutes: GALLERY_CODE_TTL_MIN });
     const ok = await sendGmail({
       to: order.contact_email,
       subject: "התמונות שלך מחכות לבחירה 📸 · מיכל סיבוני",
-      html: withEmailHearts(
-        `<div dir="rtl" style="font-family:sans-serif;font-size:15px;line-height:1.7">${textToEmailHtml(text)}${
-          text.includes(link) ? "" : `<p><a href="${link}">${link}</a></p>`
-        }</div>`,
-        "michal",
-        16,
-      ),
+      html: withEmailHearts(mail.html, "michal", 16),
+      text: mail.text,
     });
     if (!ok) throw new Error("שליחת המייל נכשלה — בדקי את חיבור ה-Gmail של האתר");
     // Remembered for the "didn't open the gallery after 3 days" nudge; best-effort (drizzle 0022).
