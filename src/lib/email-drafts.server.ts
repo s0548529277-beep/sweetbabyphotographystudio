@@ -35,6 +35,17 @@ import { isOwnStudioAddress } from "./studio-addresses";
 import { isBlankTemplateDraft } from "./draft-template";
 import { afterEpoch } from "./lead-hygiene";
 import { getLeadsResetEpoch } from "./lead-hygiene.server";
+import {
+  FAIL_COUNT_KEY,
+  MAX_NO_JSON_ATTEMPTS,
+  RUN_LOG_KEY,
+  addTrace,
+  appendRunLog,
+  bumpFail,
+  parseFailCounts,
+  parseRunLog,
+  shouldGiveUp,
+} from "./email-drafts-log";
 
 /**
  * How much one run may do. LEGACY = what the old hourly route (/api/send-booking-reminders, called from outside every 15 min)
@@ -739,6 +750,12 @@ export async function runEmailDraftAssistant(
   };
   const runStartedAt = Date.now();
   let pendingThreads = 0; // waiting threads this run had no time for (shown in the admin tile)
+  // Run log (owner 2026-12-12): one short outcome per thread the run touched + the run's counters, saved in
+  // app_settings.email_drafts_log (last 100 runs) so a gap in the drafts can be explained afterwards. Every exit of a thread
+  // below goes through `note` — no thread leaves without a recorded reason.
+  const trace: string[] = [];
+  const note = (threadId: string, outcome: string) => addTrace(trace, threadId, outcome);
+  const stats = { visited: 0, analysed: 0, budgetHit: false, aiDown: false };
 
   let photos: { newborn: string[]; family: string[] } = { newborn: [], family: [] };
   try {
@@ -1086,6 +1103,8 @@ export async function runEmailDraftAssistant(
     // (~25 s), so three at once drain the queue about three times faster. Everything shared (`made`, `autoRun`, the seen
     // list, the claimed e-mails) is only changed between awaits, so no thread can see a half-updated value.
     const queue = [...units];
+    const failCounts = parseFailCounts(await getSetting(db, FAIL_COUNT_KEY));
+    let failsDirty = false;
     const mainCtx: MailCtx = { k, email: acc.email, readyId, autoLabelId, labels };
     const processThread = async ({ threadId, leadMessageId, ctx }: Unit): Promise<void> => {
       visited++;
@@ -1097,7 +1116,13 @@ export async function runEmailDraftAssistant(
       const th = await g.gmailApi<{ messages?: any[] }>(k, `/users/me/threads/${threadId}?format=full`);
       const msgs = (th?.messages ?? []).filter((m: any) => !leadMessageId || m.id === leadMessageId);
       const last = msgs[msgs.length - 1];
-      if (!last) return;
+      if (!last) {
+        // The message this unit points to is gone from the thread (deleted / moved): remember it so it is not retried forever.
+        if (leadMessageId) remember(leadMessageId);
+        note(threadId, "no_message");
+        result.errors.push(`שרשור ${threadId.slice(0, 8)}: אין הודעה לקריאה`);
+        return;
+      }
       const seenId: string = last.id;
       const h = last.payload?.headers;
       const from = g.gmailHeaderValue(h, "From");
@@ -1116,6 +1141,7 @@ export async function runEmailDraftAssistant(
         }
         if (dup) {
           remember(seenId);
+          note(threadId, "s_dup_or_own");
           return;
         }
       }
@@ -1137,6 +1163,7 @@ export async function runEmailDraftAssistant(
       if ((fromOwnAddress && !isSiteInquiry) || auto) {
         remember(seenId);
         result.skipped++;
+        note(threadId, auto ? "skip_auto_mail" : "skip_own_mail");
         return;
       }
       const text = threadText(g, msgs);
@@ -1146,6 +1173,7 @@ export async function runEmailDraftAssistant(
       if (isSiteInquiry && !noticeEmail) {
         remember(seenId);
         result.skipped++;
+        note(threadId, "notice_no_email");
         return;
       }
       analysed++;
@@ -1158,15 +1186,28 @@ export async function runEmailDraftAssistant(
       } catch (e: any) {
         result.errors.push(`AI: ${String(e?.message ?? e).slice(0, 120)}`);
         aiDown = true; // AI down — try again next run, don't mark as seen
+        note(threadId, "ai_error");
         return;
       }
       if (!a) {
-        result.errors.push("AI returned no JSON");
+        // No usable JSON from the model: retry on the next runs, but not forever — after MAX_NO_JSON_ATTEMPTS the message is
+        // remembered as seen and the failure is reported, instead of the same thread being analysed again and again.
+        const attempts = bumpFail(failCounts, seenId);
+        failsDirty = true;
+        if (shouldGiveUp(attempts)) {
+          remember(seenId);
+          note(threadId, `ai_no_json_gave_up_${attempts}`);
+          result.errors.push(`שרשור ${threadId.slice(0, 8)}: ה-AI לא החזיר תשובה תקינה ${attempts} פעמים — לא נכין לו טיוטה, לבדוק ידנית`);
+        } else {
+          note(threadId, `ai_no_json_${attempts}/${MAX_NO_JSON_ATTEMPTS}`);
+          result.errors.push(`AI returned no JSON (${attempts}/${MAX_NO_JSON_ATTEMPTS})`);
+        }
         return;
       }
       if (!a.needsReply || !a.body?.trim()) {
         remember(seenId);
         result.skipped++;
+        note(threadId, "no_reply_needed");
         return;
       }
 
@@ -1182,6 +1223,7 @@ export async function runEmailDraftAssistant(
         const email = (isSiteInquiry ? noticeEmail || "" : a.clientEmail || "").trim();
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
           remember(seenId);
+          note(threadId, "form_bad_email");
           result.errors.push(`טופס מהאתר בלי אימייל תקין (${a.clientName || "?"})`);
           return;
         }
@@ -1190,6 +1232,7 @@ export async function runEmailDraftAssistant(
         if (claimedEmails.has(email.toLowerCase())) {
           remember(seenId);
           result.skipped++;
+          note(threadId, "skip_same_visitor_in_run");
           return;
         }
         claimedEmails.add(email.toLowerCase());
@@ -1201,6 +1244,7 @@ export async function runEmailDraftAssistant(
         if (sentTo.length || draftTo.length) {
           remember(seenId);
           result.skipped++;
+          note(threadId, sentTo.length ? "skip_already_mailed_3d" : "skip_draft_exists");
           return;
         }
         to = email;
@@ -1293,6 +1337,7 @@ export async function runEmailDraftAssistant(
       // Never prepare a draft addressed to the studio's own mailbox (it would only echo back to us).
       if (!to || isOwnStudioAddress(addrOf(to))) {
         remember(seenId);
+        note(threadId, "skip_to_own_address");
         return;
       }
       const draftId = await g.createGmailHtmlDraft({
@@ -1306,6 +1351,7 @@ export async function runEmailDraftAssistant(
         ...replyHeaders,
       });
       if (!draftId) {
+        note(threadId, "draft_failed");
         result.errors.push(`יצירת טיוטה נכשלה (${a.clientName || addrOf(to)})`);
         return;
       }
@@ -1314,6 +1360,7 @@ export async function runEmailDraftAssistant(
       }
       remember(seenId);
       made++;
+      note(threadId, autoSent ? "draft+auto" : "draft");
       result.created.push({ to: addrOf(to), summary: a.summary, brand, kind: "new", flags: a.flags, autoSent });
       // No lead row for a message from before the lead reset (the draft above is made as usual).
       if ((a.isClient || isSiteInquiry) && afterEpoch(Number(last.internalDate) || null, resetEpoch)) {
@@ -1345,11 +1392,31 @@ export async function runEmailDraftAssistant(
         }
         const unit = queue.shift();
         if (unit === undefined) return;
-        await processThread(unit);
+        try {
+          await processThread(unit);
+        } catch (e: any) {
+          // One thread that throws (a Gmail call failing, odd data) no longer ends the whole run: it is recorded and the next
+          // thread goes on. It was not remembered as seen, so the next run tries it again.
+          note(unit.threadId, "exception");
+          result.errors.push(`שרשור ${unit.threadId.slice(0, 8)}: ${String(e?.message ?? e).slice(0, 100)}`);
+        }
       }
     };
     await Promise.all(Array.from({ length: Math.max(1, Math.min(lim.concurrency, queue.length || 1)) }, () => worker()));
     await flushSeen();
+    stats.visited = visited;
+    stats.analysed = analysed;
+    stats.budgetHit = budgetHit;
+    stats.aiDown = aiDown;
+    if (failsDirty) {
+      // A message that now got an answer is no longer failing: drop the counters of messages that were remembered as seen.
+      for (const id of Object.keys(failCounts)) if (seenSet.has(id) && !shouldGiveUp(failCounts[id])) delete failCounts[id];
+      try {
+        await setSetting(db, FAIL_COUNT_KEY, JSON.stringify(failCounts));
+      } catch (e) {
+        console.error("[SWEETBABY] email-drafts fail-count save failed", e);
+      }
+    }
 
     pendingThreads = Math.max(0, units.length - visited);
 
@@ -1469,6 +1536,32 @@ export async function runEmailDraftAssistant(
       today: { date: dayKey, created: todayCreated + result.created.length, autoSent: todayAutoSent + runAutoSent },
     }),
   );
+
+  // Run log (last 100 runs): why a run did or did not make a draft, readable afterwards. Best effort, never blocks the run.
+  try {
+    const prevLog = parseRunLog(await getSetting(db, RUN_LOG_KEY));
+    await setSetting(
+      db,
+      RUN_LOG_KEY,
+      JSON.stringify(
+        appendRunLog(prevLog, {
+          at: new Date().toISOString(),
+          ms: Date.now() - runStartedAt,
+          created: result.created.length,
+          skipped: result.skipped,
+          visited: stats.visited,
+          analysed: stats.analysed,
+          pending: pendingThreads,
+          budgetHit: stats.budgetHit,
+          aiDown: stats.aiDown,
+          errors: result.errors.slice(0, 5).map((e) => e.slice(0, 120)),
+          trace,
+        }),
+      ),
+    );
+  } catch (e) {
+    console.error("[SWEETBABY] email-drafts run log save failed", e);
+  }
 
   // Owner request (2026-11-10): no more "✍️ N טיוטות תשובה מחכות לך" notice mail.
   // The notice is still sent when an automatic first reply went out ("🤖 נשלח מענה אוטומטי…").
