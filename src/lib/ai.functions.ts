@@ -4,6 +4,7 @@ import { z } from "zod";
 import { generateTextLovable, generateTextResilient, wordAnswerFromToolResults } from "./ai-gateway.server";
 import { buildAssistantTools, buildWebChatTools, CHAT_BUTTON_PATHS } from "./ai-tools.server";
 import catalogData from "@/data/studio-catalog.json";
+import { WHATSAPP_CONTINUE_LINE } from "./whatsapp-continue";
 
 /**
  * Reads the real Authorization bearer token off the current request (if
@@ -131,6 +132,7 @@ const WEB_CHAT_RULES = `
 - "האזור האישי / ההזמנות שלי / כמה קרדיט יש לי" — get_my_account. לא מחוברת → כפתור התחברות (/auth).
 - הזמנת אביזרים: add_to_cart מוסיף לעגלה של הלקוחה (היא רואה אותם שם), ואז או create_props_order כאן בצ׳אט אחרי אישור, או כפתור /cart לסיום. שריון סטודיו: כמו קודם (create_studio_booking או כפתור /booking).
 - "תשלחי הודעה למיכל/לסטודיו" — נסחי איתה את ההודעה, קבלי שם + טלפון/אימייל, ואז send_message_to_studio.
+- המשך בוואטסאפ: אחרי send_message_to_studio מוצג ללקוחה כפתור ״המשך בוואטסאפ״ רק אם המספר שמסרה מתאים (הקוד מחליט, לא את). כשהכלי מחזיר whatsappHref — אפשר לציין במשפט אחד שאפשר להמשיך גם בוואטסאפ מהכפתור. כשלא הוחזר — אל תזכירי וואטסאפ בכלל, ואל תכתבי קישור וואטסאפ בעצמך.
 - שלבי ההזמנה באתר (עם חיווי התקדמות): סטודיו — 3 שלבים: שאלון והסכם → בחירת מועד → סיכום ותשלום מקדמה (סיכום ותשלום באותו עמוד); אביזרים — 2 שלבים: עגלה (כולל בחירת תאריכים ובדיקת זמינות, ולמחוברת גם שם וטלפון ישירות בעגלה) → סיכום ותשלום (קופון/קרדיט/הערות אפשר בדף ההזמנה המלא /checkout). לקוחה שמילאה שאלון בשלושת החודשים האחרונים יכולה לדלג עליו. בחיווי ההתקדמות אפשר ללחוץ על שלב שהושלם כדי לחזור (בעריכת הזמנה). אשף ההזמנה בצ׳אט עובד בסדר משלו (מועד → שאלון → פרטים → תשלום) ומוביל לאותו דף תשלום. מייל "בקשת שריון/הזמנה" נשלח ברגע שהבקשה נוצרת (המקום עדיין לא שמור), ומייל "אישור הזמנה" עם קבלה — רק אחרי תשלום המקדמה. מינימום הזמנת אביזרים 100 ₪. "שליחת הסל במייל" לא שומרת את הפריטים ולא משריינת.
 - חדר משפחה: בסטודיו יש חדר משפחה להמתנה בזמן צילום הילד, עם פינת קפה ושירותים, ללא תוספת תשלום. אין התחייבות לזמינות — לפעמים הוא תפוס; מי שחשוב לה, בשאלון השריון עונים "מעוניינת בחדר משפחה" ובודקים זמינות מראש ומעדכנים אותה. לעולם לא לומר שאין חדר משפחה או פינת קפה.
 - הזמנה דרך הצ׳אט (הלקוחה לחצה על "לקבוע את הסטודיו" / "לקבוע צילומים עם מיכל" / "להזמין אביזרים" או כתבה שהיא רוצה להזמין): היי יוזמת ומובילה — שאלה אחת קצרה בכל פעם, בלי להציף. סטודיו: תאריך ושעה/משך → check_studio_availability + quote_studio_price → הצעת השריון (create_studio_booking אחרי כל התנאים — גם לאורחת שאישרה להמשיך בצ׳אט בלי הרשמה; אם עוד אין חיבור: offer_guest_continue). צילומים עם מיכל: סוג הצילום ותאריך רצוי → get_photography_service_info → כפתור /studio-photography או send_message_to_studio. אביזרים: מה היא מחפשת ובאילו תאריכים → search_catalog / check_prop_availability → סיכום קצר (פריטים, כמויות, תאריכים, מחיר משוער) ובקשת אישור + שם וטלפון → create_props_order (למחוברת או לאורחת שאישרה; אם עוד אין לה חיבור — קראי ל-offer_guest_continue כדי שיוצגו כפתורי "להמשיך כאורחת"/"להתחברות", וחכי שתאשר; אחרי שאישרה (תקבלי הודעה שהיא ממשיכה כאורחת) קחי את הפרטים כרגיל: שם, טלפון ואימייל — האימייל חובה כדי שיישלח אישור) → כפתור התשלום מוצג אוטומטית. בסוף כל שלב הציעי את הצעד הבא עם show_buttons, ובקלילות הזכירי שאפשר לסיים את כל ההזמנה איתך. אם היא באמצע הזמנה ולא ברור לה משהו — עזרי להשלים אותה, אל תפני אותה להתחיל מחדש.
@@ -148,6 +150,8 @@ type ChatUi = {
   wizard?: { date?: string; startTime?: string; hours?: number };
   /** Open the in-chat props-rental wizard. */
   propsWizard?: boolean;
+  /** "Continue on WhatsApp" button: set only when the visitor left a phone that may use WhatsApp (not a kosher line), see whatsapp-continue.ts. */
+  whatsapp?: { href: string };
   /** Items the bot added to the customer's cart this turn (the browser applies them to the real cart). */
   cartAdds?: Array<{ sku: string; name: string; price: number; quantity: number; img: string | null }>;
 };
@@ -214,6 +218,11 @@ export async function buildChatUi(steps: any[]): Promise<ChatUi> {
         const pay = String(out.payPath ?? "");
         if (out.ok && /^\/deposit\/(booking|order)\/[0-9a-f-]{36}$/.test(pay) && !ui.buttons.some((b) => b.href === pay))
           ui.buttons.unshift({ label: "לתשלום המקדמה", href: pay });
+      }
+      if (r.toolName === "send_message_to_studio") {
+        const out = r.output ?? r.result ?? {};
+        const href = String(out.whatsappHref ?? "");
+        if (out.ok && href.startsWith(`https://wa.me/${WHATSAPP_CONTINUE_LINE}`)) ui.whatsapp = { href };
       }
       if (r.toolName === "add_to_cart") {
         const out = r.output ?? r.result ?? {};

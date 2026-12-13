@@ -14,6 +14,7 @@ import { PHOTOGRAPHY_SERVICE_TEXT_HE } from "./photography-options";
 import { computeStudioPrice, qualifiesForNewbornPackage } from "./bookings.functions";
 import { publicChatPhotos } from "./chat-gallery";
 import { heError } from "@/lib/he-errors";
+import { canOfferWhatsApp, whatsappContinueUrl } from "./whatsapp-continue";
 
 // Must match GUIDANCE_FEES in bookings.functions.ts exactly — this used to
 // say premium: 150 here while the real charge (and placeBooking) used 300,
@@ -219,7 +220,18 @@ export function buildWebChatTools(opts: { userId: string | null; isRealAccount: 
             </div>`,
           });
           if (!ok) return { ok: false, message: "השליחה נכשלה — תני את הטלפון 054-8529277 כחלופה." };
-          return wantsPriceList ? { ok: true, message: "המחירון יישלח ללקוחה למייל — אמרי לה זאת, בלי לציין סכומים." } : { ok: true };
+          // "Continue on WhatsApp" (owner request 2026-12-13): decided here in code, never by the model. Only a valid Israeli mobile number
+          // that is NOT on a kosher line gets the link; the chat then shows a button for it (buildChatUi in ai.functions.ts).
+          const offerWa = !!phone && canOfferWhatsApp(phone);
+          const wa = offerWa
+            ? {
+                whatsappHref: whatsappContinueUrl(`שלום, כאן ${name}. השארתי הודעה בצ׳אט באתר של סוויט בייבי`),
+                whatsappNote: "מוצג ללקוחה כפתור ״המשך בוואטסאפ״. אפשר לציין במשפט אחד שאפשר להמשיך גם שם, בלי לכתוב קישור.",
+              }
+            : {};
+          return wantsPriceList
+            ? { ok: true, message: "המחירון יישלח ללקוחה למייל — אמרי לה זאת, בלי לציין סכומים.", ...wa }
+            : { ok: true, ...wa };
         } catch (e) {
           console.error("[SWEETBABY] send_message_to_studio failed", e);
           return { ok: false, message: "השליחה נכשלה — תני את הטלפון 054-8529277 כחלופה." };

@@ -57,6 +57,8 @@ type ChatUi = {
   /** Show the in-chat studio booking wizard (optionally prefilled). */
   wizard?: WizardPrefill;
   propsWizard?: boolean;
+  /** "Continue on WhatsApp" (only for a visitor whose phone is not a kosher line; the server decides). */
+  whatsapp?: { href: string };
   cartAdds?: Array<{ sku: string; name: string; price: number; quantity: number; img: string | null }>;
 };
 type Msg = { role: "user" | "assistant"; content: string; ui?: ChatUi };
@@ -889,6 +891,21 @@ export function ChatBot() {
                           </Link>
                         </Button>
                       )}
+                    </div>
+                  )}
+                  {message.ui?.whatsapp && /^https:\/\/wa\.me\/\d+/.test(message.ui.whatsapp.href) && (
+                    <div className="mt-2">
+                      <a
+                        href={message.ui.whatsapp.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex h-8 items-center gap-1.5 rounded-full border border-primary/40 px-3 text-xs text-foreground transition hover:bg-primary/5"
+                      >
+                        <svg viewBox="0 0 24 24" className="size-3.5 text-[#2f9e5b]" fill="currentColor" aria-hidden="true">
+                          <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91A9.85 9.85 0 0 0 12.04 2Z" />
+                        </svg>
+                        המשך בוואטסאפ
+                      </a>
                     </div>
                   )}
                   {message.ui?.wizard && !closedWizards.has(index) && (
