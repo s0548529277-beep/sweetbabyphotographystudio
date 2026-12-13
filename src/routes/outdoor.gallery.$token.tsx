@@ -21,7 +21,6 @@ import { PhotoLightbox, GuidedStepper } from "@/components/PhotoLightbox";
 import { AllPhotosUnlockPanel } from "@/components/AllPhotosUnlockPanel";
 import { StepTracker } from "@/components/StepTracker";
 import { CLIENT_STEPS, CLIENT_STEP_HINTS } from "@/lib/gallery-steps";
-import michalLogoWordmark from "@/assets/michal-logo-wordmark.png";
 import { heError } from "@/lib/he-errors";
 import { GalleryCodeGate as GalleryCodeGateView } from "@/components/GalleryCodeGate";
 
@@ -632,7 +631,7 @@ function OutdoorGalleryPage() {
       <div dir="rtl" className="min-h-screen bg-[#f5efe8] flex items-center justify-center px-6 text-center">
         <div>
           <Link to="/">
-            <img src={michalLogoWordmark} alt="michal" className="h-10 mx-auto mb-4" />
+            <img src="/email/michal-wordmark.png" alt="MICHAL SIBONI" width={531} height={32} className="h-4 w-auto mx-auto mb-4" />
           </Link>
           <p className="text-[#3e3029]">הקישור לא תקין או שפג תוקפו. אפשר לפנות אליי ישירות ואשלח קישור חדש.</p>
         </div>
@@ -664,7 +663,7 @@ function OutdoorGalleryPage() {
       <header className="border-b border-[#3e3029]/10 bg-[#f5efe8]/90 backdrop-blur sticky top-0 z-30">
         <div className="max-w-5xl mx-auto px-6 h-20 flex items-center justify-between">
           <Link to="/">
-            <img src={michalLogoWordmark} alt="michal" className="h-10 w-auto" />
+            <img src="/email/michal-wordmark.png" alt="MICHAL SIBONI" width={531} height={32} className="h-3 sm:h-4 w-auto" />
           </Link>
           <div className="text-sm text-[#3e3029]/70">{contactName}</div>
         </div>

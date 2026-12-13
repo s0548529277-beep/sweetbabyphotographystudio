@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import michalLogoWordmark from "@/assets/michal-logo-wordmark.png";
 import { heError } from "@/lib/he-errors";
 import {
   GALLERY_CODE_MINUTES,
@@ -128,7 +127,7 @@ export function GalleryCodeGate({
   return (
     <div dir="rtl" className="min-h-screen bg-[#f5efe8] flex items-center justify-center px-6" style={{ fontFamily: "'TelAviv', 'Heebo', sans-serif" }}>
       <div className="w-full max-w-sm text-center">
-        <img src={michalLogoWordmark} alt="MICHAL SIBONI" className="h-10 mx-auto mb-6" />
+        <img src="/email/michal-wordmark.png" alt="MICHAL SIBONI" width={531} height={32} className="h-4 w-auto mx-auto mb-6" />
         <div className="bg-[#fffcf9] border border-[#e8d8ce] rounded-2xl p-6 shadow-sm">
           <h1 className="text-lg font-semibold text-[#3e3029] mb-2">הגלריה שלך מוכנה 🔒</h1>
           {step === "ask" ? (
