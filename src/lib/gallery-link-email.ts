@@ -97,3 +97,37 @@ export function buildGalleryLinkEmail(opts: {
 
   return { html, text };
 }
+
+/**
+ * The sign-in code mail. The code is big, and under it sits a real button that opens the gallery with the code already
+ * filled in (`?code=`) — one tap and she is in, nothing to type (owner 2026-12-13: "במקום קישור תעשה כפתור", and the
+ * code step used to disappear when she left the page to read the mail). `link` is the plain gallery address.
+ * Returns only the inner body: the caller wraps `html` with `buildBrandedMailHtml` and passes `text` as the plain part.
+ */
+export function buildGalleryCodeEmail(opts: { name?: string | null; code: string; link: string; minutes: number }): GalleryLinkEmail {
+  const { code, minutes } = opts;
+  const name = (opts.name ?? "").trim();
+  const oneTap = `${opts.link}${opts.link.includes("?") ? "&" : "?"}code=${code}`;
+  const hello = name ? `שלום ${esc(name)},` : "שלום,";
+  const html = `<div dir="rtl" style="direction:rtl;text-align:center;font-family:Arial,Helvetica,sans-serif;color:${INK}">
+  <p style="margin:0 0 6px;font-size:15px;line-height:1.8">${hello}</p>
+  <p style="margin:0 0 12px;font-size:14px;line-height:1.8">זה הקוד לכניסה לגלריית התמונות שלך:</p>
+  <div dir="ltr" style="margin:0 0 4px;font-size:36px;letter-spacing:8px;font-weight:bold;color:${SOFT}">${esc(code)}</div>
+  <p style="margin:0 0 14px;font-size:12px;line-height:1.7;color:${SOFT}">הקוד בתוקף ל-${minutes} דקות.</p>
+  <table role="presentation" dir="rtl" align="center" cellpadding="0" cellspacing="0" style="margin:0 auto 14px"><tr><td align="center" bgcolor="${BROWN}" style="background:${BROWN};border-radius:26px"><a href="${esc(oneTap)}" style="display:inline-block;padding:14px 40px;font-family:Arial,Helvetica,sans-serif;font-size:17px;font-weight:bold;line-height:1.2;color:${CREAM};text-decoration:none;border-radius:26px">כניסה לגלריה</a></td></tr></table>
+  <p style="margin:0 0 6px;font-size:13px;line-height:1.7;color:${INK}">לוחצים על הכפתור וממשיכים ישר לגלריה, בלי להקליד כלום. אפשר גם להקליד את הקוד בעמוד הכניסה.</p>
+  <p style="margin:0;font-size:12px;line-height:1.7;color:${SOFT}">אם לא ביקשת קוד, אפשר להתעלם מהמייל.</p>
+</div>`;
+  const text = [
+    name ? `שלום ${name},` : "שלום,",
+    "",
+    `קוד הכניסה לגלריה שלך: ${code}`,
+    `הקוד בתוקף ל-${minutes} דקות.`,
+    "",
+    "כניסה ישירה בלחיצה אחת, בלי להקליד:",
+    oneTap,
+    "",
+    "אם לא ביקשת קוד, אפשר להתעלם מהמייל.",
+  ].join("\n");
+  return { html, text };
+}

@@ -23,6 +23,7 @@ import { StepTracker } from "@/components/StepTracker";
 import { CLIENT_STEPS, CLIENT_STEP_HINTS } from "@/lib/gallery-steps";
 import michalLogoWordmark from "@/assets/michal-logo-wordmark.png";
 import { heError } from "@/lib/he-errors";
+import { GalleryCodeGate as GalleryCodeGateView } from "@/components/GalleryCodeGate";
 
 /** Reads a File as base64 (no data: prefix) — needed because submitOutdoorUnlockReceiptByToken has to carry the file over as a plain server-fn argument (a newborn visitor has no Supabase session for a direct authenticated Storage upload, see that function's own doc comment). */
 function fileToBase64(file: File): Promise<string> {
@@ -80,91 +81,14 @@ function setGalleryDeviceKey(token: string, key: string) {
 function GalleryCodeGate({ token, onVerified }: { token: string; onVerified: () => void }) {
   const requestCode = useServerFn(requestOutdoorGalleryCode);
   const verifyCode = useServerFn(verifyOutdoorGalleryCode);
-  const [maskedEmail, setMaskedEmail] = useState<string | null>(null);
-  const [code, setCode] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  const send = async () => {
-    setBusy(true);
-    try {
-      const res = await requestCode({ data: { token } });
-      if (!res.sent) {
-        onVerified();
-        return;
-      }
-      setMaskedEmail(res.maskedEmail);
-      toast.success("הקוד נשלח למייל");
-    } catch (e: any) {
-      toast.error(heError(e, "שליחת הקוד נכשלה"));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const verify = async () => {
-    setBusy(true);
-    try {
-      const res = await verifyCode({ data: { token, code: code.trim() } });
-      if (res.deviceKey) setGalleryDeviceKey(token, res.deviceKey);
-      onVerified();
-    } catch (e: any) {
-      toast.error(heError(e, "האימות נכשל"));
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
-    <div dir="rtl" className="min-h-screen bg-[#fdf3ec] flex items-center justify-center px-6">
-      <div className="w-full max-w-sm text-center">
-        <img src={michalLogoWordmark} alt="michal" className="h-10 mx-auto mb-6" />
-        <div className="bg-white/80 border border-[#e8d3bf] rounded-2xl p-6 shadow-sm">
-          <h1 className="text-lg font-semibold text-[#4a3221] mb-2">הגלריה שלך מוגנת 🔒</h1>
-          {!maskedEmail ? (
-            <>
-              <p className="text-sm text-[#6b4a31] mb-5">
-                כדי שרק את והמשפחה שלך תראו את התמונות, נשלח קוד קצר למייל שרשום אצלי. במכשיר הזה תתבקשי לעשות את זה רק פעם אחת.
-              </p>
-              <button
-                onClick={send}
-                disabled={busy}
-                className="w-full rounded-full bg-[#8a6338] text-white py-2.5 text-sm font-medium disabled:opacity-60"
-              >
-                {busy ? <Loader2 className="h-4 w-4 animate-spin mx-auto" /> : "שלחי לי קוד למייל"}
-              </button>
-            </>
-          ) : (
-            <>
-              <p className="text-sm text-[#6b4a31] mb-4">
-                שלחתי קוד בן 6 ספרות אל <span dir="ltr" className="font-medium">{maskedEmail}</span>
-              </p>
-              <input
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                maxLength={6}
-                value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-                onKeyDown={(e) => e.key === "Enter" && code.length === 6 && verify()}
-                className="w-full text-center text-2xl tracking-[0.5em] rounded-xl border border-[#e8d3bf] py-2 mb-4 bg-white"
-                dir="ltr"
-                placeholder="------"
-              />
-              <button
-                onClick={verify}
-                disabled={busy || code.length !== 6}
-                className="w-full rounded-full bg-[#8a6338] text-white py-2.5 text-sm font-medium disabled:opacity-60"
-              >
-                {busy ? <Loader2 className="h-4 w-4 animate-spin mx-auto" /> : "כניסה לגלריה"}
-              </button>
-              <button onClick={send} disabled={busy} className="mt-3 text-xs text-[#8a6338] underline">
-                לא קיבלתי — שלחי שוב
-              </button>
-            </>
-          )}
-        </div>
-        <p className="text-xs text-[#8a6338] mt-4">המייל לא נכון? אפשר לפנות אליי ואעדכן.</p>
-      </div>
-    </div>
+    <GalleryCodeGateView
+      token={token}
+      requestCode={requestCode}
+      verifyCode={verifyCode}
+      onDeviceKey={(key) => setGalleryDeviceKey(token, key)}
+      onVerified={onVerified}
+    />
   );
 }
 

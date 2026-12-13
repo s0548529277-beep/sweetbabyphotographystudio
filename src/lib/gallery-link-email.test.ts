@@ -1,5 +1,5 @@
-import { describe, expect, test } from "bun:test";
-import { buildGalleryLinkEmail, galleryIntroLines, GALLERY_HELP_PHONE } from "./gallery-link-email";
+import { describe, expect, it, test } from "bun:test";
+import { buildGalleryCodeEmail, buildGalleryLinkEmail, galleryIntroLines, GALLERY_HELP_PHONE } from "./gallery-link-email";
 import { DEFAULT_CM_SETTINGS, fillEmailTemplate } from "./client-management";
 
 const LINK = "https://sweetbabyphoto.shop/newborn/gallery/57be433809d9e07c6f8952495a9ffcee";
@@ -62,5 +62,28 @@ describe("gallery link e-mail", () => {
   test("the link is escaped inside attributes", () => {
     const m = buildGalleryLinkEmail({ filledText: "שלום", link: 'https://x.y/a"b' });
     expect(m.html).not.toContain('href="https://x.y/a"b"');
+  });
+});
+
+describe("buildGalleryCodeEmail", () => {
+  const link = "https://sweetbabyphoto.shop/newborn/gallery/abc123tokenxyz";
+  const mail = buildGalleryCodeEmail({ name: "חנה", code: "481516", link, minutes: 15 });
+
+  it("shows the code and a real button that signs in with one tap", () => {
+    expect(mail.html).toContain("481516");
+    expect(mail.html).toContain(`href="${link}?code=481516"`);
+    expect(mail.html).toContain("כניסה לגלריה");
+    expect(mail.html).toContain("שלום חנה,");
+    expect(mail.html).toContain("15 דקות");
+  });
+
+  it("has a plain-text twin with the code and the same one-tap link on its own line", () => {
+    expect(mail.text).toContain("481516");
+    expect(mail.text.split("\n")).toContain(`${link}?code=481516`);
+  });
+
+  it("escapes the name and works without one", () => {
+    expect(buildGalleryCodeEmail({ name: "<b>x</b>", code: "111111", link, minutes: 15 }).html).not.toContain("<b>x</b>");
+    expect(buildGalleryCodeEmail({ code: "111111", link, minutes: 15 }).html).toContain("שלום,");
   });
 });

@@ -10,7 +10,7 @@
 // site account — just a private link mailed to her.
 import { buildBrandedMailHtml } from "@/lib/email-draft-design";
 import { withEmailHearts } from "@/lib/email-hearts";
-import { buildGalleryLinkEmail } from "@/lib/gallery-link-email";
+import { buildGalleryLinkEmail, buildGalleryCodeEmail } from "@/lib/gallery-link-email";
 import { createServerFn } from "@tanstack/react-start";
 import { toSiteMediaUrl } from "@/lib/media-url";
 import { z } from "zod";
@@ -1566,42 +1566,80 @@ export const requestNewbornGalleryCode = createServerFn({ method: "POST" })
     if (!order) throw new Error("קישור לא תקין");
     if (!galleryNeedsCode(order)) return { sent: false, maskedEmail: null as string | null };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-    const { data: recent } = await (supabaseAdmin as any)
+    const { deriveGalleryCode } = await import("@/lib/gallery-code.server");
+    const nowIso = new Date().toISOString();
+    const newExpiry = () => new Date(Date.now() + GALLERY_CODE_TTL_MIN * 60 * 1000).toISOString();
+
+    // A code that is still alive is sent again UNCHANGED (never a second, different code): it is derived from its row,
+    // so the same six digits come back. The wait between two mails is one minute; each re-send also renews the 15 minutes.
+    let code: string | null = null;
+    const { data: liveRows } = await (supabaseAdmin as any)
       .from("newborn_gallery_access")
-      .select("created_at")
+      .select("id, secret_hash, created_at, last_used_at")
       .eq("order_id", order.id)
       .eq("kind", "code")
-      .gte("created_at", since)
-      .order("created_at", { ascending: false });
-    const list = (recent ?? []) as { created_at: string }[];
-    if (list.length && Date.now() - new Date(list[0].created_at).getTime() < 60 * 1000) {
-      throw new Error("קוד כבר נשלח עכשיו — אפשר לבקש שוב בעוד דקה");
+      .is("used_at", null)
+      .gt("expires_at", nowIso)
+      .order("created_at", { ascending: false })
+      .limit(1);
+    const live = ((liveRows ?? []) as { id: string; secret_hash: string; created_at: string; last_used_at: string | null }[])[0];
+    if (live) {
+      const derived = await deriveGalleryCode(order.id, live.id);
+      // A code made before the derived scheme existed has a random value that cannot be repeated: replace it below.
+      if (live.secret_hash === (await sha256Hex(`code:${order.id}:${derived}`))) {
+        const lastSent = new Date(live.last_used_at ?? live.created_at).getTime();
+        if (Date.now() - lastSent < 60 * 1000) {
+          throw new Error("קוד כבר נשלח עכשיו — אפשר לבקש שוב בעוד דקה");
+        }
+        await (supabaseAdmin as any)
+          .from("newborn_gallery_access")
+          .update({ last_used_at: nowIso, expires_at: newExpiry() })
+          .eq("id", live.id);
+        code = derived;
+      }
     }
-    if (list.length >= 5) throw new Error("נשלחו יותר מדי קודים. נסי שוב בעוד שעה או פני אליי.");
 
-    const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
-    const { error } = await (supabaseAdmin as any).from("newborn_gallery_access").insert({
-      order_id: order.id,
-      kind: "code",
-      secret_hash: await sha256Hex(`code:${order.id}:${code}`),
-      expires_at: new Date(Date.now() + GALLERY_CODE_TTL_MIN * 60 * 1000).toISOString(),
-    });
-    if (error) throw new Error("לא הצלחתי ליצור קוד — נסי שוב");
+    if (!code) {
+      const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+      const { data: recent } = await (supabaseAdmin as any)
+        .from("newborn_gallery_access")
+        .select("created_at")
+        .eq("order_id", order.id)
+        .eq("kind", "code")
+        .gte("created_at", since)
+        .order("created_at", { ascending: false });
+      const list = (recent ?? []) as { created_at: string }[];
+      if (list.length && Date.now() - new Date(list[0].created_at).getTime() < 60 * 1000) {
+        throw new Error("קוד כבר נשלח עכשיו — אפשר לבקש שוב בעוד דקה");
+      }
+      if (list.length >= 5) throw new Error("נשלחו יותר מדי קודים. נסי שוב בעוד שעה או פני אליי.");
+
+      const rowId = crypto.randomUUID();
+      const fresh = await deriveGalleryCode(order.id, rowId);
+      const { error } = await (supabaseAdmin as any).from("newborn_gallery_access").insert({
+        id: rowId,
+        order_id: order.id,
+        kind: "code",
+        secret_hash: await sha256Hex(`code:${order.id}:${fresh}`),
+        expires_at: newExpiry(),
+        last_used_at: nowIso,
+      });
+      if (error) throw new Error("לא הצלחתי ליצור קוד — נסי שוב");
+      code = fresh;
+    }
 
     const { sendGmail } = await import("@/integrations/google/gmail.server");
+    const codeMail = buildGalleryCodeEmail({
+      name: order.contact_name,
+      code,
+      link: `https://sweetbabyphoto.shop/newborn/gallery/${data.token}`,
+      minutes: GALLERY_CODE_TTL_MIN,
+    });
     await sendGmail({
       to: order.contact_email,
       subject: `קוד הכניסה לגלריה שלך: ${code} · מיכל סיבוני`,
-      html: buildBrandedMailHtml({
-        title: "קוד הכניסה לגלריה",
-        innerHtml: `<div style="text-align:center">
-          <p style="margin:0 0 6px;font-size:15px">שלום ${order.contact_name ?? ""},</p>
-          <p style="margin:0 0 14px;font-size:14px">זה הקוד לכניסה לגלריית התמונות שלך:</p>
-          <div style="font-size:34px;letter-spacing:8px;font-weight:700;color:#8a6338">${code}</div>
-          <p style="margin:14px 0 0;font-size:12px;color:#8a6338">הקוד בתוקף ל-${GALLERY_CODE_TTL_MIN} דקות. אם לא ביקשת קוד, אפשר להתעלם מהמייל.</p>
-        </div>`,
-      }),
+      html: buildBrandedMailHtml({ title: "קוד הכניסה לגלריה", innerHtml: codeMail.html }),
+      text: codeMail.text,
     });
     return { sent: true, maskedEmail: maskEmail(order.contact_email) };
   });
@@ -1616,33 +1654,39 @@ export const verifyNewbornGalleryCode = createServerFn({ method: "POST" })
     if (!order) throw new Error("קישור לא תקין");
     if (!galleryNeedsCode(order)) return { deviceKey: null as string | null };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row } = await (supabaseAdmin as any)
+    // The last three unused codes all stay valid until they expire: asking for a second code (she left the page and
+    // came back) must not make the first mail useless. Wrong guesses are counted on the newest one.
+    const { data: rows } = await (supabaseAdmin as any)
       .from("newborn_gallery_access")
       .select("id, secret_hash, attempts, expires_at")
       .eq("order_id", order.id)
       .eq("kind", "code")
       .is("used_at", null)
       .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    if (!row || new Date(row.expires_at).getTime() < Date.now()) {
+      .limit(3);
+    const live = ((rows ?? []) as { id: string; secret_hash: string; attempts: number; expires_at: string }[]).filter(
+      (r) => new Date(r.expires_at).getTime() >= Date.now(),
+    );
+    if (!live.length) {
       throw new Error("הקוד פג תוקף — בקשי קוד חדש");
     }
-    if (Number(row.attempts) >= GALLERY_CODE_MAX_ATTEMPTS) {
+    const newest = live[0];
+    if (Number(newest.attempts) >= GALLERY_CODE_MAX_ATTEMPTS) {
       throw new Error("יותר מדי ניסיונות — בקשי קוד חדש");
     }
-    const ok = row.secret_hash === (await sha256Hex(`code:${order.id}:${data.code}`));
-    if (!ok) {
+    const wanted = await sha256Hex(`code:${order.id}:${data.code}`);
+    const match = live.find((r) => r.secret_hash === wanted);
+    if (!match) {
       await (supabaseAdmin as any)
         .from("newborn_gallery_access")
-        .update({ attempts: Number(row.attempts) + 1 })
-        .eq("id", row.id);
+        .update({ attempts: Number(newest.attempts) + 1 })
+        .eq("id", newest.id);
       throw new Error("הקוד שגוי — נסי שוב");
     }
     await (supabaseAdmin as any)
       .from("newborn_gallery_access")
       .update({ used_at: new Date().toISOString() })
-      .eq("id", row.id);
+      .in("id", live.map((r) => r.id));
     return { deviceKey: await newGalleryDeviceKey(order.id, "client") };
   });
 
