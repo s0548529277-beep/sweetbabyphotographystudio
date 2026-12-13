@@ -1,3 +1,4 @@
+import { whatsAppLink } from "@/components/WhatsAppFloat";
 import logo from "@/assets/logo-peach.png";
 import { Link } from "@tanstack/react-router";
 import { NewsletterSignup } from "@/components/NewsletterSignup";
@@ -23,6 +24,7 @@ export function Footer() {
             <h4 className="text-[10px] tracking-[0.35em] uppercase text-sand mb-4">Contact</h4>
             <p className="text-background/85">תלמוד ירושלמי 24, בית שמש</p>
             <a href="tel:0548529277" dir="ltr" className="block py-1 text-start text-background/85 hover:text-background">054-8529277</a>
+            <a href={whatsAppLink()} target="_blank" rel="noopener noreferrer" className="block py-1 text-start text-background/85 hover:text-background">וואטסאפ: <span dir="ltr">053-418-1051</span></a>
             <a href="mailto:m0548529277@gmail.com" dir="ltr" className="block py-1 text-start text-background/85 hover:text-background [overflow-wrap:anywhere]">m0548529277@gmail.com</a>
           </div>
           <div className="md:col-span-4 text-sm space-y-2">

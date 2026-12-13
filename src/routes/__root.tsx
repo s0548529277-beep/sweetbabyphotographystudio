@@ -21,6 +21,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { ChatBot } from "@/components/ChatBot";
 import { AccessibilityWidget } from "@/components/AccessibilityWidget";
 import { CookieConsent } from "@/components/CookieConsent";
+import { WhatsAppFloat } from "@/components/WhatsAppFloat";
 import { FunnelDialog, FunnelFloat } from "@/components/FunnelDialog";
 import { Analytics } from "@/components/Analytics";
 import { SiteTracking } from "@/lib/site-tracking";
@@ -211,6 +212,11 @@ function RootComponent() {
               </OptionGate>
             )}
             {!appScreen && <AccessibilityWidget />}
+            {!appScreen && (
+              <OptionGate option="site_whatsapp_button">
+                <WhatsAppFloat />
+              </OptionGate>
+            )}
             <OptionGate option="site_analytics">
               <Analytics />
               <SiteTracking />
