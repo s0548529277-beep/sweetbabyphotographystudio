@@ -132,9 +132,9 @@ export function bodyToHtml(body: string, t: Theme): string {
     .join("");
 }
 
-type Pkg = { name: string; price: string; lines: string[]; featured?: boolean };
+export type Pkg = { name: string; price: string; lines: string[]; featured?: boolean };
 
-const NEWBORN: { title: string; note: string; pkgs: Pkg[]; addons: string } = {
+export const NEWBORN: { title: string; note: string; pkgs: Pkg[]; addons: string } = {
   title: "מחירון ניו בורן",
   note: "בצילומים נחליט על סוג האווירה, אביזרים וביגוד לפי הטעם שלך, כך שהבייבי יהיה מובלט בצורה נעימה ורכה עד ליצירת תמונה מושלמת.",
   pkgs: [
@@ -154,7 +154,7 @@ const NEWBORN: { title: string; note: string; pkgs: Pkg[]; addons: string } = {
   addons: "תוספות: אלבום 280₪ · תמונה נוספת 40₪ · תוספת צילומי אחים 200₪",
 };
 
-const OUTDOOR: { title: string; note: string; pkgs: Pkg[]; addons: string } = {
+export const OUTDOOR: { title: string; note: string; pkgs: Pkg[]; addons: string } = {
   title: "מחירון צילומי חוץ וסטודיו",
   note: "משפחה, חלאקה, גיל שנה וילדים — בסטודיו או בחוץ.",
   pkgs: [

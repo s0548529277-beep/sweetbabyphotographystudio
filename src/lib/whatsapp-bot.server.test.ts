@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { BotFileError } from "./whatsapp-bot-files.server";
 import { botIo, runWhatsAppBotReply, runWhatsAppNonTextReply } from "./whatsapp-bot.server";
 import { KIND_STATE_KEY, parseKindState } from "./whatsapp-conversation-kind";
+import { PRICE_LIST_ASK_TEXT, PRICE_LIST_PROMPT_NOTE, buildWhatsAppPriceList } from "./whatsapp-price-list";
 
 type Row = Record<string, any>;
 
@@ -81,7 +82,8 @@ beforeEach(() => {
   state = { session: null, inboundMedia: [{ wa_message_id: "wamid.me" }], recentOut: [], noSentByColumn: false, inserts: [], upserts: [], settings: {}, settingsUpserts: [] };
   sent = [];
   generated = [];
-  options = { whatsapp_bot_reads_files: true, whatsapp_bot_mark: true };
+  // The price-list switch is OFF here so the older tests keep describing the AI path exactly as before; the "price list" block turns it on.
+  options = { whatsapp_bot_reads_files: true, whatsapp_bot_mark: true, whatsapp_bot_price_list: false };
   genImpl = async () => "היי! אשמח לעזור.\n[[סיכום: שואלת על שכירת הסטודיו]]";
   readImpl = async () => ({ parts: [{ type: "file", data: { type: "data", data: new Uint8Array([1]) }, mediaType: "audio/ogg" }], extractedText: null, truncated: false });
   sendImpl = () => undefined;
@@ -490,5 +492,109 @@ describe("conversation kind (files)", () => {
     await runWhatsAppNonTextReply("972501234567", null, "audio", null, voice);
     expect(generated[0].extraSystem).toContain("[[סיכום:");
     expect(generated[0].extraSystem).toContain("סטודיו");
+  });
+});
+
+// ---- the photographer's price list (owner request 2026-12-13) ------------------------------------------------------------
+
+describe("price list", () => {
+  beforeEach(() => {
+    options.whatsapp_bot_price_list = true;
+  });
+
+  test("a price question about newborn gets the fixed newborn list: AI not called, marked, logged, history keeps the unmarked text", async () => {
+    await runWhatsAppBotReply("972501234567", "דנה", "היי, כמה עולה צילום ניו בורן?");
+    expect(generated).toHaveLength(0);
+    expect(sent).toHaveLength(1);
+    const list = buildWhatsAppPriceList("newborn");
+    expect(sent[0].body).toBe("🤖 " + list);
+    expect(state.inserts).toHaveLength(1);
+    expect(state.inserts[0]).toMatchObject({ direction: "out", phone: "972501234567", body: "🤖 " + list, sent_by: "bot" });
+    expect(state.upserts[0].messages).toEqual([
+      { role: "user", content: "היי, כמה עולה צילום ניו בורן?" },
+      { role: "assistant", content: list },
+    ]);
+    expect(savedKinds()["501234567"].kind).toBe("photo");
+  });
+
+  test("a family / halaka question gets the outdoor list", async () => {
+    await runWhatsAppBotReply("972501", null, "מחירון חלאקה בבקשה");
+    expect(sent).toHaveLength(1);
+    expect(sent[0].body).toBe("🤖 " + buildWhatsAppPriceList("outdoor"));
+    expect(generated).toHaveLength(0);
+  });
+
+  test("a question that fits both lists sends two messages in order and saves them as one assistant turn", async () => {
+    await runWhatsAppBotReply("972501", null, "כמה עולה צילום משפחה עם תינוק?");
+    expect(sent.map((m) => m.body)).toEqual(["🤖 " + buildWhatsAppPriceList("newborn"), "🤖 " + buildWhatsAppPriceList("outdoor")]);
+    expect(state.inserts).toHaveLength(2);
+    expect(state.upserts).toHaveLength(1);
+    expect(state.upserts[0].messages.at(-1).content).toBe(buildWhatsAppPriceList("newborn") + "\n\n" + buildWhatsAppPriceList("outdoor"));
+  });
+
+  test("a bare 'מחירון' gets the one question, and the answer '1' (or a topic) then gets the list", async () => {
+    await runWhatsAppBotReply("972501", null, "מחירון");
+    expect(sent).toHaveLength(1);
+    expect(sent[0].body).toBe("🤖 " + PRICE_LIST_ASK_TEXT);
+    expect(generated).toHaveLength(0);
+    expect(savedKinds()["501"]).toBeUndefined();
+
+    // the next message arrives with the saved history of the first turn
+    state.session = { messages: state.upserts[0].messages, handoff_requested_at: null };
+    sent.length = 0;
+    await runWhatsAppBotReply("972501", null, "1");
+    expect(sent).toHaveLength(1);
+    expect(sent[0].body).toBe("🤖 " + buildWhatsAppPriceList("newborn"));
+    expect(generated).toHaveLength(0);
+
+    state.session = { messages: [...state.upserts[0].messages], handoff_requested_at: null };
+    sent.length = 0;
+    await runWhatsAppBotReply("972501", null, "משפחה");
+    expect(sent[0].body).toBe("🤖 " + buildWhatsAppPriceList("outdoor"));
+  });
+
+  test("a studio / props / birth-basket question still goes to the AI, with the WhatsApp note", async () => {
+    genImpl = async () => "השעה הראשונה 180 ₪.";
+    await runWhatsAppBotReply("972501", null, "כמה עולה שעה בסטודיו?");
+    await runWhatsAppBotReply("972502", null, "כמה עולה ניו בורן בסל לידה?");
+    expect(generated).toHaveLength(2);
+    expect(generated[0].extraSystem).toContain(PRICE_LIST_PROMPT_NOTE.trim());
+    expect(sent.map((m) => m.body)).toEqual(["🤖 השעה הראשונה 180 ₪.", "🤖 השעה הראשונה 180 ₪."]);
+  });
+
+  test("switched off: the AI answers as before and the note is not added", async () => {
+    options.whatsapp_bot_price_list = false;
+    genImpl = async () => "אשמח לעזור";
+    await runWhatsAppBotReply("972501", null, "כמה עולה צילום ניו בורן?");
+    expect(generated).toHaveLength(1);
+    expect(generated[0].extraSystem).toBeUndefined();
+  });
+
+  test("a conversation handed to Michal stays silent, price question or not", async () => {
+    state.session = { messages: [], handoff_requested_at: "2026-12-13T10:00:00Z" };
+    await runWhatsAppBotReply("972501", null, "כמה עולה צילום ניו בורן?");
+    expect(sent).toHaveLength(0);
+    expect(generated).toHaveLength(0);
+  });
+
+  test("asking for Michal wins over the price list", async () => {
+    await runWhatsAppBotReply("972501", null, "אפשר מחירון ניו בורן? ואני רוצה לדבר עם מיכל");
+    expect(sent).toHaveLength(1);
+    expect(sent[0].body).toContain("שלחתי הודעה למיכל");
+  });
+
+  test("a failed send saves nothing and does not throw", async () => {
+    sendImpl = () => {
+      throw new Error("meta refused");
+    };
+    await runWhatsAppBotReply("972501", null, "כמה עולה צילום ניו בורן?");
+    expect(sent).toHaveLength(0);
+    expect(state.upserts).toHaveLength(0);
+    expect(state.inserts).toHaveLength(0);
+  });
+
+  test("a photo with a price caption about newborn also gets the list", async () => {
+    await runWhatsAppNonTextReply("972501", null, "image", "כמה עולה צילום ניו בורן?", { url: "https://x/a.jpg", mime: "image/jpeg", filename: null, size: 1000, wamid: "wamid.me" });
+    expect(sent.length).toBeGreaterThanOrEqual(1);
   });
 });

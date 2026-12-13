@@ -36,6 +36,14 @@ import {
 } from "./whatsapp-conversation-kind";
 import { DEFAULT_BUSINESS_PHONE } from "./whatsapp-numbers";
 import { planNonTextReply, type LegacyNonTextPlan, type ReadNonTextPlan } from "./whatsapp-nontext";
+import {
+  PRICE_LIST_ASK_TEXT,
+  PRICE_LIST_OPTION,
+  PRICE_LIST_PROMPT_NOTE,
+  buildWhatsAppPriceList,
+  planPriceList,
+  type PriceListPlan,
+} from "./whatsapp-price-list";
 
 const STUDIO_EMAIL = "m0548529277@gmail.com";
 const MAX_HISTORY_MESSAGES = 20;
@@ -313,11 +321,25 @@ export async function runWhatsAppBotReply(
       return;
     }
 
+    // The photographer's price list (owner request 2026-12-13). Decided by code, never by the model: a clear price
+    // question about newborn / family / halaka / one year gets the fixed, designed list; a bare "מחירון" gets one
+    // short question. Everything else (studio, props, birth basket, no price word) continues to the AI below.
+    const priceListOn = await botIo.option(PRICE_LIST_OPTION, true);
+    if (priceListOn) {
+      const lastBot = [...session.messages].reverse().find((m) => m.role === "assistant")?.content ?? null;
+      const plan = planPriceList(incomingText, lastBot);
+      if (plan) {
+        await runPriceListReply(supabaseAdmin, phone, session, incomingText, plan);
+        return;
+      }
+    }
+
     const history: HistoryMsg[] = [...session.messages, { role: "user", content: incomingText }];
+    const extraSystem = (await previousKindOf(supabaseAdmin, phone)) + (priceListOn ? PRICE_LIST_PROMPT_NOTE : "");
     const raw = await botIo.generate({
       history: session.messages,
       userContent: incomingText,
-      extraSystem: (await previousKindOf(supabaseAdmin, phone)) || undefined,
+      extraSystem: extraSystem || undefined,
     });
     // The model ends its answer with [[סוג: …]]; it is cut here and never sent.
     const { reply: text, kind } = extractConversationKind(raw);
@@ -339,6 +361,39 @@ export async function runWhatsAppBotReply(
     await logOutgoing(supabaseAdmin, phone, wamid, sent, "bot");
   } catch (e) {
     console.error("[SWEETBABY] whatsapp bot reply failed", e);
+  }
+}
+
+/**
+ * Sends the price list(s) (or the one question "which list?") and keeps the conversation history in step: the sent
+ * text is saved UNMARKED as the assistant's message, so a follow-up ("what does the Pampering package include?") is
+ * answered from what the customer actually saw. If a send fails halfway, what was already sent is still saved.
+ */
+async function runPriceListReply(
+  supabaseAdmin: any,
+  phone: string,
+  session: Session,
+  incomingText: string,
+  plan: PriceListPlan,
+): Promise<void> {
+  const texts = plan.kind === "ask" ? [PRICE_LIST_ASK_TEXT] : plan.lists.map(buildWhatsAppPriceList);
+  const delivered: string[] = [];
+  try {
+    for (const text of texts) {
+      const { wamid, sent } = await sendBotText(phone, text);
+      delivered.push(text);
+      await logOutgoing(supabaseAdmin, phone, wamid, sent, "bot");
+    }
+  } finally {
+    if (delivered.length > 0) {
+      await saveSession(
+        supabaseAdmin,
+        phone,
+        [...session.messages, { role: "user", content: incomingText }, { role: "assistant", content: delivered.join("\n\n") }],
+        null,
+      );
+      if (plan.kind === "send") await rememberKind(supabaseAdmin, phone, "photo");
+    }
   }
 }
 
