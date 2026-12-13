@@ -35,6 +35,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { NEWBORN_TIMELINE_STEPS } from "@/lib/newborn-packages";
 import { formatDateIL, whatsappLink } from "@/lib/client-management";
 import { heError } from "@/lib/he-errors";
+import { galleryProgress, type GalleryCounts } from "@/lib/gallery-progress";
 import { STAGE_LABELS, WORKFLOW_STAGES, type WorkflowStage } from "@/lib/photo-clients.functions";
 import {
   HUB_KINDS,
@@ -249,6 +250,33 @@ function Chip({ tone, children }: { tone: "ok" | "warn" | "info" | "muted"; chil
 }
 
 /**
+ * Where the client gallery stands, read from the order's own columns (no extra query per card): state, "נבחרו N מתוך X",
+ * number of photos, opened. Shown only once the counts have loaded.
+ */
+function GalleryChips({ row, counts }: { row: HubRow; counts?: GalleryCounts }) {
+  if (!counts) return null;
+  const o = row.raw;
+  const p = galleryProgress({
+    sentAt: o.gallery_sent_at,
+    openedAt: o.gallery_opened_at,
+    viewedAt: o.client_viewed_at,
+    chosenAt: o.proofs_selected_at,
+    deliveredAt: o.delivered_at,
+    maxSelections: o.max_proof_selections,
+    counts,
+  });
+  return (
+    <>
+      {p.chips.map((c, i) => (
+        <Chip key={`${i}:${c.text}`} tone={c.tone}>
+          {i === 0 ? `גלריה: ${c.text}` : c.text}
+        </Chip>
+      ))}
+    </>
+  );
+}
+
+/**
  * The status row both the newborn and the outdoor card show under the contact line: money (paid / balance)
  * and the contract state. Orders mirrored from the photographer site have no contract of their own here,
  * so no contract chip for them.
@@ -300,8 +328,10 @@ export function NewbornHubCard({
   onDelete,
   onOpenGallery,
   onSendContract,
+  galleryCounts,
 }: {
   row: HubRow;
+  galleryCounts?: GalleryCounts;
   busyStep: string | null;
   openingGallery: boolean;
   sendingContract: boolean;
@@ -333,6 +363,7 @@ export function NewbornHubCard({
             {o.session_place === "home" && <Chip tone="info">בבית הלקוחה</Chip>}
             {o.birth_basket_used && <Chip tone="info">סל לידה</Chip>}
             {o.external_source && <Chip tone="muted">מאתר הצלמת</Chip>}
+            <GalleryChips row={row} counts={galleryCounts} />
           </>
         }
       />
@@ -387,8 +418,10 @@ export function OutdoorHubCard({
   onSendContract,
   onEdit,
   onDelete,
+  galleryCounts,
 }: {
   row: HubRow;
+  galleryCounts?: GalleryCounts;
   busyStep: string | null;
   sendingContract: boolean;
   onToggleStep: (stepKey: string, done: boolean) => void;
@@ -423,7 +456,7 @@ export function OutdoorHubCard({
         <CardActions row={row} onEdit={onEdit} onDelete={onDelete} />
       </div>
 
-      <StatusChips row={row} />
+      <StatusChips row={row} extra={<GalleryChips row={row} counts={galleryCounts} />} />
 
       <div className="mb-3 flex flex-wrap gap-2">
         <button

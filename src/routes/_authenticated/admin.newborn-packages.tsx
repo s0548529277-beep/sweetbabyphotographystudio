@@ -2,6 +2,7 @@ import { createFileRoute, Link, Outlet, useNavigate, useRouterState } from "@tan
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { getGalleryCounts } from "@/lib/gallery-counts.functions";
 import { toast } from "sonner";
 import { he } from "date-fns/locale";
 import { Button } from "@/components/ui/button";
@@ -231,6 +232,13 @@ function NewbornPackagesAdmin() {
     "dashboard" | "list" | "table" | "hebcal" | "calendar" | "payments" | "packages" | "settings"
   >("dashboard");
   const [search, setSearch] = useState("");
+  // Photo counts / picks per gallery for the status chips on the cards (one paged read per image table).
+  const galleryCountsFn = useServerFn(getGalleryCounts);
+  const galleryCounts = useQuery({
+    queryKey: ["gallery-counts"],
+    queryFn: () => galleryCountsFn(),
+    staleTime: 60_000,
+  });
   const cmSettings = useQuery({
     queryKey: ["cm-settings"],
     queryFn: async () => {
@@ -1021,6 +1029,7 @@ function NewbornPackagesAdmin() {
                     onSendContract={() => sendContractHub(r)}
                     onEdit={() => openEditHub(r)}
                     onDelete={() => removeHub(r)}
+                    galleryCounts={galleryCounts.data?.outdoor[r.id]}
                   />
                 );
               }
@@ -1052,6 +1061,7 @@ function NewbornPackagesAdmin() {
                   onDelete={() => remove(order)}
                   onOpenGallery={() => openGallery(order)}
                   onSendContract={() => sendNewbornContractHub(order)}
+                  galleryCounts={galleryCounts.data?.newborn[order.id]}
                 />
               );
             })}

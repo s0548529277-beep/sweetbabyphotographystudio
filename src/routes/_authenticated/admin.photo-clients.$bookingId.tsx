@@ -30,6 +30,9 @@ import {
 import { PhotoTriagePanel } from "@/components/PhotoTriagePanel";
 import { UnlockApprovalCard } from "@/components/UnlockApprovalCard";
 import { StepTracker } from "@/components/StepTracker";
+import { GalleryStepsNav, GalleryStepsFooter, type GalleryStepState } from "@/components/GalleryStepsNav";
+import { GalleryChipRow } from "@/components/GallerySelectionSummary";
+import { galleryProgress, type GalleryStepKey } from "@/lib/gallery-progress";
 import { CLIENT_STEPS, PRODUCTION_STEPS } from "@/lib/gallery-steps";
 import { Button } from "@/components/ui/button";
 import { ContractPreviewButton } from "@/components/ContractPreviewButton";
@@ -608,6 +611,7 @@ function PhotoClientDetail() {
   const getReceiptUrl = useServerFn(getAllPhotosUnlockReceiptUrl);
   const approveUnlock = useServerFn(approveAllPhotosUnlock);
   const detail = useQuery({ queryKey: ["photo-client", workflowId], queryFn: () => fetchDetail({ data: { workflowId } }) });
+  const [stepOverride, setStepOverride] = useState<GalleryStepKey | null>(null);
 
   const refetch = () => qc.invalidateQueries({ queryKey: ["photo-client", workflowId] });
 
@@ -665,6 +669,21 @@ function PhotoClientDetail() {
   const editedImages = (images as ImageRow[]).filter((i) => i.kind === "edited");
   const selectedCount = proofImages.filter((i) => i.selected).length;
   const simpleDeliveryOnly = workflow.has_package === false && workflow.wants_editing === false;
+  const stageIndex = WORKFLOW_STAGES.indexOf(stage);
+  const progress = galleryProgress({
+    sentAt: stageIndex >= 2 ? workflow.updated_at ?? "sent" : null,
+    chosenAt: workflow.proof_selection_submitted_at ?? null,
+    deliveredAt: stage === "album_published" ? workflow.updated_at ?? "delivered" : null,
+    maxSelections: workflow.max_proof_selections ?? null,
+    counts: { proofs: proofImages.length, selected: selectedCount, edited: editedImages.length },
+  });
+  const activeStep: GalleryStepKey = stepOverride ?? progress.defaultStep;
+  const galleryStepStates: GalleryStepState[] = [
+    { key: "upload", done: proofImages.length > 0, badge: proofImages.length > 0 ? `${proofImages.length} תמונות` : null },
+    { key: "send", done: stageIndex >= 2, badge: stageIndex >= 2 ? STAGE_LABELS[stage] : null },
+    { key: "select", done: !!workflow.proof_selection_submitted_at, badge: progress.selectionText },
+    { key: "deliver", done: editedImages.length > 0 || stage === "album_published", badge: editedImages.length > 0 ? `${editedImages.length} מעובדות` : null },
+  ];
 
   return (
     <div className="space-y-5 max-w-3xl">
@@ -732,8 +751,10 @@ function PhotoClientDetail() {
         </>
       ) : (
         <>
-          <StageTracker stage={stage} onSetStage={setStage} />
+          <GalleryStepsNav steps={galleryStepStates} active={activeStep} onChange={setStepOverride} />
 
+          {activeStep === "upload" && (
+            <div className="space-y-5">
           <UploadSection
             title="תמונות גלם (Proofs)"
             hint='סימן המים והדחיסה נבחרים למעלה (ברירת מחדל: עם סימן מים, בלי דחיסה). הלקוחה תראה את אלה ותוכל לסמן מועדפות (או שמסמנים כאן בשמה, ב-✓) ברגע שהשלב יעודכן ל"המתנה לבחירת לקוחה".'
@@ -755,6 +776,38 @@ function PhotoClientDetail() {
             <PhotoTriagePanel images={proofImages.map((i) => ({ id: i.id, url: i.image_url }))} onDeleteMany={onDeleteTrashedProofs} />
           )}
 
+            </div>
+          )}
+
+          {activeStep === "send" && (
+            <div className="space-y-5">
+              <p className="text-sm text-muted-foreground">
+                כאן מקדמים את השלב: כשמעדכנים ל"המתנה לבחירת לקוחה" התמונות מופיעות ללקוחה ב"התמונות שלי" והיא יכולה לבחור.
+              </p>
+          <StageTracker stage={stage} onSetStage={setStage} />
+
+            </div>
+          )}
+
+          {activeStep === "select" && (
+            <div className="space-y-5">
+              <AdminCard title="מצב הבחירה" icon={ListChecks}>
+                <GalleryChipRow chips={progress.chips} />
+                {workflow.proof_selection_submitted_at ? (
+                  <p className="text-sm text-primary">הלקוחה שלחה בחירה סופית: {selectedCount} תמונות.</p>
+                ) : proofImages.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">עוד לא הועלו תמונות לבחירה. מעלים אותן בשלב "העלאה".</p>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    {selectedCount > 0 ? `${selectedCount} תמונות מסומנות כמועדפות. עוד לא נשלחה בחירה סופית.` : "עדיין לא סומנו בחירות."}
+                  </p>
+                )}
+              </AdminCard>
+            </div>
+          )}
+
+          {activeStep === "deliver" && (
+            <div className="space-y-5">
           {proofImages.length > 0 && (
             <UnlockApprovalCard
               unlocked={workflow.all_photos_unlocked ?? false}
@@ -763,19 +816,6 @@ function PhotoClientDetail() {
               onApprove={() => approveUnlock({ data: { workflowId } }).then(() => {})}
               onApproved={refetch}
             />
-          )}
-
-          {stage !== "booked" && stage !== "date_confirmed" && (
-            <p className="text-sm text-muted-foreground -mt-3">
-              {selectedCount > 0 ? (
-                <>
-                  <Check className="inline h-3.5 w-3.5 ml-1 text-primary" />
-                  {selectedCount} תמונות מסומנות כמועדפות.
-                </>
-              ) : (
-                "עדיין לא סומנו בחירות."
-              )}
-            </p>
           )}
 
           <UploadSection
@@ -794,6 +834,10 @@ function PhotoClientDetail() {
             driveSyncedAt={workflow.drive_synced_at ?? null}
             onSynced={refetch}
           />
+            </div>
+          )}
+
+          <GalleryStepsFooter active={activeStep} onChange={setStepOverride} />
         </>
       )}
     </div>

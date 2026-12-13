@@ -34,6 +34,9 @@ import { PhotoTriagePanel } from "@/components/PhotoTriagePanel";
 import { DriveSyncCard } from "@/components/DriveSyncCard";
 import { UnlockApprovalCard } from "@/components/UnlockApprovalCard";
 import { StepTracker } from "@/components/StepTracker";
+import { GalleryStepsNav, GalleryStepsFooter, type GalleryStepState } from "@/components/GalleryStepsNav";
+import { GallerySelectionSummary } from "@/components/GallerySelectionSummary";
+import { galleryProgress, type GalleryStepKey } from "@/lib/gallery-progress";
 import { CLIENT_STEPS } from "@/lib/gallery-steps";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
@@ -625,6 +628,7 @@ function OutdoorOrderGallery() {
   const setClientStep = useServerFn(updateOutdoorOrderClientStep);
   const adminToggleSelect = useServerFn(adminToggleOutdoorProofSelection);
   const [resending, setResending] = useState(false);
+  const [stepOverride, setStepOverride] = useState<GalleryStepKey | null>(null);
 
   // The order list is already fetched on the main admin page — reused here
   // (same query key) rather than adding a dedicated "get one order" fn.
@@ -688,6 +692,23 @@ function OutdoorOrderGallery() {
   }
 
 
+  const progress = galleryProgress({
+    sentAt: order.gallery_sent_at,
+    openedAt: order.gallery_opened_at,
+    viewedAt: order.client_viewed_at,
+    chosenAt: order.proofs_selected_at,
+    deliveredAt: order.delivered_at,
+    maxSelections: order.max_proof_selections,
+    counts: { proofs: proofImages.length, selected: proofImages.filter((i) => i.selected).length, edited: editedImages.length },
+  });
+  const activeStep: GalleryStepKey = stepOverride ?? progress.defaultStep;
+  const galleryStepStates: GalleryStepState[] = [
+    { key: "upload", done: proofImages.length > 0, badge: proofImages.length > 0 ? `${proofImages.length} תמונות` : null },
+    { key: "send", done: !!(order.gallery_sent_at || order.gallery_opened_at), badge: order.gallery_sent_at ? "נשלחה" : null },
+    { key: "select", done: !!order.proofs_selected_at, badge: progress.selectionText },
+    { key: "deliver", done: editedImages.length > 0 || !!order.delivered_at, badge: editedImages.length > 0 ? `${editedImages.length} מעובדות` : null },
+  ];
+
   return (
     <div dir="rtl" className="space-y-5 max-w-4xl">
       <AdminPageHeader
@@ -714,21 +735,11 @@ function OutdoorOrderGallery() {
         <StepTracker theme="pink" steps={CLIENT_STEPS} current={order.client_step ?? 1} onStepClick={onClientStepClick} />
       </AdminCard>
 
-      <SectionHeader step={1} title="תמונות לבחירה ללקוחה" hint="מעלים כאן, שולחים לה את הקישור, והיא בוחרת מועדפות." />
-      <ShareLinkCard
-        shareUrl={shareUrl}
-        contactName={order.contact_name}
-        contactPhone={order.contact_phone}
-        contractSentAt={order.contract_sent_at ?? null}
-        contractConfirmedAt={order.contract_confirmed_at ?? null}
-        proofsSelectedAt={order.proofs_selected_at ?? null}
-        orderId={orderId}
-        resending={resending}
-        onResend={handleResend}
-        order={order}
-        onChanged={refreshOrder}
-      />
+      <GalleryStepsNav steps={galleryStepStates} active={activeStep} onChange={setStepOverride} />
 
+      {activeStep === "upload" && (
+        <div className="space-y-5">
+          <SectionHeader step={1} title="העלאת תמונות לבחירה" hint="מעלים כאן את התמונות עם סימן מים. אפשר גם לסמן בשם הלקוחה (ה-✓) אם היא בחרה בטלפון או בפגישה." />
       {imagesQuery.isLoading ? (
         <div className="text-sm text-muted-foreground">טוען תמונות...</div>
       ) : (
@@ -751,8 +762,43 @@ function OutdoorOrderGallery() {
         <PhotoTriagePanel images={proofImages.map((i) => ({ id: i.id, url: i.image_url }))} onDeleteMany={onDeleteTrashedProofs} />
       )}
 
+        </div>
+      )}
+
+      {activeStep === "send" && (
+        <div className="space-y-5">
+          <SectionHeader step={2} title="שליחה ללקוחה" hint="שולחים לה את הקישור, וקובעים כמה תמונות מותר לבחור." />
+      <ShareLinkCard
+        shareUrl={shareUrl}
+        contactName={order.contact_name}
+        contactPhone={order.contact_phone}
+        contractSentAt={order.contract_sent_at ?? null}
+        contractConfirmedAt={order.contract_confirmed_at ?? null}
+        proofsSelectedAt={order.proofs_selected_at ?? null}
+        orderId={orderId}
+        resending={resending}
+        onResend={handleResend}
+        order={order}
+        onChanged={refreshOrder}
+      />
+
       <PhotoSettingsCard order={order} onSaved={refreshOrder} />
 
+        </div>
+      )}
+
+      {activeStep === "select" && (
+        <div className="space-y-5">
+          <SectionHeader step={3} title="בחירת הלקוחה" hint="מה היא עשתה עד עכשיו, ופרטים לעיצוב האלבום (מתקבלים אחרי שהיא בוחרת, או שממלאים כאן ידנית)." />
+          <GallerySelectionSummary order={order} images={images} />
+            <AlbumDetailsCard order={order} onSaved={refreshOrder} />
+
+        </div>
+      )}
+
+      {activeStep === "deliver" && (
+        <div className="space-y-5">
+          <SectionHeader step={4} title="אלבום סופי ומסירה" hint="מעלים את התמונות המעובדות, והיא רואה אותן במקום תמונות הבחירה." />
       {proofImages.length > 0 && (
         <UnlockApprovalCard
           unlocked={order.all_photos_unlocked ?? false}
@@ -763,10 +809,6 @@ function OutdoorOrderGallery() {
         />
       )}
 
-      <SectionHeader step={2} title="פרטים לעיצוב האלבום" hint="מתקבל אוטומטית אחרי שהיא בוחרת, או שממלאים כאן ידנית." />
-      <AlbumDetailsCard order={order} onSaved={refreshOrder} />
-
-      <SectionHeader step={3} title="אלבום סופי ומסירה" hint="מעלים את התמונות המעובדות — היא רואה אותן במקום תמונות הבחירה." />
       {imagesQuery.isLoading ? (
         <div className="text-sm text-muted-foreground">טוען תמונות...</div>
       ) : (
@@ -781,6 +823,10 @@ function OutdoorOrderGallery() {
         onSendLink={() => sendDriveLink({ data: { orderId } })}
         onSynced={refreshOrder}
       />
+        </div>
+      )}
+
+      <GalleryStepsFooter active={activeStep} onChange={setStepOverride} />
     </div>
   );
 }
