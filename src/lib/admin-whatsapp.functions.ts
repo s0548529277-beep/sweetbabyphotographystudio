@@ -9,6 +9,20 @@ import { KIND_STATE_KEY, kindOfPhone, parseKindState } from "@/lib/whatsapp-conv
 import { cleanName, phoneKey } from "@/lib/whatsapp-names";
 import { resolveNameForPhone, resolveWhatsAppNames } from "@/lib/whatsapp-names-resolve.server";
 import { saveManualName } from "@/lib/whatsapp-manual-names.server";
+import { fullHebrewDate } from "@/lib/hebrew-date";
+import { localPhone } from "@/lib/voice-audio";
+import {
+  MAX_EMAIL_FILE_BYTES,
+  attachmentName,
+  canEmailFile,
+  contentTypeFor,
+  extFor,
+  fileKindHe,
+  fileMailInnerHtml,
+  fileMailSubject,
+  sizeTextHe,
+  type WaFileType,
+} from "@/lib/whatsapp-email-file";
 
 async function assertAdmin(supabase: any, userId: string) {
   const { data } = await supabase.from("user_roles").select("role").eq("user_id", userId);
@@ -322,4 +336,100 @@ export const sendWhatsAppMediaAdmin = createServerFn({ method: "POST" })
     });
     if (error) throw new Error(error.message);
     return { ok: true };
+  });
+
+
+/** The mail address the site's own mails go to and from (the studio's Gmail account, the owner's inbox). */
+const FILE_MAIL_TO = "m0548529277@gmail.com";
+
+/** "יום ראשון, 13.12.2026 · כ״ג בכסלו תשפ״ז · 15:31" — Israel time, Hebrew date in letters. */
+function whenTextHe(createdAt: string): string {
+  const d = new Date(createdAt);
+  if (Number.isNaN(d.getTime())) return "";
+  const ymd = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(d);
+  const time = new Intl.DateTimeFormat("he-IL", {
+    timeZone: "Asia/Jerusalem",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(d);
+  // noon UTC of the Israel-local day, so the date never shifts when the server runs in UTC
+  return `${fullHebrewDate(new Date(`${ymd}T12:00:00Z`))} · ${time}`;
+}
+
+/**
+ * "שליחה למייל" under a file in /admin/whatsapp (and in the WhatsApp part of /admin/mail-chat): the site mails the file
+ * (photo / video / voice note / document) to the owner as an attachment, with the saved transcript / description when there is
+ * one. Admin only; the file is read from the stored message row, never from a URL the browser sends.
+ * Input: { id } = the whatsapp_messages row. Hebrew errors for every failure. Returns { ok, to, filename, sizeText }.
+ * The mail has no design of its own here: `sendGmail` wraps it in the studio mail shell by its subject.
+ */
+export const emailWhatsAppFileToOwner = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: row, error } = await supabaseAdmin
+      .from("whatsapp_messages")
+      .select("id, direction, phone, contact_name, body, media_url, media_type, media_filename, media_mime, media_summary, created_at")
+      .eq("id", data.id)
+      .maybeSingle();
+    if (error) throw new Error("קריאת ההודעה נכשלה — נסי שוב");
+    const r = row as any;
+    if (!r || !canEmailFile(r.media_type, r.media_mime, r.media_url)) {
+      throw new Error("להודעה הזו אין קובץ שאפשר לשלוח למייל");
+    }
+    const type = r.media_type as WaFileType;
+
+    let url: string = r.media_url;
+    if (url.startsWith("/")) url = `https://sweetbabyphoto.shop${url}`;
+    let res: Response;
+    try {
+      res = await fetch(url, { signal: AbortSignal.timeout(30_000) });
+    } catch {
+      throw new Error("הורדת הקובץ נכשלה (הקישור לא ענה בזמן) — נסי שוב בעוד רגע");
+    }
+    if (!res.ok) throw new Error("הקובץ כבר לא זמין להורדה מהאחסון — אי אפשר לשלוח אותו למייל");
+    const declared = Number(res.headers.get("content-length") ?? 0);
+    const tooBig = () =>
+      new Error(`הקובץ גדול מדי לשליחה במייל (מעל ${Math.round(MAX_EMAIL_FILE_BYTES / 1024 / 1024)} MB). אפשר להוריד אותו מהמסך`);
+    if (declared > MAX_EMAIL_FILE_BYTES) throw tooBig();
+    const bytes = Buffer.from(await res.arrayBuffer());
+    if (bytes.byteLength === 0) throw new Error("הקובץ ריק — אי אפשר לשלוח אותו");
+    if (bytes.byteLength > MAX_EMAIL_FILE_BYTES) throw tooBig();
+
+    const ext = extFor({ filename: r.media_filename, url: r.media_url, mime: r.media_mime, type });
+    const filename = attachmentName({
+      filename: r.media_filename,
+      url: r.media_url,
+      mime: r.media_mime,
+      type,
+      createdAt: r.created_at,
+    });
+    const contentType = contentTypeFor({ mime: r.media_mime, responseType: res.headers.get("content-type"), ext });
+
+    const name = cleanName(r.contact_name) || (await resolveNameForPhone(r.phone))?.name || null;
+    const local = localPhone(r.phone);
+    const whoText = name ? `${name} (${local})` : local || "מספר לא ידוע";
+    const sizeText = sizeTextHe(bytes.byteLength);
+    const html = fileMailInnerHtml({
+      type,
+      who: whoText,
+      whenText: whenTextHe(r.created_at),
+      outgoing: r.direction === "out",
+      fileName: filename,
+      sizeText,
+      caption: r.body,
+      summary: r.media_summary,
+    });
+    const { sendGmail } = await import("@/integrations/google/gmail.server");
+    const ok = await sendGmail({
+      to: FILE_MAIL_TO,
+      subject: fileMailSubject(type, whoText),
+      html,
+      attachments: [{ filename, contentType, base64Data: bytes.toString("base64") }],
+    });
+    if (!ok) throw new Error("שליחת המייל נכשלה — נסי שוב בעוד רגע");
+    return { ok: true as const, to: FILE_MAIL_TO, filename, sizeText, kind: fileKindHe(type) };
   });

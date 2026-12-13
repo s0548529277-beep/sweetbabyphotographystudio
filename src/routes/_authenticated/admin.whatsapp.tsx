@@ -52,6 +52,8 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { WhatsAppMedia } from "@/components/WhatsAppMedia";
+import { WhatsAppEmailFileButton } from "@/components/WhatsAppEmailFileButton";
+import { canEmailFile } from "@/lib/whatsapp-email-file";
 // This screen wears Michal's own brown / cream palette (same key names as the shared WhatsApp-green `WA` that /admin/mail-chat keeps).
 import { WA_MICHAL as WA, NAME_COLORS_MICHAL as NAME_COLORS, AVATAR_BG_MICHAL as AVATAR_BG, WALLPAPER_IMAGE_MICHAL as WALLPAPER_IMAGE, hashIdx, initials } from "@/lib/chat-look";
 import { WhatsAppRecorder, useRecordingSupport } from "@/components/WhatsAppRecorder";
@@ -1080,6 +1082,7 @@ function WhatsAppAdmin() {
                           {m.media_url && m.media_type && (
                             <WhatsAppMedia url={m.media_url} type={m.media_type} filename={m.media_filename ?? null} mime={m.media_mime ?? null} />
                           )}
+                          {canEmailFile(m.media_type, m.media_mime, m.media_url) && <WhatsAppEmailFileButton messageId={m.id} />}
                           {m.media_summary && (
                             <div
                               className="mt-1 mb-0.5 rounded-md px-2 py-1.5 text-[13px] leading-[1.4] whitespace-pre-wrap"

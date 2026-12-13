@@ -79,6 +79,8 @@ import { listWhatsAppConversations, listWhatsAppThread, sendWhatsAppMediaAdmin, 
 import { uploadMediaToStorage } from "@/lib/whatsapp-upload";
 import { hebrewSendError } from "@/lib/whatsapp-errors";
 import { WhatsAppMedia } from "@/components/WhatsAppMedia";
+import { WhatsAppEmailFileButton } from "@/components/WhatsAppEmailFileButton";
+import { canEmailFile } from "@/lib/whatsapp-email-file";
 import type { MailConversation } from "@/lib/mailchat";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -1972,6 +1974,9 @@ function MailChatAdmin() {
                             <div className="mb-1 max-w-full overflow-hidden rounded-md">
                               <WhatsAppMedia url={m.media.url} type={m.media.type as any} filename={m.media.filename} mime={m.media.mime} />
                             </div>
+                          )}
+                          {m.wa && m.media && canEmailFile(m.media.type, m.media.mime, m.media.url) && (
+                            <WhatsAppEmailFileButton messageId={m.id.replace(/^wa-/, "")} />
                           )}
                           {m.attachments.length > 0 && (
                             <div className="space-y-1 mb-1">
