@@ -145,12 +145,13 @@
   --newborn-rose: oklch(0.62 0.17 8);
   --newborn-gold: oklch(0.63 0.08 70);
   --newborn-ink: oklch(0.31 0.025 45);
-  /* Stable copies of the newborn palette: .kind-outdoor/.kind-studio redefine --newborn-*, these never change. */
-  --hub-newborn-canvas: var(--newborn-canvas);
-  --hub-newborn-blush: var(--newborn-blush);
-  --hub-newborn-rose: var(--newborn-rose);
-  --hub-newborn-gold: var(--newborn-gold);
-  --hub-newborn-ink: var(--newborn-ink);
+  /* Client-hub kind accents (dot / side stripe / badge): soft tones that sit inside the photographer palette.
+     Independent of the public /newborn page tokens above. */
+  --hub-newborn-canvas: oklch(0.955 0.011 71.9);
+  --hub-newborn-blush: oklch(0.93 0.026 18);
+  --hub-newborn-rose: oklch(0.5 0.11 14);
+  --hub-newborn-gold: oklch(0.55 0.05 62);
+  --hub-newborn-ink: oklch(0.323 0.024 48);
   /* צילומי חוץ = חום */
   --outdoor-canvas: oklch(0.975 0.012 70);
   --outdoor-blush: oklch(0.9 0.04 65);
@@ -165,8 +166,8 @@
   --studio-ink: oklch(0.35 0.03 75);
   /* צילום כללי = ירוק עדין */
   --general-canvas: oklch(0.982 0.01 140);
-  --general-blush: oklch(0.925 0.035 140);
-  --general-rose: oklch(0.52 0.085 150);
+  --general-blush: oklch(0.925 0.03 140);
+  --general-rose: oklch(0.5 0.065 150);
   --general-gold: oklch(0.62 0.075 120);
   --general-ink: oklch(0.32 0.045 150);
 
@@ -178,76 +179,36 @@
 }
 
 /* ---------------------------------------------------------------------------
-   Client-hub kind themes (/admin/newborn-packages): ניו-בורן = ורוד,
-   צילומי חוץ = חום, סטודיו מותאם אישית = בז'. A wrapper with one of these
-   classes recolors every site-token component inside it (primary / blush /
-   cream / forest / secondary / border) AND the page-local newborn-* tokens,
-   so existing cards, badges and buttons switch palette without per-class edits. */
+   Client-hub themes (/admin/newborn-packages, "ניהול לקוחות"): ALL kinds now wear the PHOTOGRAPHER site's palette
+   (owner request 2026-12-13): warm brown ink, cream and sand, values copied from michalsiboni.co.il / .kind-michal.
+   The kind classes stay (every card and dialog still names its own kind), but they no longer change the page
+   colours; a kind is told apart by its dot / side stripe / badge (--hub-newborn-*, --outdoor-*, --studio-*, --general-*).
+   The wrapper recolors every site-token component inside it (primary / bone / cream / secondary / border) AND the
+   page-local newborn-* tokens, so existing cards, badges and buttons follow without per-class edits. */
 .kind-newborn,
 .kind-outdoor,
 .kind-studio,
 .kind-general {
+  --newborn-canvas: oklch(0.955 0.011 71.9);
+  --newborn-blush: oklch(0.914 0.02 60.2);
+  --newborn-rose: oklch(0.583 0.063 41.6);
+  --newborn-gold: oklch(0.55 0.05 62);
+  --newborn-ink: oklch(0.323 0.024 48);
+  --primary: oklch(0.323 0.024 48);
   --primary-foreground: #ffffff;
-  --border: color-mix(in oklab, var(--primary) 14%, transparent);
-  --input: color-mix(in oklab, var(--primary) 16%, transparent);
-  --ring: var(--primary);
-}
-.kind-newborn {
-  --newborn-canvas: var(--hub-newborn-canvas);
-  --newborn-blush: var(--hub-newborn-blush);
-  --newborn-rose: var(--hub-newborn-rose);
-  --newborn-gold: var(--hub-newborn-gold);
-  --newborn-ink: var(--hub-newborn-ink);
-  --primary: var(--hub-newborn-ink);
-  --bone: var(--hub-newborn-blush);
-  --cream: var(--hub-newborn-canvas);
-  --ink: var(--hub-newborn-rose);
-  --secondary: var(--hub-newborn-blush);
-  --secondary-foreground: var(--hub-newborn-ink);
-  --muted: var(--hub-newborn-canvas);
-}
-.kind-outdoor {
-  --newborn-canvas: var(--outdoor-canvas);
-  --newborn-blush: var(--outdoor-blush);
-  --newborn-rose: var(--outdoor-rose);
-  --newborn-gold: var(--outdoor-gold);
-  --newborn-ink: var(--outdoor-ink);
-  --primary: var(--outdoor-ink);
-  --bone: var(--outdoor-blush);
-  --cream: var(--outdoor-canvas);
-  --ink: var(--outdoor-rose);
-  --secondary: var(--outdoor-blush);
-  --secondary-foreground: var(--outdoor-ink);
-  --muted: var(--outdoor-canvas);
-}
-.kind-studio {
-  --newborn-canvas: var(--studio-canvas);
-  --newborn-blush: var(--studio-blush);
-  --newborn-rose: var(--studio-rose);
-  --newborn-gold: var(--studio-gold);
-  --newborn-ink: var(--studio-ink);
-  --primary: var(--studio-ink);
-  --bone: var(--studio-blush);
-  --cream: var(--studio-canvas);
-  --ink: var(--studio-rose);
-  --secondary: var(--studio-blush);
-  --secondary-foreground: var(--studio-ink);
-  --muted: var(--studio-canvas);
-}
-
-.kind-general {
-  --newborn-canvas: var(--general-canvas);
-  --newborn-blush: var(--general-blush);
-  --newborn-rose: var(--general-rose);
-  --newborn-gold: var(--general-gold);
-  --newborn-ink: var(--general-ink);
-  --primary: var(--general-ink);
-  --bone: var(--general-blush);
-  --cream: var(--general-canvas);
-  --ink: var(--general-rose);
-  --secondary: var(--general-blush);
-  --secondary-foreground: var(--general-ink);
-  --muted: var(--general-canvas);
+  --bone: oklch(0.914 0.02 60.2);
+  --cream: oklch(0.955 0.011 71.9);
+  --ink: oklch(0.583 0.063 41.6);
+  --secondary: oklch(0.914 0.02 60.2);
+  --secondary-foreground: oklch(0.323 0.024 48);
+  --muted: oklch(0.937 0.014 57.6);
+  --muted-foreground: oklch(0.494 0.028 58.9);
+  --accent: oklch(0.914 0.02 60.2);
+  --accent-foreground: oklch(0.323 0.024 48);
+  --card: oklch(0.993 0.005 67.8);
+  --border: oklch(0.892 0.022 54.3);
+  --input: oklch(0.892 0.022 54.3);
+  --ring: oklch(0.323 0.024 48);
 }
 
 /* WhatsApp screen = the PHOTOGRAPHER site's palette (warm brown ink, cream and sand), values copied from michalsiboni.co.il,

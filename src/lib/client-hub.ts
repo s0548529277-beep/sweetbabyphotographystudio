@@ -2,9 +2,9 @@
 // custom studio packages and general photo clients in one page. Each source table keeps its own shape; this file only normalises
 // them into one row type for the shared views (dashboard / calendar / table / payments).
 //
-// Colours (owner request 2026-11-19): ניו-בורן = ורוד, צילומי חוץ = חום, סטודיו מותאם אישית = בז',
-// צילום כללי (2026-11-20) = ירוק עדין.
-// The palettes live in styles.css as .kind-newborn / .kind-outdoor / .kind-studio wrapper classes.
+// Colours: since 2026-12-13 the whole page wears the PHOTOGRAPHER palette (brown ink, cream, sand) whatever the kind
+// (the .kind-* wrapper classes in styles.css all map to it); a kind is told apart only by its accent dot / stripe / badge:
+// ניו-בורן = ורוד עדין, צילומי חוץ = חום, סטודיו מותאם אישית = בז', צילום כללי = ירוק עדין.
 import { findNewbornPackage } from "@/lib/newborn-packages";
 
 export type HubKind = "newborn" | "outdoor" | "studio" | "general";
