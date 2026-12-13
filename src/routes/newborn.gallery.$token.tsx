@@ -109,7 +109,7 @@ function PhotoNote({ token, img, onSaved }: { token: string; img: Img; onSaved: 
     }
   };
   return (
-    <div className="flex items-center gap-2 rounded-xl bg-white/70 border border-[#4a3221]/10 p-1.5">
+    <div className="flex items-center gap-2 rounded-xl bg-white/70 border border-[#3e3029]/10 p-1.5">
       <img src={img.image_url} alt="" className="h-12 w-12 rounded-lg object-cover shrink-0" />
       <input
         value={value}
@@ -117,9 +117,9 @@ function PhotoNote({ token, img, onSaved }: { token: string; img: Img; onSaved: 
         onBlur={commit}
         maxLength={300}
         placeholder="הערה לתמונה (לא חובה) — למשל: לקולאז', להבהיר"
-        className="flex-1 min-w-0 bg-transparent text-sm outline-none placeholder:text-[#4a3221]/40"
+        className="flex-1 min-w-0 bg-transparent text-sm outline-none placeholder:text-[#3e3029]/40"
       />
-      {saving && <Loader2 className="h-3.5 w-3.5 animate-spin text-[#8a6338]" />}
+      {saving && <Loader2 className="h-3.5 w-3.5 animate-spin text-[#9c6f5e]" />}
     </div>
   );
 }
@@ -182,21 +182,21 @@ function AlbumDetailsForm({ token, details, onSaved }: { token: string; details:
     }
   };
 
-  const inputClass = "w-full rounded-xl border border-[#4a3221]/15 bg-white px-3.5 py-2.5 text-sm text-[#4a3221] placeholder:text-[#4a3221]/40 focus:outline-none focus:ring-2 focus:ring-[#4a3221]/25";
-  const labelClass = "text-xs font-medium text-[#4a3221]/70 mb-1 block";
+  const inputClass = "w-full rounded-xl border border-[#3e3029]/15 bg-white px-3.5 py-2.5 text-sm text-[#3e3029] placeholder:text-[#3e3029]/40 focus:outline-none focus:ring-2 focus:ring-[#3e3029]/25";
+  const labelClass = "text-xs font-medium text-[#3e3029]/70 mb-1 block";
 
   if (!editing) {
     return (
-      <div className="mt-6 rounded-2xl border border-[#4a3221]/10 bg-white/60 p-5">
+      <div className="mt-6 rounded-2xl border border-[#3e3029]/10 bg-white/60 p-5">
         <div className="flex items-center justify-between gap-3 mb-3">
           <h3 className="text-lg" style={{ fontFamily: "'DM Serif Display', serif" }}>
             פרטים לעיצוב האלבום
           </h3>
-          <button type="button" onClick={() => setEditing(true)} className="text-xs text-[#4a3221]/70 hover:text-[#4a3221] underline shrink-0">
+          <button type="button" onClick={() => setEditing(true)} className="text-xs text-[#3e3029]/70 hover:text-[#3e3029] underline shrink-0">
             עריכת הפרטים
           </button>
         </div>
-        <p className="text-sm text-[#4a3221] flex items-center gap-1.5">
+        <p className="text-sm text-[#3e3029] flex items-center gap-1.5">
           <Check className="h-4 w-4 shrink-0" /> תודה, קיבלנו את הפרטים — מתחילים לעצב <ColorHeart kind="michal" />
         </p>
       </div>
@@ -204,12 +204,12 @@ function AlbumDetailsForm({ token, details, onSaved }: { token: string; details:
   }
 
   return (
-    <div className="mt-6 rounded-2xl border border-[#4a3221]/10 bg-white/60 p-5 space-y-4">
+    <div className="mt-6 rounded-2xl border border-[#3e3029]/10 bg-white/60 p-5 space-y-4">
       <div>
         <h3 className="text-lg" style={{ fontFamily: "'DM Serif Display', serif" }}>
           פרטים לעיצוב האלבום
         </h3>
-        <p className="text-xs text-[#4a3221]/70 mt-1">כמה פרטים קטנים שעוזרים לי לעצב לך אלבום מדויק ואישי.</p>
+        <p className="text-xs text-[#3e3029]/70 mt-1">כמה פרטים קטנים שעוזרים לי לעצב לך אלבום מדויק ואישי.</p>
       </div>
 
       <div className="grid sm:grid-cols-2 gap-3">
@@ -249,7 +249,7 @@ function AlbumDetailsForm({ token, details, onSaved }: { token: string; details:
               type="button"
               onClick={() => set("captionLanguage", opt.key)}
               className={`flex-1 h-10 rounded-xl border text-sm font-medium transition-colors ${
-                form.captionLanguage === opt.key ? "border-[#4a3221] bg-[#4a3221] text-white" : "border-[#4a3221]/15 text-[#4a3221]/70 hover:border-[#4a3221]/40"
+                form.captionLanguage === opt.key ? "border-[#3e3029] bg-[#3e3029] text-white" : "border-[#3e3029]/15 text-[#3e3029]/70 hover:border-[#3e3029]/40"
               }`}
             >
               {opt.label}
@@ -267,7 +267,7 @@ function AlbumDetailsForm({ token, details, onSaved }: { token: string; details:
         type="button"
         onClick={save}
         disabled={saving}
-        className="inline-flex items-center gap-2 bg-[#4a3221] text-white px-6 py-3 rounded-full font-semibold disabled:opacity-60"
+        className="inline-flex items-center gap-2 bg-[#3e3029] text-white px-6 py-3 rounded-full font-semibold disabled:opacity-60"
       >
         {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <SendHorizonal className="h-4 w-4" />}
         שליחת הפרטים
@@ -365,7 +365,7 @@ function ProofSection({
       {guidedSelectionEnabled && !submitted && (
         <div className="mb-4 space-y-1.5">
           <GuidedStepper phase={phase} />
-          <p className="text-xs text-[#4a3221]/70">
+          <p className="text-xs text-[#3e3029]/70">
             {phase === "browse" ? "שלב 1: סמני לב על כל תמונה שאהבת — אין הגבלה בשלב הזה." : `שלב 2: הסירי תמונות אחת אחת עד שנשארות בדיוק ${limit ?? ""} התמונות שלך.`}
           </p>
         </div>
@@ -373,14 +373,14 @@ function ProofSection({
 
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
         {visibleImages.map((img, i) => (
-          <div key={img.id} className="relative aspect-square overflow-hidden rounded-2xl bg-[#f5d5cf] group">
+          <div key={img.id} className="relative aspect-square overflow-hidden rounded-2xl bg-[#ede0d6] group">
             <img src={img.image_url} alt="" loading="lazy" className="w-full h-full object-cover cursor-zoom-in" onClick={() => setLightboxIndex(i)} />
             <button
               type="button"
               onClick={() => toggle(img)}
               disabled={submitted}
               className={`absolute top-2 left-2 h-10 w-10 rounded-full flex items-center justify-center transition disabled:opacity-60 ${
-                phase === "narrow" ? "bg-destructive text-white" : img.selected ? "bg-[#4a3221] text-white" : "bg-white/80 text-[#4a3221] hover:bg-white"
+                phase === "narrow" ? "bg-destructive text-white" : img.selected ? "bg-[#3e3029] text-white" : "bg-white/80 text-[#3e3029] hover:bg-white"
               }`}
             >
               {phase === "narrow" ? <X className="h-4 w-4" /> : <Heart className={`h-4 w-4 ${img.selected ? "fill-current" : ""}`} />}
@@ -405,7 +405,7 @@ function ProofSection({
                       type="button"
                       onClick={() => toggle(full)}
                       className={`inline-flex items-center gap-1.5 h-10 px-5 rounded-full text-sm font-semibold ${
-                        phase === "narrow" ? "bg-destructive text-white" : full.selected ? "bg-[#4a3221] text-white" : "bg-white/15 text-white"
+                        phase === "narrow" ? "bg-destructive text-white" : full.selected ? "bg-[#3e3029] text-white" : "bg-white/15 text-white"
                       }`}
                     >
                       {phase === "narrow" ? <X className="h-4 w-4" /> : <Heart className={`h-4 w-4 ${full.selected ? "fill-current" : ""}`} />}
@@ -448,14 +448,14 @@ function ProofSection({
 
       <div className="flex items-center justify-center gap-3 mt-6 flex-wrap">
         {submitted ? (
-          <span className="text-[#4a3221] font-medium flex items-center gap-1.5">
+          <span className="text-[#3e3029] font-medium flex items-center gap-1.5">
             <Check className="h-4 w-4" /> הבחירה נשלחה — {selectedCount} תמונות
           </span>
         ) : (
           <>
-            <span className="text-sm text-[#4a3221]/70">
+            <span className="text-sm text-[#3e3029]/70">
               {overLimit ? (
-                <span className="font-medium text-[#8a6338]">
+                <span className="font-medium text-[#9c6f5e]">
                   {selectedCount} נבחרו · {extraCount} מעבר לחבילה (₪{extraPhotoPrice} לתמונה, סה״כ ₪{extraCount * extraPhotoPrice}) — אפשר להסיר או לאשר בסיום
                 </span>
               ) : (
@@ -466,7 +466,7 @@ function ProofSection({
               )}
             </span>
             {guidedSelectionEnabled && phase === "narrow" && (
-              <button type="button" onClick={() => setPhase("browse")} className="text-xs text-[#4a3221]/70 hover:text-[#4a3221] underline">
+              <button type="button" onClick={() => setPhase("browse")} className="text-xs text-[#3e3029]/70 hover:text-[#3e3029] underline">
                 ← חזרה לכל התמונות
               </button>
             )}
@@ -475,7 +475,7 @@ function ProofSection({
                 type="button"
                 onClick={() => setPhase("narrow")}
                 disabled={selectedCount === 0}
-                className="inline-flex items-center gap-2 bg-[#4a3221] text-white px-6 py-3 rounded-full font-semibold disabled:opacity-60"
+                className="inline-flex items-center gap-2 bg-[#3e3029] text-white px-6 py-3 rounded-full font-semibold disabled:opacity-60"
               >
                 המשך לצמצום ←
               </button>
@@ -484,7 +484,7 @@ function ProofSection({
                 type="button"
                 onClick={finish}
                 disabled={finishing}
-                className="inline-flex items-center gap-2 bg-[#4a3221] text-white px-8 py-3.5 rounded-full font-semibold disabled:opacity-60"
+                className="inline-flex items-center gap-2 bg-[#3e3029] text-white px-8 py-3.5 rounded-full font-semibold disabled:opacity-60"
               >
                 {finishing ? <Loader2 className="h-4 w-4 animate-spin" /> : <SendHorizonal className="h-4 w-4" />}
                 סיימתי לבחור ({selectedCount})
@@ -531,21 +531,21 @@ function EditedSection({
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-3 bg-[#d9b98a]/15 border border-[#d9b98a]/30 rounded-2xl px-4 py-3 mb-4">
-        <label className="flex items-center gap-1.5 text-sm cursor-pointer select-none text-[#4a3221]">
-          <input type="checkbox" checked={watermark} onChange={(e) => setWatermark(e.target.checked)} className="accent-[#4a3221] h-4 w-4" />
+      <div className="flex flex-wrap items-center gap-3 bg-[#ede0d6]/70 border border-[#e8d8ce] rounded-2xl px-4 py-3 mb-4">
+        <label className="flex items-center gap-1.5 text-sm cursor-pointer select-none text-[#3e3029]">
+          <input type="checkbox" checked={watermark} onChange={(e) => setWatermark(e.target.checked)} className="accent-[#3e3029] h-4 w-4" />
           עם סימן מים
         </label>
         <button
           type="button"
           onClick={onDownloadZip}
           disabled={!!zipping || left <= 0}
-          className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-[#4a3221] text-white text-sm font-semibold disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-[#3e3029] text-white text-sm font-semibold disabled:opacity-50"
         >
           {zipping ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileArchive className="h-4 w-4" />}
           {zipping ? `מכינה קובץ... ${zipping.done}/${zipping.total}` : "הורדת כל האלבום (ZIP, איכות מלאה)"}
         </button>
-        <span className={`w-full text-xs ${left <= 0 ? "text-destructive font-medium" : "text-[#4a3221]/70"}`}>
+        <span className={`w-full text-xs ${left <= 0 ? "text-destructive font-medium" : "text-[#3e3029]/70"}`}>
           {left <= 0
             ? `ניצלת את ${downloads.downloadLimit} ההורדות באיכות מלאה. לפתיחה מחדש אפשר לפנות אליי.`
             : `שימי לב: ההורדה באיכות מלאה אפשרית עד ${downloads.downloadLimit} פעמים בלבד · נותרו ${left}. מומלץ לשמור את הקובץ במחשב ובגיבוי.`}
@@ -553,7 +553,7 @@ function EditedSection({
       </div>
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
         {edited.map((img, i) => (
-          <div key={img.id} className="relative aspect-square overflow-hidden rounded-2xl bg-[#f5d5cf] group">
+          <div key={img.id} className="relative aspect-square overflow-hidden rounded-2xl bg-[#ede0d6] group">
             <img src={img.image_url} alt="" loading="lazy" className="w-full h-full object-cover cursor-zoom-in" onClick={() => setLightboxIndex(i)} />
             <a
               href={img.image_url}
@@ -561,7 +561,7 @@ function EditedSection({
               target="_blank"
               rel="noreferrer"
               onClick={(e) => e.stopPropagation()}
-              className="absolute bottom-2 left-2 h-8 w-8 rounded-full bg-white/85 text-[#4a3221] flex items-center justify-center opacity-0 group-hover:opacity-100 transition"
+              className="absolute bottom-2 left-2 h-8 w-8 rounded-full bg-white/85 text-[#3e3029] flex items-center justify-center opacity-0 group-hover:opacity-100 transition"
               aria-label="הורדה"
             >
               <Download className="h-4 w-4" />
@@ -621,20 +621,20 @@ function NewbornGalleryPage() {
 
   if (!deviceReady || query.isLoading) {
     return (
-      <div dir="rtl" className="min-h-screen bg-[#fdf3ec] flex items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-[#8a6338]" />
+      <div dir="rtl" className="min-h-screen bg-[#f5efe8] flex items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-[#9c6f5e]" />
       </div>
     );
   }
 
   if (query.isError || !query.data) {
     return (
-      <div dir="rtl" className="min-h-screen bg-[#fdf3ec] flex items-center justify-center px-6 text-center">
+      <div dir="rtl" className="min-h-screen bg-[#f5efe8] flex items-center justify-center px-6 text-center">
         <div>
           <Link to="/">
             <img src={michalLogoWordmark} alt="michal" className="h-10 mx-auto mb-4" />
           </Link>
-          <p className="text-[#4a3221]">הקישור לא תקין או שפג תוקפו. אפשר לפנות אליי ישירות ואשלח קישור חדש.</p>
+          <p className="text-[#3e3029]">הקישור לא תקין או שפג תוקפו. אפשר לפנות אליי ישירות ואשלח קישור חדש.</p>
         </div>
       </div>
     );
@@ -660,18 +660,18 @@ function NewbornGalleryPage() {
   const downloads: DownloadInfo = { downloadLimit, proofsDownloadsLeft, editedDownloadsLeft };
 
   return (
-    <div dir="rtl" className="min-h-screen bg-[#fdf3ec] text-[#4a3221]" style={{ fontFamily: "'Fira Sans', sans-serif" }}>
-      <header className="border-b border-[#4a3221]/10 bg-[#fdf3ec]/90 backdrop-blur sticky top-0 z-30">
+    <div dir="rtl" className="min-h-screen bg-[#f5efe8] text-[#3e3029]" style={{ fontFamily: "'TelAviv', 'Heebo', sans-serif" }}>
+      <header className="border-b border-[#3e3029]/10 bg-[#f5efe8]/90 backdrop-blur sticky top-0 z-30">
         <div className="max-w-5xl mx-auto px-6 h-20 flex items-center justify-between">
           <Link to="/">
             <img src={michalLogoWordmark} alt="michal" className="h-10 w-auto" />
           </Link>
-          <div className="text-sm text-[#4a3221]/70">{contactName}</div>
+          <div className="text-sm text-[#3e3029]/70">{contactName}</div>
         </div>
       </header>
 
       <div className="max-w-5xl mx-auto px-6 py-10">
-        <div className="bg-white/70 border border-[#4a3221]/10 rounded-3xl px-5 py-6 sm:px-10 sm:py-8 mb-10 shadow-sm">
+        <div className="bg-white/70 border border-[#3e3029]/10 rounded-3xl px-5 py-6 sm:px-10 sm:py-8 mb-10 shadow-sm">
           <StepTracker theme="pink" steps={CLIENT_STEPS} current={clientStep ?? 1} hint={CLIENT_STEP_HINTS[(clientStep ?? 1) - 1]} />
         </div>
 
@@ -679,13 +679,13 @@ function NewbornGalleryPage() {
           <h1 className="text-3xl md:text-4xl mb-2" style={{ fontFamily: "'DM Serif Display', serif" }}>
             {showEdited ? <>התמונות המוכנות שלך <ColorHeart kind="michal" /></> : "בואי נבחר תמונות"}
           </h1>
-          <p className="text-sm text-[#4a3221]/70">
+          <p className="text-sm text-[#3e3029]/70">
             {showEdited ? packageName : proofsSelectedAt ? "כבר שלחת לי את הבחירה שלך — תודה!" : `לוחצים על התמונה להגדלה, ועל הלב לבחור — ${packageName}`}
           </p>
         </div>
 
         {showingCount === 0 ? (
-          <div className="rounded-2xl border border-dashed border-[#4a3221]/20 p-12 text-center text-sm text-[#4a3221]/70">
+          <div className="rounded-2xl border border-dashed border-[#3e3029]/20 p-12 text-center text-sm text-[#3e3029]/70">
             עדיין לא הועלו תמונות — אעדכן אותך במייל ברגע שהן יהיו מוכנות <ColorHeart kind="michal" />
           </div>
         ) : showEdited ? (

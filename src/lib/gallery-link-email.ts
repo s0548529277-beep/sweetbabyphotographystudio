@@ -13,10 +13,10 @@
  */
 
 /** Her brand colours (see the brand-design-logo skill): button brown, button text cream, ink, soft brown. */
-const BROWN = "#4a2f26";
-const CREAM = "#f7f3ee";
-const INK = "#5a4433";
-const SOFT = "#8a6a52";
+const BROWN = "#3e3029";
+const CREAM = "#ffffff";
+const INK = "#3e3029";
+const SOFT = "#6e5e52";
 
 /** WhatsApp business line of the photographer brand (the number printed in her signature). */
 export const GALLERY_HELP_PHONE = "053-418-1051";

@@ -123,29 +123,29 @@ export function GalleryCodeGate({
     }
   };
 
-  const btn = "w-full rounded-full bg-[#4a2f26] text-[#f7f3ee] py-3 text-base font-semibold disabled:opacity-60";
+  const btn = "w-full rounded-full bg-[#3e3029] text-white py-3 text-base font-semibold disabled:opacity-60";
 
   return (
-    <div dir="rtl" className="min-h-screen bg-[#fdf3ec] flex items-center justify-center px-6">
+    <div dir="rtl" className="min-h-screen bg-[#f5efe8] flex items-center justify-center px-6" style={{ fontFamily: "'TelAviv', 'Heebo', sans-serif" }}>
       <div className="w-full max-w-sm text-center">
         <img src={michalLogoWordmark} alt="MICHAL SIBONI" className="h-10 mx-auto mb-6" />
-        <div className="bg-white/80 border border-[#e8d3bf] rounded-2xl p-6 shadow-sm">
-          <h1 className="text-lg font-semibold text-[#4a3221] mb-2">הגלריה שלך מוכנה 🔒</h1>
+        <div className="bg-[#fffcf9] border border-[#e8d8ce] rounded-2xl p-6 shadow-sm">
+          <h1 className="text-lg font-semibold text-[#3e3029] mb-2">הגלריה שלך מוכנה 🔒</h1>
           {step === "ask" ? (
             <>
-              <p className="text-sm text-[#6b4a31] mb-5">
+              <p className="text-sm text-[#6e5e52] mb-5">
                 כדי שרק את והמשפחה שלך תראו את התמונות, נשלח קוד קצר למייל שלך. במכשיר הזה זה רק פעם אחת.
               </p>
               <button onClick={send} disabled={busy} className={btn}>
                 {busy ? <Loader2 className="h-4 w-4 animate-spin mx-auto" /> : "שלחי לי קוד למייל"}
               </button>
-              <button onClick={() => setStep("code")} disabled={busy} className="mt-3 text-sm text-[#8a6338] underline">
+              <button onClick={() => setStep("code")} disabled={busy} className="mt-3 text-sm text-[#9c6f5e] underline">
                 יש לי כבר קוד
               </button>
             </>
           ) : (
             <>
-              <p className="text-sm text-[#6b4a31] mb-1">
+              <p className="text-sm text-[#6e5e52] mb-1">
                 {maskedEmail ? (
                   <>
                     הקוד נשלח אל <span dir="ltr" className="font-medium">{maskedEmail}</span>
@@ -154,7 +154,7 @@ export function GalleryCodeGate({
                   "הקלידי את הקוד שהגיע למייל"
                 )}
               </p>
-              <p className="text-xs text-[#8a6338] mb-4">
+              <p className="text-xs text-[#9c6f5e] mb-4">
                 אפשר לצאת לקרוא את המייל ולחזור — הקוד נשאר כאן {GALLERY_CODE_MINUTES} דקות. אם יש במייל כפתור «כניסה לגלריה», מספיק ללחוץ עליו.
               </p>
               <input
@@ -165,7 +165,7 @@ export function GalleryCodeGate({
                 value={code}
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
                 onKeyDown={(e) => e.key === "Enter" && code.length === 6 && void verify(code)}
-                className="w-full text-center text-2xl tracking-[0.5em] rounded-xl border border-[#e8d3bf] py-3 mb-4 bg-white"
+                className="w-full text-center text-2xl tracking-[0.5em] rounded-xl border border-[#e8d8ce] py-3 mb-4 bg-white"
                 dir="ltr"
                 placeholder="------"
                 aria-label="קוד כניסה בן 6 ספרות"
@@ -173,13 +173,13 @@ export function GalleryCodeGate({
               <button onClick={() => void verify(code)} disabled={busy || code.length !== 6} className={btn}>
                 {busy ? <Loader2 className="h-4 w-4 animate-spin mx-auto" /> : "כניסה לגלריה"}
               </button>
-              <button onClick={send} disabled={busy} className="mt-3 text-sm text-[#8a6338] underline">
+              <button onClick={send} disabled={busy} className="mt-3 text-sm text-[#9c6f5e] underline">
                 לא קיבלתי — שלחי שוב
               </button>
             </>
           )}
         </div>
-        <p className="text-xs text-[#8a6338] mt-4">המייל לא נכון? אפשר לפנות אליי ואעדכן.</p>
+        <p className="text-xs text-[#9c6f5e] mt-4">המייל לא נכון? אפשר לפנות אליי ואעדכן.</p>
       </div>
     </div>
   );

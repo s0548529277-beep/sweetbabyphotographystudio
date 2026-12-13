@@ -23,7 +23,7 @@ describe("gallery link e-mail", () => {
   });
 
   test("keeps her brown button colour and the help line", () => {
-    expect(mail.html).toContain("#4a2f26");
+    expect(mail.html).toContain("#3e3029");
     expect(mail.html).toContain(GALLERY_HELP_PHONE);
     expect(mail.html).toContain("https://wa.me/972534181051");
   });
