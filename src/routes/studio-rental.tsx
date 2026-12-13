@@ -21,6 +21,8 @@ import { OptionGate } from "@/components/OptionGate";
 import { usePageGallery, PAGE_IMAGE_KEYS } from "@/lib/page-images";
 import { ArrivalDirections } from "@/components/ArrivalDirections";
 import { saveBookingProgress } from "@/lib/booking-draft";
+import { ReelModalPlayer } from "@/components/lifestyle/ReelSequence";
+import { HomeStudioNote } from "@/components/lifestyle/HomeStudioNote";
 
 
 export const Route = createFileRoute("/studio-rental")({
@@ -638,6 +640,7 @@ function StudioRentalPage() {
       <section className="container-page pb-4" dir="rtl">
         <ArrivalDirections className="max-w-4xl mx-auto" variant="colorful" />
       </section>
+      <HomeStudioNote />
       <OptionGate option="site_inspiration" whileLoading>
         <section id="studio-inspiration" className="container-page pb-12 scroll-mt-24">
           <InspirationStrip
@@ -668,13 +671,8 @@ function StudioRentalPage() {
           >
             <X className="h-4 w-4" />
           </button>
-          <video
-            src="/videos/studio-reel.mp4"
-            controls
-            autoPlay
-            playsInline
-            className="w-full max-h-[80vh] rounded-2xl bg-black"
-          />
+          {/* The studio reel, then (while the lifestyle-video switch is on) the house video. */}
+          <ReelModalPlayer studioSrc="/videos/studio-reel.mp4" />
         </div>
       </div>
     )}

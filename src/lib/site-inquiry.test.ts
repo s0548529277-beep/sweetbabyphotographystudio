@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { SITE_INQUIRY_SUBJECT, customerEmailInNotice, isSilentLeadNotice } from "./site-inquiry";
+import { SITE_INQUIRY_QUERY, SITE_INQUIRY_SUBJECT, customerEmailInNotice, isSilentLeadNotice } from "./site-inquiry";
 
 test("site inquiry subjects: real inquiries match, visitor alerts and other mail do not", () => {
   const yes = [
@@ -12,6 +12,7 @@ test("site inquiry subjects: real inquiries match, visitor alerts and other mail
     "💬 הודעה מצ'אט האתר · דנה · 0501234567",
     "✉️ פנייה מטופס יצירת הקשר באתר · דנה · 0501234567",
     "פנייה · צילומים עם מיכל · דנה",
+    "פנייה · הבית כסטודיו לייפסטייל — דנה",
     "מעוניינת במימוש סל לידה — דנה",
     "📞 הודעה מלקוחה בטלפון · 0501234567",
   ];
@@ -50,4 +51,12 @@ test("a lead notice is stored silently only when it goes to the studio mailbox, 
   assert.equal(isSilentLeadNotice(m, "הזמנת סטודיו חדשה · רחל", body), false);
   assert.equal(isSilentLeadNotice(m, "🔥 ליד חם: רחל", body), false);
   assert.equal(isSilentLeadNotice("rachel@example.com", "ליד חדש · צילומים עם מיכל · רחל", body), false);
+});
+
+test("the lifestyle-house request notice is an inquiry notice and is stored silently when it carries the customer's e-mail", () => {
+  const subject = "פנייה · הבית כסטודיו לייפסטייל — רחל";
+  assert.ok(SITE_INQUIRY_SUBJECT.test(subject));
+  assert.ok(SITE_INQUIRY_QUERY.includes("הבית כסטודיו לייפסטייל"));
+  assert.equal(isSilentLeadNotice("m0548529277@gmail.com", subject, "שם: רחל\nמייל: rachel@example.com"), true);
+  assert.equal(isSilentLeadNotice("m0548529277@gmail.com", subject, "שם: רחל\nטלפון: 0501234567"), false);
 });

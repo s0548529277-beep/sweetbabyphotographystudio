@@ -1,6 +1,9 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+/* Lifestyle tint (generated, switched by the class "ls-tint" on <html>): see the block at the end of this file. */
+@import "./components/lifestyle/lifestyle-tint.generated.css";
+@source not "./components/lifestyle/lifestyle-tint.generated.css";
 
 /* Tel Aviv Brutalist — her own purchased font, self-hosted (files in
    public/fonts). Registered directly UNDER THE NAME "DM Serif Display"
@@ -405,4 +408,17 @@ a, button, [role="button"], summary, label, select { touch-action: manipulation;
 /* Phones: the funnel's floating button steps aside while the chat's invitation buttons are showing (set by ChatBot.tsx). */
 @media (max-width: 639px) {
   body[data-chat-nudge="1"] .sb-funnel-float { display: none; }
+}
+
+/* ---------------------------------------------------------------------------
+   Lifestyle tint (added 2026-12-13, "הבית כסטודיו לייפסטייל").
+   The colours themselves live in components/lifestyle/lifestyle-tint.generated.css (imported at the top; made by
+   scripts/gen-lifestyle-tint-css.mjs) and apply only while <html> has the class "ls-tint", which
+   components/lifestyle/LifestyleTint.tsx sets from the options center (lifestyle_master + lifestyle_tint).
+   The rule below only fades the colours in when the class is added after the first paint.
+   --------------------------------------------------------------------------- */
+@media screen and (prefers-reduced-motion: no-preference) {
+  html.ls-tint-fade *, html.ls-tint-fade *::before, html.ls-tint-fade *::after {
+    transition: color 0.8s ease, background-color 0.8s ease, border-color 0.8s ease, fill 0.8s ease, stroke 0.8s ease !important;
+  }
 }

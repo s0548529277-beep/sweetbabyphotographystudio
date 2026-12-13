@@ -27,6 +27,7 @@ import { Analytics } from "@/components/Analytics";
 import { SiteTracking } from "@/lib/site-tracking";
 import { NewsletterPopupGate, OptionGate } from "@/components/OptionGate";
 import { SiteTexts } from "@/components/SiteTexts";
+import { LifestyleTint, lifestyleTintBootScript } from "@/components/lifestyle/LifestyleTint";
 import { supabase } from "@/integrations/supabase/client";
 import { useSiteIcon } from "@/lib/page-images";
 
@@ -125,6 +126,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "apple-touch-icon", href: "/icon-192.png" },
     ],
     scripts: [
+      // Lifestyle tint: sets the class on <html> before the first paint (see components/lifestyle/LifestyleTint.tsx).
+      { children: lifestyleTintBootScript() },
       {
         type: "application/ld+json",
         children: JSON.stringify({
@@ -171,7 +174,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="he" dir="rtl">
+    <html lang="he" dir="rtl" suppressHydrationWarning>
       <head><HeadContent /></head>
       <body>
         {children}
@@ -223,6 +226,7 @@ function RootComponent() {
             </OptionGate>
             {!appScreen && <NewsletterPopupGate />}
             <DynamicFavicon />
+            <LifestyleTint />
             {!appScreen && <SiteTexts />}
             {!appScreen && <CookieConsent />}
             <FunnelDialog />

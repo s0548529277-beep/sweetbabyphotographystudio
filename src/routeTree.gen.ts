@@ -25,6 +25,7 @@ import { Route as CollageTextRouteImport } from './routes/collage-text'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as FeedbackRouteImport } from './routes/feedback'
 import { Route as FrameAppRouteImport } from './routes/frame-app'
+import { Route as LifestyleHomeRouteImport } from './routes/lifestyle-home'
 import { Route as NewbornRouteImport } from './routes/newborn'
 import { Route as OneYearPhotographyRouteImport } from './routes/one-year-photography'
 import { Route as PaymentFailedRouteImport } from './routes/payment-failed'
@@ -96,6 +97,7 @@ import { Route as AuthenticatedAdminGalleryRouteImport } from './routes/_authent
 import { Route as AuthenticatedAdminInspirationRouteImport } from './routes/_authenticated/admin.inspiration'
 import { Route as AuthenticatedAdminItemsRouteImport } from './routes/_authenticated/admin.items'
 import { Route as AuthenticatedAdminLeadsRouteImport } from './routes/_authenticated/admin.leads'
+import { Route as AuthenticatedAdminLifestyleHomeRouteImport } from './routes/_authenticated/admin.lifestyle-home'
 import { Route as AuthenticatedAdminMailChatRouteImport } from './routes/_authenticated/admin.mail-chat'
 import { Route as AuthenticatedAdminNewbornContractTextRouteImport } from './routes/_authenticated/admin.newborn-contract-text'
 import { Route as AuthenticatedAdminNewbornPackagesRouteImport } from './routes/_authenticated/admin.newborn-packages'
@@ -213,6 +215,11 @@ const FeedbackRoute = FeedbackRouteImport.update({
 const FrameAppRoute = FrameAppRouteImport.update({
   id: '/frame-app',
   path: '/frame-app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LifestyleHomeRoute = LifestyleHomeRouteImport.update({
+  id: '/lifestyle-home',
+  path: '/lifestyle-home',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NewbornRoute = NewbornRouteImport.update({
@@ -596,6 +603,12 @@ const AuthenticatedAdminLeadsRoute = AuthenticatedAdminLeadsRouteImport.update({
   path: '/leads',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
+const AuthenticatedAdminLifestyleHomeRoute =
+  AuthenticatedAdminLifestyleHomeRouteImport.update({
+    id: '/lifestyle-home',
+    path: '/lifestyle-home',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminMailChatRoute =
   AuthenticatedAdminMailChatRouteImport.update({
     id: '/mail-chat',
@@ -837,6 +850,7 @@ export interface FileRoutesByFullPath {
   '/contact': typeof ContactRoute
   '/feedback': typeof FeedbackRoute
   '/frame-app': typeof FrameAppRoute
+  '/lifestyle-home': typeof LifestyleHomeRoute
   '/newborn': typeof NewbornRouteWithChildren
   '/one-year-photography': typeof OneYearPhotographyRoute
   '/payment-failed': typeof PaymentFailedRoute
@@ -907,6 +921,7 @@ export interface FileRoutesByFullPath {
   '/admin/inspiration': typeof AuthenticatedAdminInspirationRoute
   '/admin/items': typeof AuthenticatedAdminItemsRoute
   '/admin/leads': typeof AuthenticatedAdminLeadsRoute
+  '/admin/lifestyle-home': typeof AuthenticatedAdminLifestyleHomeRoute
   '/admin/mail-chat': typeof AuthenticatedAdminMailChatRoute
   '/admin/newborn-contract-text': typeof AuthenticatedAdminNewbornContractTextRoute
   '/admin/newborn-packages': typeof AuthenticatedAdminNewbornPackagesRouteWithChildren
@@ -964,6 +979,7 @@ export interface FileRoutesByTo {
   '/contact': typeof ContactRoute
   '/feedback': typeof FeedbackRoute
   '/frame-app': typeof FrameAppRoute
+  '/lifestyle-home': typeof LifestyleHomeRoute
   '/newborn': typeof NewbornRouteWithChildren
   '/one-year-photography': typeof OneYearPhotographyRoute
   '/payment-failed': typeof PaymentFailedRoute
@@ -1033,6 +1049,7 @@ export interface FileRoutesByTo {
   '/admin/inspiration': typeof AuthenticatedAdminInspirationRoute
   '/admin/items': typeof AuthenticatedAdminItemsRoute
   '/admin/leads': typeof AuthenticatedAdminLeadsRoute
+  '/admin/lifestyle-home': typeof AuthenticatedAdminLifestyleHomeRoute
   '/admin/mail-chat': typeof AuthenticatedAdminMailChatRoute
   '/admin/newborn-contract-text': typeof AuthenticatedAdminNewbornContractTextRoute
   '/admin/newborn-packages': typeof AuthenticatedAdminNewbornPackagesRouteWithChildren
@@ -1092,6 +1109,7 @@ export interface FileRoutesById {
   '/contact': typeof ContactRoute
   '/feedback': typeof FeedbackRoute
   '/frame-app': typeof FrameAppRoute
+  '/lifestyle-home': typeof LifestyleHomeRoute
   '/newborn': typeof NewbornRouteWithChildren
   '/one-year-photography': typeof OneYearPhotographyRoute
   '/payment-failed': typeof PaymentFailedRoute
@@ -1162,6 +1180,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/inspiration': typeof AuthenticatedAdminInspirationRoute
   '/_authenticated/admin/items': typeof AuthenticatedAdminItemsRoute
   '/_authenticated/admin/leads': typeof AuthenticatedAdminLeadsRoute
+  '/_authenticated/admin/lifestyle-home': typeof AuthenticatedAdminLifestyleHomeRoute
   '/_authenticated/admin/mail-chat': typeof AuthenticatedAdminMailChatRoute
   '/_authenticated/admin/newborn-contract-text': typeof AuthenticatedAdminNewbornContractTextRoute
   '/_authenticated/admin/newborn-packages': typeof AuthenticatedAdminNewbornPackagesRouteWithChildren
@@ -1221,6 +1240,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/feedback'
     | '/frame-app'
+    | '/lifestyle-home'
     | '/newborn'
     | '/one-year-photography'
     | '/payment-failed'
@@ -1291,6 +1311,7 @@ export interface FileRouteTypes {
     | '/admin/inspiration'
     | '/admin/items'
     | '/admin/leads'
+    | '/admin/lifestyle-home'
     | '/admin/mail-chat'
     | '/admin/newborn-contract-text'
     | '/admin/newborn-packages'
@@ -1348,6 +1369,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/feedback'
     | '/frame-app'
+    | '/lifestyle-home'
     | '/newborn'
     | '/one-year-photography'
     | '/payment-failed'
@@ -1417,6 +1439,7 @@ export interface FileRouteTypes {
     | '/admin/inspiration'
     | '/admin/items'
     | '/admin/leads'
+    | '/admin/lifestyle-home'
     | '/admin/mail-chat'
     | '/admin/newborn-contract-text'
     | '/admin/newborn-packages'
@@ -1475,6 +1498,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/feedback'
     | '/frame-app'
+    | '/lifestyle-home'
     | '/newborn'
     | '/one-year-photography'
     | '/payment-failed'
@@ -1545,6 +1569,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/inspiration'
     | '/_authenticated/admin/items'
     | '/_authenticated/admin/leads'
+    | '/_authenticated/admin/lifestyle-home'
     | '/_authenticated/admin/mail-chat'
     | '/_authenticated/admin/newborn-contract-text'
     | '/_authenticated/admin/newborn-packages'
@@ -1604,6 +1629,7 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   FeedbackRoute: typeof FeedbackRoute
   FrameAppRoute: typeof FrameAppRoute
+  LifestyleHomeRoute: typeof LifestyleHomeRoute
   NewbornRoute: typeof NewbornRouteWithChildren
   OneYearPhotographyRoute: typeof OneYearPhotographyRoute
   PaymentFailedRoute: typeof PaymentFailedRoute
@@ -1769,6 +1795,13 @@ declare module '@tanstack/react-router' {
       path: '/frame-app'
       fullPath: '/frame-app'
       preLoaderRoute: typeof FrameAppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lifestyle-home': {
+      id: '/lifestyle-home'
+      path: '/lifestyle-home'
+      fullPath: '/lifestyle-home'
+      preLoaderRoute: typeof LifestyleHomeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/newborn': {
@@ -2268,6 +2301,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminLeadsRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/lifestyle-home': {
+      id: '/_authenticated/admin/lifestyle-home'
+      path: '/lifestyle-home'
+      fullPath: '/admin/lifestyle-home'
+      preLoaderRoute: typeof AuthenticatedAdminLifestyleHomeRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/mail-chat': {
       id: '/_authenticated/admin/mail-chat'
       path: '/mail-chat'
@@ -2614,6 +2654,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminInspirationRoute: typeof AuthenticatedAdminInspirationRoute
   AuthenticatedAdminItemsRoute: typeof AuthenticatedAdminItemsRoute
   AuthenticatedAdminLeadsRoute: typeof AuthenticatedAdminLeadsRoute
+  AuthenticatedAdminLifestyleHomeRoute: typeof AuthenticatedAdminLifestyleHomeRoute
   AuthenticatedAdminMailChatRoute: typeof AuthenticatedAdminMailChatRoute
   AuthenticatedAdminNewbornContractTextRoute: typeof AuthenticatedAdminNewbornContractTextRoute
   AuthenticatedAdminNewbornPackagesRoute: typeof AuthenticatedAdminNewbornPackagesRouteWithChildren
@@ -2668,6 +2709,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminInspirationRoute: AuthenticatedAdminInspirationRoute,
   AuthenticatedAdminItemsRoute: AuthenticatedAdminItemsRoute,
   AuthenticatedAdminLeadsRoute: AuthenticatedAdminLeadsRoute,
+  AuthenticatedAdminLifestyleHomeRoute: AuthenticatedAdminLifestyleHomeRoute,
   AuthenticatedAdminMailChatRoute: AuthenticatedAdminMailChatRoute,
   AuthenticatedAdminNewbornContractTextRoute:
     AuthenticatedAdminNewbornContractTextRoute,
@@ -2752,6 +2794,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   FeedbackRoute: FeedbackRoute,
   FrameAppRoute: FrameAppRoute,
+  LifestyleHomeRoute: LifestyleHomeRoute,
   NewbornRoute: NewbornRouteWithChildren,
   OneYearPhotographyRoute: OneYearPhotographyRoute,
   PaymentFailedRoute: PaymentFailedRoute,

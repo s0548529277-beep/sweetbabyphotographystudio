@@ -53,6 +53,7 @@ import {
   BookOpen,
   Type,
   Aperture,
+  House,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -92,6 +93,7 @@ const links: NavEntry[] = [
       { to: "/admin/orders", label: "הזמנות", icon: ShoppingBag },
       { to: "/admin/calendar", label: "יומן", icon: CalendarDays },
       { to: "/admin/items", label: "אביזרים", icon: Package },
+      { to: "/admin/lifestyle-home", label: "הבית — לייפסטייל", icon: House, optionKey: "lifestyle_house" },
       { to: "/admin/newborn-packages", label: "ניהול לקוחות", icon: ContactRound, alsoActive: ["/admin/outdoor-packages", "/admin/photo-clients"] },
       { to: "/admin/clients", label: "לקוחות", icon: Users },
       { to: "/admin/leads", label: "לידים ופניות", icon: Target },
@@ -321,7 +323,10 @@ function AdminLayout() {
   // site header/footer are hidden there (always shown on lg: and up).
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const closeMobileNav = () => setMobileNavOpen(false);
-  const { on: optionOn } = useSiteOptions();
+  const { on: rawOptionOn } = useSiteOptions();
+  // The lifestyle-house parts are on only while the master switch AND their own switch are on (see lifestyle-home.ts).
+  const optionOn = (key: string) =>
+    key.startsWith("lifestyle_") && key !== "lifestyle_master" ? rawOptionOn("lifestyle_master") && rawOptionOn(key) : rawOptionOn(key);
 
   // Pages designed as a standalone screen (their own header + back button):
   // rendered full-width, without the site header, sidebar or footer.

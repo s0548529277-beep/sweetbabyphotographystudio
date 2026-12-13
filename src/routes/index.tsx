@@ -26,6 +26,7 @@ import cardMichal from "@/assets/home-card-michal.jpg";
 import cardProps from "@/assets/home-card-props.jpg";
 import cardStudio from "@/assets/home-card-studio.jpg";
 import { HeroLightArch } from "@/components/home-hero-variants";
+import { HomeLifestyleSection } from "@/components/lifestyle/HomeLifestyleSection";
 
 const HERO_SLIDES: string[] = [
   hero0.url,
@@ -211,6 +212,9 @@ function Home() {
           </motion.div>
         </div>
       </section>
+
+      {/* הבית כסטודיו לייפסטייל — a calm panel that leads to /lifestyle-home (switch: "lifestyle_house" in /admin/options) */}
+      <HomeLifestyleSection />
 
       {/* שאלת פתיחה: צלמת או לקוחה → משפך מתאים (can be switched off in /admin/funnel-leads) */}
       <section className="container-page pb-10 md:pb-14" dir="rtl">

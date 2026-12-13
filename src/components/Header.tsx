@@ -11,12 +11,14 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { useLifestyleOn } from "@/components/lifestyle/LifestyleGate";
 
-const nav: { to: string; label: string; hash?: string; soon?: boolean }[] = [
+const nav: { to: string; label: string; hash?: string; soon?: boolean; lifestyle?: boolean }[] = [
   { to: "/", label: "בית" },
   { to: "/newborn", label: "צילומי ניו-בורן" },
   { to: "/studio-photography", label: "צילומים עם מיכל" },
   { to: "/studio-rental", label: "השכרת סטודיו" },
+  { to: "/lifestyle-home", label: "הבית כסטודיו לייפסטייל", lifestyle: true },
   { to: "/rental-catalog", label: "קטלוג אביזרים להשכרה" },
   { to: "/about", label: "אודות ויצירת קשר" },
 ];
@@ -40,6 +42,10 @@ export function Header() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [displayName, setDisplayName] = useState<string>("");
+  // The house link is in the mobile menu only (the desktop row is already full: a 7th item makes it wrap at every width; the home page,
+  // the footer and /studio-rental link to the house instead). It follows the lifestyle switches, kept while the settings load.
+  const house = useLifestyleOn("house");
+  const navItems = nav.filter((n) => !n.lifestyle || house.isLoading || house.on);
   useEffect(() => {
     let mounted = true;
     if (!user) { setDisplayName(""); return; }
@@ -61,7 +67,7 @@ export function Header() {
 
         <nav className="hidden md:flex items-center gap-8 text-[14px] tracking-[0.16em] uppercase">
 
-          {nav.map((n) => (
+          {nav.filter((n) => !n.lifestyle).map((n) => (
             <Link
               key={n.label}
               to={n.to}
@@ -165,7 +171,7 @@ export function Header() {
 
             <SheetContent side="right" className="w-[min(18rem,85vw)] overflow-y-auto">
               <div className="flex flex-col gap-1 pt-8">
-                {nav.map((n) => (
+                {navItems.map((n) => (
                   <Link
                     key={n.label}
                     to={n.to}

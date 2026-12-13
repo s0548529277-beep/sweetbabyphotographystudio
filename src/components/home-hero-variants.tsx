@@ -13,6 +13,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles, ArrowLeft, MapPin, Star, Clock } from "lucide-react";
 import { CountUp } from "@/components/CountUp";
 import { DayGlance } from "@/components/DayGlance";
+import { ReelSequence } from "@/components/lifestyle/ReelSequence";
 // The owner's own gradient-heart artwork (created directly in Drive), not a
 // hand-built recreation — swap this file in @/assets to change it.
 import heartGradient from "@/assets/heart-gradient.png";
@@ -289,15 +290,9 @@ export function HeroLightArch({ slide, setSlide, slides, logo, aspect }: HeroPro
                   the video "here", in the hero arch. autoPlay/muted/loop so
                   it behaves like a moving photo; no pagination dots since
                   there's only the one clip now. */}
-              <video
-                src="/videos/studio-reel.mp4"
-                autoPlay
-                muted
-                loop
-                playsInline
-                preload="auto"
-                className="absolute inset-0 w-full h-full object-cover"
-              />
+              {/* ReelSequence plays the studio reel, then (while the lifestyle-video switch is on and the
+                  file loads) the house video, then starts over; otherwise it is exactly the looping studio reel. */}
+              <ReelSequence studioSrc="/videos/studio-reel.mp4" />
             </div>
             <div className="mt-4 w-full flex items-center justify-between gap-4 rounded-2xl border border-[#2d3d2b]/10 bg-white/70 px-5 py-3.5 text-right">
               <button

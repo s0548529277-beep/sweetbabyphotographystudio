@@ -47,6 +47,7 @@ export const SOURCE_LABEL: Record<string, string> = {
   booking: "שריון סטודיו",
   quiz_photographer: "שאלון אתר הצלמת",
   site_inquiry: "פנייה מהאתר",
+  lifestyle_house: "הבית — לייפסטייל",
   shulamit: "דרך שולמית",
   other: "אחר",
 };
@@ -59,7 +60,7 @@ export type SourceGroupKey = "phone" | "quiz" | "funnel" | "chat" | "form" | "em
  * The source chips of the filter row. The real `source` values are grouped like this:
  *  - טלפון = phone; שאלון = quiz_photographer (the quiz of the photographer site); משפך = funnel (the studio funnels);
  *  - צ'אט = whatsapp (the site chat's notices share the value site_inquiry with the forms, so they sit under טופס);
- *  - טופס = site_form, site_inquiry, photography_request; מייל = email;
+ *  - טופס = site_form, site_inquiry, photography_request, lifestyle_house (בקשת הבית כסטודיו לייפסטייל); מייל = email;
  *  - אחר = everything else (unfinished booking, studio hold, via Shulamit, other, any value not listed).
  */
 export const SOURCE_GROUPS: { key: SourceGroupKey; label: string; sources: string[] }[] = [
@@ -67,7 +68,7 @@ export const SOURCE_GROUPS: { key: SourceGroupKey; label: string; sources: strin
   { key: "quiz", label: "שאלון", sources: ["quiz_photographer"] },
   { key: "funnel", label: "משפך", sources: ["funnel"] },
   { key: "chat", label: "צ'אט", sources: ["whatsapp"] },
-  { key: "form", label: "טופס", sources: ["site_form", "site_inquiry", "photography_request"] },
+  { key: "form", label: "טופס", sources: ["site_form", "site_inquiry", "photography_request", "lifestyle_house"] },
   { key: "email", label: "מייל", sources: ["email"] },
   { key: "other", label: "אחר", sources: [] },
 ];

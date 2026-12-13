@@ -1,6 +1,7 @@
 import { whatsAppLink } from "@/components/WhatsAppFloat";
 import logo from "@/assets/logo-peach.png";
 import { Link } from "@tanstack/react-router";
+import { LifestyleGate } from "@/components/lifestyle/LifestyleGate";
 import { NewsletterSignup } from "@/components/NewsletterSignup";
 import { InstallAppButton } from "@/components/InstallAppButton";
 import { useSiteOptions } from "@/lib/use-site-options";
@@ -19,6 +20,11 @@ export function Footer() {
             <p className="text-background/70 text-sm mt-4 max-w-sm leading-relaxed">
               סטודיו Sweetbaby — היצירה הראשונה שלי. מעל 400 אביזרים מעוצבים להשכרה לצילומי ניוברן, גיל שנה, חלאקה ומשפחה.
             </p>
+            <LifestyleGate part="house" whileLoading>
+              <Link to="/lifestyle-home" className="mt-3 inline-block py-1 text-sm text-background/85 underline decoration-background/30 underline-offset-4 transition-colors hover:text-background">
+                הבית כסטודיו לייפסטייל
+              </Link>
+            </LifestyleGate>
           </div>
           <div className="md:col-span-3 text-sm space-y-2">
             <h4 className="text-[10px] tracking-[0.35em] uppercase text-sand mb-4">Contact</h4>

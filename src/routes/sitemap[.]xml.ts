@@ -79,6 +79,17 @@ export const Route = createFileRoute("/sitemap.xml")({
           // Unreadable settings = defaults = the page stays listed.
         }
 
+        // The lifestyle-house page is listed only while its switch (and the master switch) is on; off = the page redirects home.
+        try {
+          const { loadSiteOptions } = await import("@/lib/site-options.server");
+          const { lifestyleOn } = await import("@/lib/lifestyle-home");
+          if (lifestyleOn(await loadSiteOptions(), "house")) {
+            entries.push({ path: "/lifestyle-home", changefreq: "weekly", priority: "0.8" });
+          }
+        } catch {
+          // Unreadable settings = not listed (the new page is only announced once the settings are readable).
+        }
+
         // The information pages (accessibility statement, website regulations, testimonials) are off by default: listed only while their switch is on.
         try {
           const { loadSiteOptions } = await import("@/lib/site-options.server");
