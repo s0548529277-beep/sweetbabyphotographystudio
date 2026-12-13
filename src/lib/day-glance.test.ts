@@ -8,6 +8,9 @@ import {
   israelDateIso,
   israelMinutesOfDay,
   monthOfIso,
+  metNoUrl,
+  metSymbolToWmo,
+  parseMetNo,
   parseOpenMeteo,
   seasonOfMonth,
   SPOTS_NOTE,
@@ -107,4 +110,40 @@ test("photo spots exist only for the months we have sources for, and are real sh
   assert.match(SEASONS[1].spots!.join(" "), /בית גוברין/);
   assert.match(SPOTS_NOTE, /דיווחי פריחה/);
   assert.equal(seasonOfMonth(6).spots, undefined);
+});
+
+test("MET Norway answer is read into the same weather shape", () => {
+  const ok = parseMetNo({
+    properties: {
+      timeseries: [
+        {
+          data: {
+            instant: { details: { air_temperature: 14.3 } },
+            next_1_hours: { summary: { symbol_code: "partlycloudy_day" }, details: {} },
+          },
+        },
+      ],
+    },
+  });
+  assert.deepEqual(ok, { temp: 14, feels: null, code: 2, isDay: true, rainChance: null });
+  // falls back to the longer outlook when there is no 1-hour symbol; night is read from the suffix
+  const night = parseMetNo({
+    properties: { timeseries: [{ data: { instant: { details: { air_temperature: 8.6 } }, next_6_hours: { summary: { symbol_code: "clearsky_night" } } } }] },
+  });
+  assert.equal(night?.temp, 9);
+  assert.equal(night?.isDay, false);
+  assert.equal(night?.code, 0);
+  assert.equal(parseMetNo(null), null);
+  assert.equal(parseMetNo({ properties: { timeseries: [] } }), null);
+  assert.equal(parseMetNo({ properties: { timeseries: [{ data: { instant: { details: {} } } }] } }), null);
+  assert.equal(parseMetNo({ properties: { timeseries: [{ data: { instant: { details: { air_temperature: 10 } } } }] } }), null);
+});
+
+test("MET Norway symbols map to codes the strip can describe", () => {
+  assert.deepEqual(metSymbolToWmo("clearsky_day"), { code: 0, isDay: true });
+  assert.deepEqual(metSymbolToWmo("lightrainshowers_night"), { code: 80, isDay: false });
+  assert.deepEqual(metSymbolToWmo("heavyrainandthunder"), { code: 95, isDay: true });
+  assert.deepEqual(metSymbolToWmo("snowshowersandthunder_day"), { code: 95, isDay: true });
+  assert.equal(describeWeather(metSymbolToWmo("somethingnew_day").code, true).text, "מזג אוויר משתנה");
+  assert.match(metNoUrl(), /^https:\/\/api\.met\.no\/weatherapi\/locationforecast\/2\.0\/compact\?lat=31\.747&lon=34\.988$/);
 });

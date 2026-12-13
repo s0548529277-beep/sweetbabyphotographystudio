@@ -195,6 +195,66 @@ export function parseOpenMeteo(json: unknown): WeatherNow | null {
   };
 }
 
+// ── Second source: MET Norway (free, no key; it only asks for a User-Agent that names the site). The server tries it
+// when Open-Meteo does not answer, e.g. when many sites on the same hosting address share Open-Meteo's free limit. ──
+
+export function metNoUrl(lat: number = GLANCE_PLACE.lat, lon: number = GLANCE_PLACE.lon): string {
+  return `https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`;
+}
+
+/** MET Norway symbol name (without _day / _night) -> the nearest WMO code that describeWeather knows. */
+const MET_SYMBOL_TO_WMO: Record<string, number> = {
+  clearsky: 0,
+  fair: 1,
+  partlycloudy: 2,
+  cloudy: 3,
+  fog: 45,
+  lightrain: 61,
+  rain: 63,
+  heavyrain: 65,
+  lightrainshowers: 80,
+  rainshowers: 81,
+  heavyrainshowers: 82,
+  lightsleet: 67,
+  sleet: 67,
+  heavysleet: 67,
+  lightsleetshowers: 67,
+  sleetshowers: 67,
+  heavysleetshowers: 67,
+  lightsnow: 71,
+  snow: 73,
+  heavysnow: 75,
+  lightsnowshowers: 85,
+  snowshowers: 85,
+  heavysnowshowers: 86,
+};
+
+/** "partlycloudy_day" -> { code: 2, isDay: true }. Thunder in any form = 95; an unknown name = code 4 (shown as "changing weather"). */
+export function metSymbolToWmo(symbol: string): { code: number; isDay: boolean } {
+  const isDay = !/_night$/.test(symbol);
+  const base = symbol.replace(/_(day|night|polartwilight)$/, "");
+  if (base.includes("thunder")) return { code: 95, isDay };
+  return { code: MET_SYMBOL_TO_WMO[base] ?? 4, isDay };
+}
+
+/** Reads a MET Norway "compact" answer (first hour). No feels-like and no rain chance in this answer, so both stay null. */
+export function parseMetNo(json: unknown): WeatherNow | null {
+  const list = (json as { properties?: { timeseries?: unknown } } | null)?.properties?.timeseries;
+  if (!Array.isArray(list) || list.length === 0) return null;
+  const data = (list[0] as { data?: Record<string, unknown> } | null)?.data;
+  if (!data || typeof data !== "object") return null;
+  const temp = num((data.instant as { details?: Record<string, unknown> } | undefined)?.details?.air_temperature);
+  if (temp === null) return null;
+  const sym = (key: string) =>
+    ((data[key] as { summary?: { symbol_code?: unknown } } | undefined)?.summary?.symbol_code) as unknown;
+  const symbol = [sym("next_1_hours"), sym("next_6_hours"), sym("next_12_hours")].find(
+    (v): v is string => typeof v === "string" && v.length > 0,
+  );
+  if (!symbol) return null;
+  const { code, isDay } = metSymbolToWmo(symbol);
+  return { temp: Math.round(temp), feels: null, code, isDay, rainChance: null };
+}
+
 /** WMO weather code -> emoji + Hebrew words. */
 export function describeWeather(code: number, isDay: boolean = true): { emoji: string; text: string } {
   if (code === 0) return { emoji: isDay ? "☀️" : "🌙", text: "שמיים בהירים" };
