@@ -275,25 +275,26 @@
   --bone: #ede0d6;
   --sand: #ede0d6;
   --sand-deep: #9c6f5e;
-  --ink: #3e3029;
-  --ink-soft: #6e5e52;
+  --ink: #2d3d2b;
+  --ink-soft: #5b6f58;
+  --sage: #a8c4a2;
   --background: #f5efe8;
   --foreground: #3e3029;
   --card: #fffcf9;
   --card-foreground: #3e3029;
   --popover: #fffcf9;
   --popover-foreground: #3e3029;
-  --primary: #3e3029;
-  --primary-foreground: #ffffff;
+  --primary: #2d3d2b;
+  --primary-foreground: #f5efe8;
   --secondary: #ede0d6;
   --secondary-foreground: #3e3029;
   --muted: #f2e8e1;
   --muted-foreground: #6e5e52;
-  --accent: #ede0d6;
-  --accent-foreground: #3e3029;
+  --accent: #e4ece0;
+  --accent-foreground: #2d3d2b;
   --border: #e8d8ce;
   --input: #e8d8ce;
-  --ring: #3e3029;
+  --ring: #2d3d2b;
   --shadow-soft: 0 24px 48px -32px rgb(80 50 40 / 0.14);
   --shadow-card: 0 8px 24px -16px rgb(80 50 40 / 0.10);
   --gradient-hero: linear-gradient(135deg, #f5efe8 0%, #ede0d6 100%);
@@ -302,6 +303,10 @@
 }
 /* In the base layer, like the site's own heading rule, so a font-weight / tracking utility on a heading still wins. */
 @layer base {
+  .michal-font h1 { font-weight: 300; letter-spacing: 0; }
+  .michal-font h2,
+  .michal-font h3,
+  .michal-font h4 { font-weight: 400; letter-spacing: 0.005em; }
   .theme-michal h1,
   .theme-michal h2,
   .theme-michal h3,
@@ -312,8 +317,9 @@
   }
 }
 
-/* /lifestyle-home: the photographer's type on the page itself (header and footer of the site stay as they are). */
-.house-page {
+/* /lifestyle-home and /studio-rental: the photographer's type on the page itself (header and footer of the site stay as they are). */
+.house-page,
+.michal-font {
   --font-display: "Montserrat", "Rubik", "Heebo", ui-sans-serif, system-ui, sans-serif;
   --font-body: "Montserrat", "Rubik", "Heebo", ui-sans-serif, system-ui, sans-serif;
   font-family: var(--font-body);

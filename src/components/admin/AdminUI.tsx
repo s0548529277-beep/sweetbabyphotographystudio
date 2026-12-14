@@ -150,12 +150,15 @@ export function AdminChips<K extends string>({
   value,
   onChange,
   wrap = false,
+  onDark = false,
 }: {
   items: ChipItem<K>[];
   value: K;
   onChange: (key: K) => void;
   /** many chips: wrap onto several lines instead of one scrolling row */
   wrap?: boolean;
+  /** chips sitting on a dark green band (cream pill when selected) */
+  onDark?: boolean;
 }) {
   return (
     <div className={`flex gap-2 ${wrap ? "flex-wrap" : "overflow-x-auto pb-1"}`} role="tablist">
@@ -169,14 +172,18 @@ export function AdminChips<K extends string>({
             aria-selected={active}
             onClick={() => onChange(it.key)}
             className={`flex shrink-0 items-center gap-2 rounded-full border px-4 py-1.5 text-sm transition-colors ${
-              active
-                ? "border-primary bg-primary text-primary-foreground shadow-sm"
-                : "border-primary/10 bg-card text-foreground hover:bg-cream"
+              onDark
+                ? active
+                  ? "border-primary-foreground bg-primary-foreground text-primary shadow-sm"
+                  : "border-primary-foreground/25 bg-transparent text-primary-foreground/85 hover:bg-primary-foreground/10"
+                : active
+                  ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                  : "border-primary/10 bg-card text-foreground hover:bg-cream"
             }`}
           >
             {it.label}
             {it.count !== undefined && (
-              <span className={`text-xs ${active ? "text-primary-foreground/80" : "text-muted-foreground"}`}>{it.count}</span>
+              <span className={`text-xs ${onDark ? (active ? "text-primary/70" : "text-primary-foreground/70") : active ? "text-primary-foreground/80" : "text-muted-foreground"}`}>{it.count}</span>
             )}
           </button>
         );

@@ -343,7 +343,7 @@ function StudioRentalPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#f8ede4] text-[#2d3d2b]" style={{ fontFamily: "'Fira Sans', sans-serif" }}>
+    <div className="michal-font min-h-screen flex flex-col bg-[#f8ede4] text-[#2d3d2b]" style={{ fontFamily: "var(--font-body)" }}>
       <Header />
 
       {/* HERO */}
@@ -382,7 +382,7 @@ function StudioRentalPage() {
               <Star className="h-3.5 w-3.5 fill-[#a8c4a2] text-[#a8c4a2]" />
               <span className="text-[15px] tracking-[0.18em] uppercase text-[#2d3d2b]/70 font-medium">Studio Rental · בית שמש</span>
             </div>
-            <h1 className="mt-4 text-[2.4rem] leading-[1.05] md:text-[3.6rem] md:leading-[1] text-[#2d3d2b]" style={{ fontFamily: "'DM Serif Display', serif" }}>
+            <h1 className="mt-4 text-[2.4rem] leading-[1.05] md:text-[3.6rem] md:leading-[1] text-[#2d3d2b]" style={{ fontFamily: "var(--font-display)" }}>
               השכרת <em className="not-italic text-[#6b8a63]">סטודיו</em> לצילום בבית שמש
             </h1>
             <p className="mt-3 text-base text-[#2d3d2b]/75 max-w-2xl leading-relaxed">
@@ -420,7 +420,7 @@ function StudioRentalPage() {
               <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[#e8b4bc] px-3 py-0.5 text-xs font-bold">
                 <Coffee className="h-3.5 w-3.5" /> חדש
               </span>
-              <h2 id="family-room-title" className="mt-2 text-2xl" style={{ fontFamily: "'DM Serif Display', serif" }}>
+              <h2 id="family-room-title" className="mt-2 text-2xl" style={{ fontFamily: "var(--font-display)" }}>
                 חדר משפחה בסטודיו
               </h2>
               <p className="mt-2 text-sm text-[#2d3d2b]/80 leading-relaxed">
@@ -448,9 +448,9 @@ function StudioRentalPage() {
           >
             <div>
               <div className="text-[14px] tracking-[0.16em] uppercase text-[#6b8a63] mb-1">01 · Flexible</div>
-              <h3 className="text-lg text-[#2d3d2b]" style={{ fontFamily: "'DM Serif Display', serif" }}>שעתי גמיש</h3>
+              <h3 className="text-lg text-[#2d3d2b]" style={{ fontFamily: "var(--font-display)" }}>שעתי גמיש</h3>
               <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-2xl text-[#2d3d2b]" style={{ fontFamily: "'DM Serif Display', serif" }}>₪180</span>
+                <span className="text-2xl text-[#2d3d2b]" style={{ fontFamily: "var(--font-display)" }}>₪180</span>
                 <span className="text-xs text-[#2d3d2b]/60">/ שעה ראשונה</span>
               </div>
               <p className="mt-2 text-[14px] text-[#2d3d2b]/75">כל שעה נוספת 100 ₪ · חצאי שעות בחישוב יחסי · מינימום שעה</p>
@@ -470,9 +470,9 @@ function StudioRentalPage() {
                 <div className="text-[14px] tracking-[0.16em] uppercase text-[#6b8a63] mb-1">02 · Newborn</div>
                 <span className="text-[9px] tracking-[0.2em] uppercase bg-[#2d3d2b] text-[#f8ede4] px-2 py-0.5 rounded-full font-semibold">ניוברן</span>
               </div>
-              <h3 className="text-lg" style={{ fontFamily: "'DM Serif Display', serif" }}>מבצע ניו-בורן 3 שעות</h3>
+              <h3 className="text-lg" style={{ fontFamily: "var(--font-display)" }}>מבצע ניו-בורן 3 שעות</h3>
               <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-2xl" style={{ fontFamily: "'DM Serif Display', serif" }}>₪320</span>
+                <span className="text-2xl" style={{ fontFamily: "var(--font-display)" }}>₪320</span>
                 <span className="text-xs text-[#2d3d2b]/60">/ 3 שעות</span>
               </div>
               <p className="mt-2 text-[14px] text-[#2d3d2b]/80">3 שעות רצופות בין 11:00 ל-20:00 · לצילומי ניו-בורן בלבד · חיסכון משמעותי מול תעריף שעתי</p>
@@ -508,7 +508,7 @@ function StudioRentalPage() {
           <div className="px-4 py-6 md:px-6 md:py-9">
             <div className="text-center">
               <div className="text-[15px] tracking-[0.18em] uppercase text-[#6b8a63] mb-2">Booking Process</div>
-              <h2 className="text-2xl md:text-3xl text-[#2d3d2b]" style={{ fontFamily: "'DM Serif Display', serif" }}>
+              <h2 className="text-2xl md:text-3xl text-[#2d3d2b]" style={{ fontFamily: "var(--font-display)" }}>
                 איך קובעים תור? 3 שלבים
               </h2>
               <p className="mt-2 text-sm text-[#2d3d2b]/70 max-w-xl mx-auto leading-relaxed">
@@ -543,7 +543,7 @@ function StudioRentalPage() {
               ].map((s) => (
                 <div key={s.n} className={`rounded-2xl border border-[#2d3d2b]/10 bg-gradient-to-br ${s.bg} p-5`}>
                   <div className="text-[14px] tracking-[0.18em] uppercase text-[#6b8a63] mb-1">Step {s.n}</div>
-                  <h3 className="text-lg text-[#2d3d2b]" style={{ fontFamily: "'DM Serif Display', serif" }}>{s.title}</h3>
+                  <h3 className="text-lg text-[#2d3d2b]" style={{ fontFamily: "var(--font-display)" }}>{s.title}</h3>
                   <p className="mt-1.5 text-[15px] text-[#2d3d2b]/75 leading-relaxed">{s.desc}</p>
                 </div>
               ))}
@@ -585,7 +585,7 @@ function StudioRentalPage() {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex-1 min-w-[240px]">
               <div className="text-[15px] tracking-[0.18em] uppercase text-[#6b8a63] mb-1">Add-on · חינם</div>
-              <h4 className="text-xl" style={{ fontFamily: "'DM Serif Display', serif" }}>צריכה גם אביזרים?</h4>
+              <h4 className="text-xl" style={{ fontFamily: "var(--font-display)" }}>צריכה גם אביזרים?</h4>
               <p className="text-sm text-[#2d3d2b]/80 mt-1 leading-relaxed">
                 <strong>כל האביזרים שבסטודיו עומדים לרשותך בזמן ההשכרה, ללא תוספת תשלום</strong> <ColorHeart kind="bot" />
                 לפחות 90% מאביזרי הקטלוג נמצאים בסטודיו בכל רגע (חלק קטן עשוי להיות בהשכרה חיצונית).
@@ -620,7 +620,7 @@ function StudioRentalPage() {
         <div className="max-w-3xl mx-auto">
           <div className="text-center mb-6">
             <div className="text-xs tracking-[0.3em] uppercase text-[#6b8a63] font-medium mb-2">שאלות נפוצות</div>
-            <h2 className="text-3xl md:text-4xl text-[#2d3d2b]" style={{ fontFamily: "'DM Serif Display', serif" }}>
+            <h2 className="text-3xl md:text-4xl text-[#2d3d2b]" style={{ fontFamily: "var(--font-display)" }}>
               לפני שמשריינים
             </h2>
           </div>
@@ -690,7 +690,7 @@ function StudioRentalPage() {
             transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
             className="bg-[#f8ede4] rounded-[1.75rem] px-4 py-5 md:px-6 md:py-8 max-w-3xl w-full max-h-[94vh] overflow-y-auto relative shadow-2xl"
             onClick={(e) => e.stopPropagation()}
-            style={{ fontFamily: "'Fira Sans', sans-serif" }}
+            style={{ fontFamily: "var(--font-body)" }}
           >
             <button
               onClick={() => setShowForm(false)}
@@ -701,7 +701,7 @@ function StudioRentalPage() {
             </button>
 
             <div className="text-[15px] tracking-[0.18em] uppercase text-[#6b8a63] mb-2">Coordination</div>
-            <h2 className="text-2xl md:text-3xl text-[#2d3d2b]" style={{ fontFamily: "'DM Serif Display', serif" }}>
+            <h2 className="text-2xl md:text-3xl text-[#2d3d2b]" style={{ fontFamily: "var(--font-display)" }}>
               הסכם תיאום ציפיות
             </h2>
             {editBooking ? (
@@ -719,7 +719,7 @@ function StudioRentalPage() {
 
             {/* RULES — full agreement text */}
             <div className="mt-5 bg-white rounded-2xl border border-[#2d3d2b]/10 p-4 md:p-5 max-h-72 overflow-y-auto">
-              <h3 className="text-lg text-[#2d3d2b] mb-3" style={{ fontFamily: "'DM Serif Display', serif" }}>
+              <h3 className="text-lg text-[#2d3d2b] mb-3" style={{ fontFamily: "var(--font-display)" }}>
                 כללי הסטודיו — לקריאה לפני האישור
               </h3>
               <div className="grid gap-4">

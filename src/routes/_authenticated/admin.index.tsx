@@ -292,10 +292,10 @@ function IncomeSummary() {
   const periodLabel = period === "month" ? "החודש" : period === "year" ? "השנה" : "מאז ומעולם";
 
   return (
-    <div className="rounded-3xl border border-primary/10 bg-card p-5 shadow-sm sm:p-6">
+    <div className="rounded-3xl bg-primary p-5 text-primary-foreground shadow-sm sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 text-sm text-muted-foreground">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
+        <div className="flex items-center gap-2.5 text-sm text-primary-foreground/80">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary-foreground/15 text-primary-foreground">
             <Wallet className="h-4 w-4" />
           </span>
           כמה נכנס {periodLabel}
@@ -308,9 +308,10 @@ function IncomeSummary() {
           ]}
           value={period}
           onChange={setPeriod}
+          onDark
         />
       </div>
-      <Link to="/admin/finance" className="mt-4 block font-display text-5xl leading-none text-primary hover:opacity-80">
+      <Link to="/admin/finance" className="mt-4 block font-display text-5xl leading-none text-primary-foreground hover:opacity-80">
         {q.isLoading ? "…" : ils(total)}
       </Link>
       <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
@@ -319,16 +320,16 @@ function IncomeSummary() {
           { icon: Package, label: "אביזרים", value: props, to: "/admin/orders" },
           { icon: Home, label: "סטודיו", value: studio, to: "/admin/calendar" },
         ].map((s) => (
-          <Link key={s.label} to={s.to} className="min-w-0 rounded-2xl border border-primary/5 bg-cream/50 p-3 transition-colors hover:bg-cream">
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <Link key={s.label} to={s.to} className="min-w-0 rounded-2xl border border-primary-foreground/10 bg-primary-foreground/10 p-3 transition-colors hover:bg-primary-foreground/20">
+            <div className="flex items-center gap-1.5 text-xs text-primary-foreground/75">
               <s.icon className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">{s.label}</span>
             </div>
-            <div className="mt-1.5 truncate font-display text-lg text-forest">{q.isLoading ? "…" : ils(s.value)}</div>
+            <div className="mt-1.5 truncate font-display text-lg text-primary-foreground">{q.isLoading ? "…" : ils(s.value)}</div>
           </Link>
         ))}
       </div>
       {other > 0 && (
-        <div className="mt-4 text-[11px] text-muted-foreground">
+        <div className="mt-4 text-[11px] text-primary-foreground/70">
           הסכום הגדול כולל גם {ils(other)} מצילומים אחרים והכנסות ידניות.
         </div>
       )}
