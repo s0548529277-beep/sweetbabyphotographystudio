@@ -3,7 +3,7 @@ import cv2, numpy as np, math, os, sys, subprocess, random
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 W,H,FPS=1080,int(os.environ.get('VH','1920')),30
 F45=(H==1350)
-E=2/7
+E=0.25
 PH='/home/claude/sweetbabyphotographystudio/public/lifestyle/photos/'
 REPO='/home/claude/sweetbabyphotographystudio/'
 FB='/tmp/vid/TelAviv-Bold.ttf'; FR='/tmp/vid/TelAviv-Regular.ttf'; FL='/tmp/vid/TelAviv-Light.ttf'
@@ -155,7 +155,7 @@ def motion_blur(frame,k):
 
 # ---------- timeline helpers
 def Et(k): return k*E
-HITS=[0.0]+[Et(k) for k in (7,14,18,21,25,28,32,35,39,42,46,49)]+[Et(49+i) for i in range(1,14)]+[Et(k) for k in (63,70,77,84,91,98)]
+HITS=[0.0]+[Et(k) for k in (8,16,20,24,28,32,36,40,44,48,52,56)]+[Et(56+i) for i in range(1,16)]+[Et(k) for k in (72,80,88,96,104,112)]
 def hit_amount(t,tau=0.11):
     a=0.0
     for h in HITS:
@@ -172,7 +172,7 @@ LY=(dict(dots=150,numx=W-110,numy=260,namey=1470,names=230,tagy=1765,tags=56,flt
 # ---------- scenes
 FLURRY=['boho-09-overhead-newborn.jpg','details-1.jpg','piano-09-baby-on-rug.jpg','boho-08-twirl.jpg','piano-01-family-newborn-white-wall.jpg',
         'boho-02-toddler-binoculars.jpg','piano-06-overhead-three-kids.jpg','boho-12-portrait.jpg','duvet-04-face-to-face.jpg','boho-06-baby-rattan-chair.jpg',
-        'family-shoulders.jpg','boho-17-overhead-binoculars.jpg','piano-03-overhead-white-wall.jpg','pouf-baby.jpg']
+        'family-shoulders.jpg','boho-17-overhead-binoculars.jpg','piano-03-overhead-white-wall.jpg','pouf-baby.jpg','sofa-07-girl-crawling.jpg','boho-03-sister-baby-chair.jpg']
 FOCUS={'duvet-04-face-to-face.jpg':(0.42,0.5),'piano-09-baby-on-rug.jpg':(0.60,0.5),'boho-09-overhead-newborn.jpg':(0.35,0.45),
        'piano-06-overhead-three-kids.jpg':(0.38,0.5),'piano-03-overhead-white-wall.jpg':(0.45,0.5),'boho-17-overhead-binoculars.jpg':(0.5,0.5),
        'details-1.jpg':(0.5,0.5),'piano-01-family-newborn-white-wall.jpg':(0.5,0.45),'family-shoulders.jpg':(0.5,0.4),'boho-12-portrait.jpg':(0.5,0.38),
@@ -196,9 +196,9 @@ def dots(frame,idx,n=5,y=150,cx=W/2):
 
 def S_hook(t):
     lt=t
-    second=t>=Et(7)
-    if not second: name,l0,d='piano-08-baby-curtain-blue.jpg',0,Et(7)
-    else: name,l0,d='piano-11-toddler-leg-raised-curtain.jpg',Et(7),Et(7)
+    second=t>=Et(8)
+    if not second: name,l0,d='piano-08-baby-curtain-blue.jpg',0,Et(8)
+    else: name,l0,d='piano-11-toddler-leg-raised-curtain.jpg',Et(8),Et(8)
     pu=0.09*hit_amount(t,0.12)
     f=photo(name,lt-l0,d,1.02,1.14,(0.0,-0.04),punch=pu,rot=(1.2*math.sin(lt*3.0)*hit_amount(t,0.18)))
     f=shade(f,GRAD_TB)
@@ -207,10 +207,10 @@ def S_hook(t):
     sub=txt('באור טבעי  ·  להשכרה',74,SAND,FR,shadow=0.5,max_w=900)
     if F45:
         if not second: y1,y2,ys,yl=760,1020,1170,1225; t0=0.0
-        else: y1,y2,ys,yl=520,780,930,985; t0=Et(7)
+        else: y1,y2,ys,yl=520,780,930,985; t0=Et(8)
     else:
         if not second: y1,y2,ys,yl=1170,1450,1640,1700; t0=0.0
-        else: y1,y2,ys,yl=300,580,760,820; t0=Et(7)
+        else: y1,y2,ys,yl=300,580,760,820; t0=Et(8)
     for spr,tt0,y,sg in ((w1,t0+0.05,y1,-4),(w2,t0+0.05+Et(1.5),y2,4)):
         p=clamp01((t-tt0)/0.34)
         if p>0:
@@ -227,10 +227,10 @@ def S_hook(t):
     return f
 
 CORNERS=[
- ('piano',['piano-12-toddler-keys-curtain.jpg','piano-02-kids-newborn-white-wall.jpg'],'הפסנתר\nהלבן','פסנתר לבן על שטיח כחול-אפור',14,18,21),
- ('sofa',['sofa-01-girl-upside-down.jpg','sofa-03-mother-baby-curtain.jpg'],'פינת\nהספה','ספה קרם עגולה, קיר אפרפר',21,25,28),
- ('window',['curtain-1.jpg','curtain-2.jpg'],'חלון\nהאור','וילון שקוף גבוה ואור רך',28,32,35),
- ('balcony',['boho-07-girl-reaching-shelf.jpg','boho-08-twirl.jpg'],'המרפסת\nבוהו שיק','ראטן, במבוק ודקלים על ריצוף עץ',35,39,42),
+ ('piano',['piano-12-toddler-keys-curtain.jpg','piano-02-kids-newborn-white-wall.jpg'],'הפסנתר\nהלבן','פסנתר לבן על שטיח כחול-אפור',16,20,24),
+ ('sofa',['sofa-01-girl-upside-down.jpg','sofa-03-mother-baby-curtain.jpg'],'פינת\nהספה','ספה קרם עגולה, קיר אפרפר',24,28,32),
+ ('window',['curtain-1.jpg','curtain-2.jpg'],'חלון\nהאור','וילון שקוף גבוה ואור רך',32,36,40),
+ ('balcony',['boho-07-girl-reaching-shelf.jpg','boho-08-twirl.jpg'],'המרפסת\nבוהו שיק','ראטן, במבוק ודקלים על ריצוף עץ',40,44,48),
 ]
 def S_corner(t,ci):
     key,ph,name,tag,e0,e1,e2=CORNERS[ci]
@@ -258,7 +258,7 @@ def S_corner(t,ci):
     return f
 
 def S_duvet(t):
-    e0,e1,e2=42,46,49
+    e0,e1,e2=48,52,56
     t0,t1,t2=Et(e0),Et(e1),Et(e2)
     first=t<t1
     nm='duvet-01-sister-holding-newborn.jpg' if first else 'duvet-03-sleeping-overhead.jpg'
@@ -280,7 +280,7 @@ def S_duvet(t):
     return f
 
 def S_flurry(t):
-    k=int((t-Et(49))/E); k=max(0,min(13,k)); lt=(t-Et(49))-k*E
+    k=int((t-Et(56))/E); k=max(0,min(15,k)); lt=(t-Et(56))-k*E
     nm=FLURRY[k]
     sh=(random.Random(k).uniform(-10,10),random.Random(k+99).uniform(-8,8))
     f=photo(nm,lt,E,1.0,1.10,(random.Random(k+5).uniform(-.03,.03),0),punch=0.05*hit_amount(t,0.07),dx=sh[0]*hit_amount(t,0.1),dy=sh[1]*hit_amount(t,0.1),rot=random.Random(k+7).uniform(-1.3,1.3))
@@ -288,14 +288,14 @@ def S_flurry(t):
     if lt<2/FPS: f=(f.astype(np.float32)*(0.25+0.375*(lt*FPS))).astype(np.uint8)
     f=shade(f,GRAD_TB)
     # big words across the flurry
-    if t<Et(56): a=txt('כל פינה',LY['flz'],CREAM,FB,shadow=0.65,max_w=980); pp=clamp01((t-Et(49))/0.3)
-    else: a=txt('אור אחר',LY['flz'],CREAM,FB,shadow=0.65,max_w=980); pp=clamp01((t-Et(56))/0.3)
+    if t<Et(64): a=txt('כל פינה',LY['flz'],CREAM,FB,shadow=0.65,max_w=980); pp=clamp01((t-Et(56))/0.3)
+    else: a=txt('אור אחר',LY['flz'],CREAM,FB,shadow=0.65,max_w=980); pp=clamp01((t-Et(64))/0.3)
     blit(f,a,W/2,LY['flt'],1+0.15*(1-ease_out(pp)),ease_out(clamp01(pp*2)))
     # counter 01..14
     c=txt('%02d'%(k+1),64,SAND,FR,rtl=False,shadow=0.5,pad=8); blit(f,c,LY['flc'][0],LY['flc'][1],1.0,1.0)
     return f
 
-PRICES=[('חצי שעה',180,1,63),('שעה',250,2,70),('שעה וחצי',330,3,77),('שעתיים',410,4,84)]
+PRICES=[('חצי שעה',180,1,72),('שעה',250,2,80),('שעה וחצי',330,3,88),('שעתיים',410,4,96)]
 PBG=['piano-09-baby-on-rug.jpg','duvet-03-sleeping-overhead.jpg','boho-09-overhead-newborn.jpg','piano-06-overhead-three-kids.jpg']
 PCOL=[(156,111,94),(45,61,43),(112,78,66),(62,48,41)]
 def ruler(f,filled,p_anim,y=None):
@@ -359,7 +359,7 @@ def paste(frame,img,m,x,y,alpha=1.0):
     frame[y0:y1,x0:x1]=np.clip(roi*(1-a)+img[y0-y:y1-y,x0-x:x1-x].astype(np.float32)*a,0,255).astype(np.uint8)
 
 def S_combo(t):
-    t0=Et(91); lt=t-t0
+    t0=Et(104); lt=t-t0
     f=np.zeros((H,W,3),np.uint8); f[:]=bgr(FOREST)
     glow=np.clip(1-((yy-H*0.35)/(H*0.5))**2,0,1)[:,:,None]*np.array([20,28,18],np.float32)
     f=np.clip(f.astype(np.float32)+glow,0,255).astype(np.uint8)
@@ -385,7 +385,7 @@ def S_combo(t):
 _logo=None
 def S_end(t):
     global _logo
-    t0=Et(98); lt=t-t0
+    t0=Et(112); lt=t-t0
     f=np.zeros((H,W,3),np.uint8); f[:]=bgr(CREAM)
     if F45: aw,ah,ay,lgw,lgy,ty,tsz,by,bw,bh,bsz,uy,usz,phy,phs=520,600,60,430,800,925,112,1010,640,100,50,1150,54,1230,46
     else:   aw,ah,ay,lgw,lgy,ty,tsz,by,bw,bh,bsz,uy,usz,phy,phs=640,820,110,520,1075,1260,128,1380,700,120,58,1590,62,1685,52
@@ -406,22 +406,22 @@ def S_end(t):
 
 def render(t):
     e=t/E
-    if e<14: f=S_hook(t)
-    elif e<42:
-        ci=int((e-14)//7); f=S_corner(t,ci)
-    elif e<49: f=S_duvet(t)
-    elif e<63: f=S_flurry(t)
-    elif e<91: f=S_price(t,int((e-63)//7))
-    elif e<98: f=S_combo(t)
+    if e<16: f=S_hook(t)
+    elif e<48:
+        ci=int((e-16)//8); f=S_corner(t,ci)
+    elif e<56: f=S_duvet(t)
+    elif e<72: f=S_flurry(t)
+    elif e<104: f=S_price(t,int((e-72)//8))
+    elif e<112: f=S_combo(t)
     else: f=S_end(t)
     # global hits: flash + rgb split + occasional slice glitch
     ha=hit_amount(t,0.09)
     lh=last_hit(t)
     if lh is not None and ha>0.02:
-        f=rgb_split(f,int(26*ha) if (e>=49 and e<63) or (e>=63) else int(14*ha))
-        if int((t-lh)*FPS)<=2 and 14<=e<91 and random.Random(int(lh*100)).random()<0.65:
+        f=rgb_split(f,int(26*ha) if (e>=56) else int(14*ha))
+        if int((t-lh)*FPS)<=2 and 16<=e<104 and random.Random(int(lh*100)).random()<0.65:
             f=slice_glitch(f,int(lh*1000)+int((t-lh)*FPS),7,55)
-        f=flash(f,0.30*ha*(1.4 if 49<=e<63 else 1.0),CREAM)
+        f=flash(f,0.30*ha*(1.4 if 56<=e<72 else 1.0),CREAM)
     # opening black-to-image + final fade
     if t<0.10: f=fill(f,CREAM,0.8*(1-t/0.10))
     if t>DUR-0.45: f=fill(f,CREAM,clamp01((t-(DUR-0.45))/0.45)*0.0)
