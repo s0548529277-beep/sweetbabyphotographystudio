@@ -16,12 +16,18 @@ import {
 
 const P = DEFAULT_LIFESTYLE_PRICING;
 
-test("house price: 250 for the first half hour, 50 for each extra half hour", () => {
+test("house price: 180 for half an hour, 250 for an hour, 80 for each further half hour", () => {
   assert.equal(houseCost(0, P), 0);
-  assert.equal(houseCost(1, P), 250); // half an hour
-  assert.equal(houseCost(2, P), 300); // one hour
-  assert.equal(houseCost(3, P), 350); // an hour and a half
-  assert.equal(houseCost(4, P), 400);
+  assert.equal(houseCost(1, P), 180); // half an hour
+  assert.equal(houseCost(2, P), 250); // one hour (bundle price)
+  assert.equal(houseCost(3, P), 330); // an hour and a half
+  assert.equal(houseCost(4, P), 410); // two hours
+});
+
+test("house price without an hour bundle: first half hour + each extra half hour", () => {
+  const p = { ...P, houseHour: 0 };
+  assert.equal(houseCost(2, p), 260);
+  assert.equal(houseCost(3, p), 340);
 });
 
 test("studio part of a combo is pro rata on the studio rental rates (180 first hour, 100 each extra hour)", () => {
@@ -32,16 +38,29 @@ test("studio part of a combo is pro rata on the studio rental rates (180 first h
   assert.equal(studioCost(4, P), 280); // two hours
 });
 
-test("combos: house half hour + studio half hour = 340, + a studio hour = 430", () => {
-  const a = quoteLifestyle(1, 1, P);
-  assert.equal(a.house, 250);
-  assert.equal(a.studio, 90);
-  assert.equal(a.total, 340);
-  assert.equal(a.lines.length, 2);
-  assert.equal(quoteLifestyle(1, 2, P).total, 430);
-  assert.equal(quoteLifestyle(2, 0, P).total, 300);
+test("combo: house + studio together are 300 per hour of the whole stay (150 per half hour)", () => {
+  const a = quoteLifestyle(1, 1, P); // half an hour each = one hour
+  assert.equal(a.combo, true);
+  assert.equal(a.total, 300);
+  assert.equal(a.house + a.studio, a.total);
+  assert.equal(a.lines.length, 1);
+  assert.equal(quoteLifestyle(1, 2, P).total, 450); // an hour and a half
+  assert.equal(quoteLifestyle(2, 2, P).total, 600);
+  assert.equal(quoteLifestyle(2, 0, P).total, 250); // house only: the hour price
+  assert.equal(quoteLifestyle(2, 0, P).combo, false);
   assert.equal(quoteLifestyle(0, 0, P).total, 0);
   assert.deepEqual(quoteLifestyle(0, 0, P).lines, []);
+});
+
+test("without a combo price the house and the studio part are priced separately", () => {
+  const p = { ...P, comboHour: 0 };
+  const a = quoteLifestyle(1, 1, p);
+  assert.equal(a.combo, false);
+  assert.equal(a.house, 180);
+  assert.equal(a.studio, 90);
+  assert.equal(a.total, 270);
+  assert.equal(a.lines.length, 2);
+  assert.equal(quoteLifestyle(1, 2, p).total, 360);
 });
 
 test("quote respects the maximums and ignores nonsense counts", () => {
@@ -49,12 +68,12 @@ test("quote respects the maximums and ignores nonsense counts", () => {
   const q = quoteLifestyle(99, 99, limited);
   assert.equal(q.houseHalfHours, 3);
   assert.equal(q.studioHalfHours, 2);
-  assert.equal(q.total, 350 + 180);
+  assert.equal(q.total, 300 * 2.5); // 3 + 2 half hours together = two and a half hours at the combo rate
   assert.equal(quoteLifestyle(-4, Number.NaN, P).total, 0);
 });
 
 test("a changed price is used by the quote", () => {
-  const q = quoteLifestyle(3, 0, { ...P, houseFirstHalfHour: 300, houseExtraHalfHour: 60 });
+  const q = quoteLifestyle(3, 0, { ...P, houseHour: 0, houseFirstHalfHour: 300, houseExtraHalfHour: 60 });
   assert.equal(q.total, 420);
 });
 
@@ -98,7 +117,9 @@ test("sanitize: nothing saved or garbage = a complete copy of the defaults (with
     assert.equal(c.corners.length, DEFAULT_LIFESTYLE_HOME.corners.length);
     assert.equal(c.faq.length, DEFAULT_LIFESTYLE_HOME.faq.length);
     assert.equal(c.gallery.length, DEFAULT_LIFESTYLE_HOME.gallery.length);
-    assert.equal(c.pricing.houseFirstHalfHour, 250);
+    assert.equal(c.pricing.houseFirstHalfHour, 180);
+    assert.equal(c.pricing.houseHour, 250);
+    assert.equal(c.pricing.comboHour, 300);
   }
   assert.deepEqual(parseLifestyleHome(undefined), sanitizeLifestyleHome(null));
   assert.deepEqual(parseLifestyleHome("not json"), sanitizeLifestyleHome(null));

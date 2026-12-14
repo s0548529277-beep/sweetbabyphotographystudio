@@ -64,8 +64,13 @@ function Ruler({
 }
 
 function rateText(p: LifestylePricing, kind: "house" | "studio"): string {
-  return kind === "house"
-    ? `חצי שעה ראשונה ${fmtShekel(p.houseFirstHalfHour)}, כל חצי שעה נוספת ${fmtShekel(p.houseExtraHalfHour)}`
+  if (kind === "house") {
+    return p.houseHour > 0
+      ? `חצי שעה ${fmtShekel(p.houseFirstHalfHour)}, שעה ${fmtShekel(p.houseHour)}, כל חצי שעה נוספת ${fmtShekel(p.houseExtraHalfHour)}`
+      : `חצי שעה ראשונה ${fmtShekel(p.houseFirstHalfHour)}, כל חצי שעה נוספת ${fmtShekel(p.houseExtraHalfHour)}`;
+  }
+  return p.comboHour > 0
+    ? `בית וסטודיו ביחד: ${fmtShekel(p.comboHour)} לשעה על כל הזמן`
     : `שעה ראשונה ${fmtShekel(p.studioFirstHour)}, כל שעה נוספת ${fmtShekel(p.studioExtraHour)}`;
 }
 

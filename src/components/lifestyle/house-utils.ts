@@ -55,6 +55,8 @@ export function houseBlockPrice(index: number, p: LifestylePricing): number {
   return houseCost(index + 1, p) - houseCost(index, p);
 }
 export function studioBlockPrice(index: number, p: LifestylePricing): number {
+  // with a combo price every half hour of the stay costs half of the hourly combo price
+  if (p.comboHour > 0) return Math.round(p.comboHour / 2);
   return studioCost(index + 1, p) - studioCost(index, p);
 }
 

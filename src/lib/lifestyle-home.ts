@@ -35,7 +35,11 @@ export type LifestylePricing = {
   /** house: first half hour / each extra half hour (NIS) */
   houseFirstHalfHour: number;
   houseExtraHalfHour: number;
-  /** studio part of a combo, same rates as the studio rental (first hour / each extra hour; half hours pro rata) */
+  /** house: price of exactly one hour (a bundle price; 0 = no bundle, first half hour + one extra half hour is used) */
+  houseHour: number;
+  /** house + studio taken together: price per hour of the whole stay (half hours pro rata; 0 = no combo price, the parts are priced separately) */
+  comboHour: number;
+  /** studio part when there is no combo price: same rates as the studio rental (first hour / each extra hour; half hours pro rata) */
   studioFirstHour: number;
   studioExtraHour: number;
   maxHouseHalfHours: number;
@@ -65,8 +69,10 @@ export type LifestyleHomeConfig = {
 };
 
 export const DEFAULT_LIFESTYLE_PRICING: LifestylePricing = {
-  houseFirstHalfHour: 250,
-  houseExtraHalfHour: 50,
+  houseFirstHalfHour: 180,
+  houseExtraHalfHour: 80,
+  houseHour: 250,
+  comboHour: 300,
   studioFirstHour: 180,
   studioExtraHour: 100,
   maxHouseHalfHours: 8,
@@ -161,18 +167,18 @@ export const DEFAULT_LIFESTYLE_HOME: LifestyleHomeConfig = {
   ],
   pricing: DEFAULT_LIFESTYLE_PRICING,
   pricingNote: "המחיר לפי זמן השהייה בבית. אפשר לבחור חצי שעה או יותר.",
-  comboNote: "אפשר לשלב: חצי שעה בבית ואחריה זמן בסטודיו. מחיר חלק הסטודיו לפי מחירון הסטודיו (חצאי שעות באופן יחסי), והוא מופיע בחישוב.",
+  comboNote: "אפשר לשלב בית וסטודיו: 300 ₪ לשעה על כל הזמן, בבית ובסטודיו יחד. בטופס בוחרים כמה זמן בכל מקום, והמחיר מופיע בחישוב.",
   videoTitle: "הצצה אל הבית",
   videoUrl: "/lifestyle/video/lifestyle-home.mp4",
   videoPoster: "/lifestyle/video/poster.jpg",
   faq: [
     {
       q: "כמה זה עולה?",
-      a: "הבית: 250 ₪ לחצי השעה הראשונה ו-50 ₪ לכל חצי שעה נוספת. המחיר המדויק מוצג ומתעדכן בחישוב שבעמוד, לפני שליחת הבקשה.",
+      a: "הבית: 180 ₪ לחצי שעה, 250 ₪ לשעה שלמה ו-80 ₪ לכל חצי שעה נוספת. בית וסטודיו ביחד: 300 ₪ לשעה. המחיר המדויק מוצג ומתעדכן בחישוב שבעמוד, לפני שליחת הבקשה.",
     },
     {
       q: "אפשר לשלב עם הסטודיו?",
-      a: "כן. אפשר להתחיל בבית ולעבור לסטודיו, למשל חצי שעה בבית ועוד חצי שעה או שעה בסטודיו. חלק הסטודיו מתומחר לפי מחירון הסטודיו, ובטופס בוחרים כמה זמן בכל מקום.",
+      a: "כן. אפשר להתחיל בבית ולעבור לסטודיו, למשל חצי שעה בבית ועוד חצי שעה בסטודיו. בשילוב המחיר הוא 300 ₪ לשעה על כל הזמן, ובטופס בוחרים כמה זמן בכל מקום.",
     },
     {
       q: "איך מזמינים?",
@@ -243,6 +249,8 @@ export function sanitizePricing(raw: unknown): LifestylePricing {
   return {
     houseFirstHalfHour: num(r.houseFirstHalfHour, d.houseFirstHalfHour, 0, 5000),
     houseExtraHalfHour: num(r.houseExtraHalfHour, d.houseExtraHalfHour, 0, 5000),
+    houseHour: num(r.houseHour, d.houseHour, 0, 5000),
+    comboHour: num(r.comboHour, d.comboHour, 0, 5000),
     studioFirstHour: num(r.studioFirstHour, d.studioFirstHour, 0, 5000),
     studioExtraHour: num(r.studioExtraHour, d.studioExtraHour, 0, 5000),
     maxHouseHalfHours: num(r.maxHouseHalfHours, d.maxHouseHalfHours, 1, 24),
@@ -342,15 +350,22 @@ export type LifestyleQuoteLine = { label: string; amount: number };
 export type LifestyleQuote = {
   houseHalfHours: number;
   studioHalfHours: number;
+  /** with a combo price house + studio are one bundle: house / studio are then only the shares of the total by time */
   house: number;
   studio: number;
   total: number;
+  combo: boolean;
   lines: LifestyleQuoteLine[];
 };
 
-/** House price: first half hour + each extra half hour. 0 half hours = 0. */
+/**
+ * House price: half an hour = the first half hour; one hour = the hour price (when set; else first + one extra half hour);
+ * every further half hour = the extra half-hour price. 0 half hours = 0.
+ */
 export function houseCost(halfHours: number, p: LifestylePricing): number {
   if (halfHours <= 0) return 0;
+  if (halfHours === 1) return p.houseFirstHalfHour;
+  if (p.houseHour > 0) return p.houseHour + (halfHours - 2) * p.houseExtraHalfHour;
   return p.houseFirstHalfHour + (halfHours - 1) * p.houseExtraHalfHour;
 }
 
@@ -369,12 +384,26 @@ export function studioCost(halfHours: number, p: LifestylePricing): number {
 export function quoteLifestyle(houseHalfHours: number, studioHalfHours: number, pricing: LifestylePricing): LifestyleQuote {
   const h = Math.min(pricing.maxHouseHalfHours, Math.max(0, Math.round(houseHalfHours) || 0));
   const s = Math.min(pricing.maxStudioHalfHours, Math.max(0, Math.round(studioHalfHours) || 0));
+  // house + studio together with a combo price: one rate per hour of the whole stay
+  if (h > 0 && s > 0 && pricing.comboHour > 0) {
+    const total = Math.round((pricing.comboHour * (h + s)) / 2);
+    const studioShare = Math.round((pricing.comboHour * s) / 2);
+    return {
+      houseHalfHours: h,
+      studioHalfHours: s,
+      house: total - studioShare,
+      studio: studioShare,
+      total,
+      combo: true,
+      lines: [{ label: `הבית והסטודיו יחד · ${halfHoursLabel(h + s)} (${pricing.comboHour} ₪ לשעה)`, amount: total }],
+    };
+  }
   const house = houseCost(h, pricing);
   const studio = studioCost(s, pricing);
   const lines: LifestyleQuoteLine[] = [];
   if (h > 0) lines.push({ label: `הבית · ${halfHoursLabel(h)}`, amount: house });
   if (s > 0) lines.push({ label: `הסטודיו · ${halfHoursLabel(s)}`, amount: studio });
-  return { houseHalfHours: h, studioHalfHours: s, house, studio, total: house + studio, lines };
+  return { houseHalfHours: h, studioHalfHours: s, house, studio, total: house + studio, combo: false, lines };
 }
 
 /** 1 -> "חצי שעה", 2 -> "שעה", 3 -> "שעה וחצי", 4 -> "שעתיים", 5 -> "שעתיים וחצי", n -> "N שעות [וחצי]". */

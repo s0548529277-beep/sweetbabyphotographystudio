@@ -627,13 +627,15 @@ function LifestyleHomeAdminPage() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <NumField label="הבית: חצי שעה ראשונה" suffix="₪" value={draft.pricing.houseFirstHalfHour} onChange={(n) => set("pricing", { ...draft.pricing, houseFirstHalfHour: n })} />
           <NumField label="הבית: כל חצי שעה נוספת" suffix="₪" value={draft.pricing.houseExtraHalfHour} onChange={(n) => set("pricing", { ...draft.pricing, houseExtraHalfHour: n })} />
-          <NumField label="הסטודיו בשילוב: שעה ראשונה" suffix="₪" value={draft.pricing.studioFirstHour} onChange={(n) => set("pricing", { ...draft.pricing, studioFirstHour: n })} />
-          <NumField label="הסטודיו בשילוב: כל שעה נוספת" suffix="₪" value={draft.pricing.studioExtraHour} onChange={(n) => set("pricing", { ...draft.pricing, studioExtraHour: n })} />
+          <NumField label="הבית: שעה שלמה" suffix="₪" value={draft.pricing.houseHour} onChange={(n) => set("pricing", { ...draft.pricing, houseHour: n })} />
+          <NumField label="בית וסטודיו ביחד: לשעה" suffix="₪" value={draft.pricing.comboHour} onChange={(n) => set("pricing", { ...draft.pricing, comboHour: n })} />
+          <NumField label="הסטודיו בלי מחיר שילוב: שעה ראשונה" suffix="₪" value={draft.pricing.studioFirstHour} onChange={(n) => set("pricing", { ...draft.pricing, studioFirstHour: n })} />
+          <NumField label="הסטודיו בלי מחיר שילוב: כל שעה נוספת" suffix="₪" value={draft.pricing.studioExtraHour} onChange={(n) => set("pricing", { ...draft.pricing, studioExtraHour: n })} />
           <NumField label="מקסימום בבית" suffix="חצאי שעה" value={draft.pricing.maxHouseHalfHours} onChange={(n) => set("pricing", { ...draft.pricing, maxHouseHalfHours: n })} />
           <NumField label="מקסימום בסטודיו" suffix="חצאי שעה" value={draft.pricing.maxStudioHalfHours} onChange={(n) => set("pricing", { ...draft.pricing, maxStudioHalfHours: n })} />
         </div>
         <p className="text-xs text-muted-foreground">
-          חלק הסטודיו בשילוב מחושב באופן יחסי: חצי שעה ראשונה וחצי שעה שנייה בחצי ממחיר השעה הראשונה, וכל חצי שעה אחריהן בחצי ממחיר השעה הנוספת. אם משנים מחיר כאן, כדאי לעדכן גם את השאלות הנפוצות שמזכירות סכום.
+          כשלקוחה בוחרת גם בית וגם סטודיו, כל הזמן מחושב לפי "בית וסטודיו ביחד: לשעה" (חצי שעה = חצי מהמחיר). "הבית: שעה שלמה" הוא מחיר חבילה לשעה אחת בבית; מעבר לשעה, כל חצי שעה נוספת לפי "כל חצי שעה נוספת". אם מוחקים מחיר שילוב (0) מחשבים בית וסטודיו בנפרד לפי מחירי הסטודיו שמתחתיו. אם משנים מחיר כאן, כדאי לעדכן גם את השאלות הנפוצות והטקסט של השילוב שמזכירים סכום.
         </p>
         <div className="rounded-2xl border bg-muted/30 p-3">
           <p className="mb-2 text-sm font-medium">בדיקת מחיר (לפי הערכים שבטופס, גם לפני שמירה)</p>
