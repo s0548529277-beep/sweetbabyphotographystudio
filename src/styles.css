@@ -48,7 +48,7 @@
    Used only inside .theme-michal (admin + personal area) and .house-page (/lifestyle-home); the rest of the site keeps its own fonts. */
 @font-face {
   font-family: "Montserrat";
-  src: url("/fonts/montserrat-latin-wght-normal.woff2") format("woff2-variations");
+  src: url("/fonts/montserrat-latin-wght-normal.woff2") format("woff2");
   font-weight: 300 900;
   font-style: normal;
   font-display: swap;
@@ -56,7 +56,7 @@
 }
 @font-face {
   font-family: "Rubik";
-  src: url("/fonts/rubik-hebrew-wght-normal.woff2") format("woff2-variations");
+  src: url("/fonts/rubik-hebrew-wght-normal.woff2") format("woff2");
   font-weight: 300 900;
   font-style: normal;
   font-display: swap;
@@ -64,7 +64,7 @@
 }
 @font-face {
   font-family: "Rubik";
-  src: url("/fonts/rubik-latin-wght-normal.woff2") format("woff2-variations");
+  src: url("/fonts/rubik-latin-wght-normal.woff2") format("woff2");
   font-weight: 300 900;
   font-style: normal;
   font-display: swap;
