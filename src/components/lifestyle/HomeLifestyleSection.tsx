@@ -17,7 +17,7 @@ type Shot = { src: string; alt: string; caption?: string };
 
 // Best shots (public/lifestyle), used when the saved corners have no photos yet. No captions: the corner names are the owner's to confirm.
 const FALLBACK: Shot[] = [
-  { src: "/lifestyle/photos/piano-1.jpg", alt: "אחות גדולה מאכילה תינוק על הריהוט הלבן, אור רך ושטיח כחול-אפור" },
+  { src: "/lifestyle/photos/piano-1.jpg", alt: "אחות גדולה מאכילה תינוק על הפסנתר הלבן, אור רך ושטיח כחול-אפור" },
   { src: "/lifestyle/photos/sofa-1.jpg", alt: "אמא בשמלה בז׳ מחזיקה תינוק על ספה קרם מעוגלת ליד וילון שקוף" },
   { src: "/lifestyle/photos/curtain-1.jpg", alt: "תינוק וילד ליד חלון עם וילון שקוף, אור טבעי" },
 ];
