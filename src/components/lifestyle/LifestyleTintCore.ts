@@ -6,8 +6,11 @@ export const LIFESTYLE_TINT_STORAGE_KEY = "sb_ls_tint";
 /** The class on <html> that switches the generated stylesheet on. */
 export const LIFESTYLE_TINT_CLASS = "ls-tint";
 
-/** Pages that never get the tint: the whole admin (including the full-screen mail / WhatsApp screens). */
-export const LIFESTYLE_TINT_EXCLUDED_PREFIXES = ["/admin"];
+/**
+ * Pages that never get the tint: the whole admin (including the full-screen mail / WhatsApp screens) and the customers' personal
+ * area, which wear the photographer look instead (components/theme/MichalThemeCore.ts; the tint would override its colours).
+ */
+export const LIFESTYLE_TINT_EXCLUDED_PREFIXES = ["/admin", "/account", "/my-photos", "/edit-order", "/orders"];
 
 export function isLifestyleTintExcluded(pathname: string): boolean {
   return LIFESTYLE_TINT_EXCLUDED_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + "/"));

@@ -72,7 +72,7 @@ function LifestyleHomePage() {
   return (
     <div className="min-h-screen bg-[var(--background)]">
       <Header />
-      <main id="main" dir="rtl" style={HOUSE_VARS as CSSProperties} className="bg-[var(--h-cream)] text-[var(--h-ink)]">
+      <main id="main" dir="rtl" style={HOUSE_VARS as CSSProperties} className="house-page bg-[var(--h-cream)] text-[var(--h-ink)]">
         <HouseHero config={config} photos={photos} />
 
         {config.intro && (

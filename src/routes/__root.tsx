@@ -28,6 +28,7 @@ import { SiteTracking } from "@/lib/site-tracking";
 import { NewsletterPopupGate, OptionGate } from "@/components/OptionGate";
 import { SiteTexts } from "@/components/SiteTexts";
 import { LifestyleTint, lifestyleTintBootScript } from "@/components/lifestyle/LifestyleTint";
+import { MichalTheme, michalThemeBootScript } from "@/components/theme/MichalTheme";
 import { supabase } from "@/integrations/supabase/client";
 import { useSiteIcon } from "@/lib/page-images";
 
@@ -128,6 +129,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     scripts: [
       // Lifestyle tint: sets the class on <html> before the first paint (see components/lifestyle/LifestyleTint.tsx).
       { children: lifestyleTintBootScript() },
+      // Photographer look of the admin and the personal area: sets the class on <html> before the first paint (components/theme/MichalTheme.tsx).
+      { children: michalThemeBootScript() },
       {
         type: "application/ld+json",
         children: JSON.stringify({
@@ -227,6 +230,7 @@ function RootComponent() {
             {!appScreen && <NewsletterPopupGate />}
             <DynamicFavicon />
             <LifestyleTint />
+            <MichalTheme />
             {!appScreen && <SiteTexts />}
             {!appScreen && <CookieConsent />}
             <FunnelDialog />

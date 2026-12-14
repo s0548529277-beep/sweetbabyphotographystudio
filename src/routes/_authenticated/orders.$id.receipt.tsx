@@ -251,7 +251,7 @@ function ReceiptPage() {
             <button
               type="button"
               onClick={() => setShowGuide(true)}
-              className="inline-flex items-center gap-2 h-11 px-6 rounded-full bg-[#2d3d2b] text-[#f8ede4] text-sm font-semibold hover:bg-[#2d3d2b]/90 transition-colors"
+              className="inline-flex items-center gap-2 h-11 px-6 rounded-full bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
             >
               <PlayCircle className="h-4 w-4" /> הדרכה מהסטודיו
             </button>

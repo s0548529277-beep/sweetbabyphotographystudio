@@ -35,6 +35,11 @@ describe("lifestyle tint core", () => {
     expect(isLifestyleTintExcluded("/admin/orders")).toBe(true);
     expect(isLifestyleTintExcluded("/admin/mail-chat")).toBe(true);
     expect(isLifestyleTintExcluded("/administrator")).toBe(false);
+    expect(isLifestyleTintExcluded("/account")).toBe(true);
+    expect(isLifestyleTintExcluded("/my-photos")).toBe(true);
+    expect(isLifestyleTintExcluded("/edit-order")).toBe(true);
+    expect(isLifestyleTintExcluded("/orders/1/receipt")).toBe(true);
+    expect(isLifestyleTintExcluded("/accounting")).toBe(false);
     expect(isLifestyleTintExcluded("/")).toBe(false);
     expect(isLifestyleTintExcluded("/studio-rental")).toBe(false);
     expect(isLifestyleTintExcluded("/lifestyle-home")).toBe(false);
