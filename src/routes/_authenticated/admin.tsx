@@ -10,6 +10,7 @@ import { Footer } from "@/components/Footer";
 import { InstallAppButton } from "@/components/InstallAppButton";
 import { useSiteOptions } from "@/lib/use-site-options";
 import { useWhatsAppInbox } from "@/lib/use-whatsapp-inbox";
+import { useWhatsAppDesktopAlerts } from "@/lib/use-whatsapp-desktop-alerts";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import {
   Package,
@@ -324,6 +325,8 @@ function AdminLayout() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const closeMobileNav = () => setMobileNavOpen(false);
   const { on: rawOptionOn } = useSiteOptions();
+  // screen alert for every new customer WhatsApp message, on any admin page
+  useWhatsAppDesktopAlerts();
   // The lifestyle-house parts are on only while the master switch AND their own switch are on (see lifestyle-home.ts).
   const optionOn = (key: string) =>
     key.startsWith("lifestyle_") && key !== "lifestyle_master" ? rawOptionOn("lifestyle_master") && rawOptionOn(key) : rawOptionOn(key);

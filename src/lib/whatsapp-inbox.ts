@@ -72,7 +72,18 @@ export type InboxItem = {
   failed: boolean;
 };
 
+/** One message a customer sent (not a conversation): used for the desktop alert "a new message arrived". */
+export type IncomingAlertItem = {
+  phone: string;
+  name: string;
+  phoneLabel: string;
+  preview: string;
+  at: string;
+};
+
 export type InboxSummary = {
+  /** The newest messages CUSTOMERS sent (up to 5, newest first, last 3 days), even when the bot or Michal already answered them. */
+  incoming: IncomingAlertItem[];
   /** Conversations whose newest message is from the customer and nobody answered yet. */
   waiting: number;
   /** Conversations whose newest message is an outgoing one that failed (last 3 days). */
@@ -93,6 +104,17 @@ export function summarizeWhatsAppInbox(
   /** phone-key (last 9 digits) -> name, from the messages and the saved customer records; optional. */
   displayNames?: Map<string, string>,
 ): InboxSummary {
+  const incoming: IncomingAlertItem[] = [];
+  for (const r of rows) {
+    if (incoming.length >= 5) break;
+    if (r.phone === "unknown" || r.direction !== "in") continue;
+    // Meta's own setup-guidance messages arrive as a "customer" called WhatsApp Business: not a person writing to Michal
+    if ((r.contact_name ?? "").trim().toLowerCase() === "whatsapp business") continue;
+    if (now - new Date(r.created_at).getTime() > THREE_DAYS) continue;
+    const nm = displayNames?.get(phoneKey(r.phone)) || cleanName(r.contact_name);
+    const label = formatPhoneLocal(r.phone);
+    incoming.push({ phone: r.phone, name: nm || label, phoneLabel: label, preview: previewOfMessage(r), at: r.created_at });
+  }
   const seen = new Set<string>();
   const items: InboxItem[] = [];
   let waiting = 0;
@@ -124,5 +146,5 @@ export function summarizeWhatsAppInbox(
   }
   const rank = (i: InboxItem) => (i.state === "waiting" ? 0 : i.failed ? 1 : 2);
   items.sort((a, b) => rank(a) - rank(b) || +new Date(b.at) - +new Date(a.at));
-  return { waiting, failed, items: items.slice(0, maxItems) };
+  return { incoming, waiting, failed, items: items.slice(0, maxItems) };
 }

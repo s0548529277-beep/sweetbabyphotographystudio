@@ -82,3 +82,20 @@ test("summarize shows the name next to the number: message name, saved name, or 
   assert.equal(by("972528071770").hasName, false);
   assert.equal(by("972553173954").name, "רוגע לך");
 });
+
+test("incoming list: newest customer messages even when the bot already answered, no Meta system sender, no marker rows", () => {
+  const rows: WhatsAppSummaryRow[] = [
+    { phone: "972501111111", contact_name: null, direction: "out", body: "🤖 שלום", media_type: null, sent_by: "bot", status: "sent", created_at: "2026-12-14T11:59:30Z" },
+    { phone: "972501111111", contact_name: "רות", direction: "in", body: "מה המחיר?", media_type: null, status: "received", created_at: "2026-12-14T11:59:00Z" },
+    { phone: "16465894168", contact_name: "WhatsApp Business", direction: "in", body: "Continue setting up", media_type: null, status: "received", created_at: "2026-12-14T11:58:00Z" },
+    { phone: "unknown", contact_name: null, direction: "in", body: null, media_type: null, status: "delivered", created_at: "2026-12-14T11:57:00Z" },
+    { phone: "972502222222", contact_name: "דנה", direction: "in", body: null, media_type: "audio", status: "received", created_at: "2026-12-14T11:50:00Z" },
+    { phone: "972503333333", contact_name: "ישנה", direction: "in", body: "ישן", media_type: null, status: "received", created_at: "2026-12-01T11:50:00Z" },
+  ];
+  const s = summarizeWhatsAppInbox(rows, Date.parse("2026-12-14T12:00:00Z"));
+  assert.deepEqual(s.incoming.map((i) => i.name), ["רות", "דנה"]);
+  assert.equal(s.incoming[0].preview, "מה המחיר?");
+  assert.equal(s.incoming[1].preview, "🎤 הקלטה");
+  // the conversation of the first one is NOT waiting (the bot answered), but its message is still in the incoming list
+  assert.equal(s.items.find((i) => i.phone === "972501111111")?.state, "bot");
+});

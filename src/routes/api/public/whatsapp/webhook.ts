@@ -186,11 +186,19 @@ async function handleIncomingMessage(
   // is mailed once per NEW message, because the bot cannot open the content
   // itself. Reactions and stickers are only acknowledgements and stay silent.
   // A duplicate delivery (insert hit the unique key) is never mailed twice.
-  if (unsupportedInfo && !error) {
+  // Owner request 2026-12-14: mails about incoming WhatsApp messages go out ONLY for the very first message of a customer who
+  // never wrote before (any later message, and any number we already talked to, only shows on screen in /admin/whatsapp and as
+  // a desktop alert). "First" = this message is the oldest one stored for that number; Meta's own setup-guidance sender is not a customer.
+  const isMetaSystemSender = (contactName ?? "").trim().toLowerCase() === "whatsapp business";
+  const wantsMail = !error && !isMetaSystemSender && (!!unsupportedInfo || (msg.type !== "text" && shouldAlertOwner(msg.type)));
+  const firstContact = wantsMail
+    ? await (await import("@/lib/whatsapp-first-contact.server")).isFirstContact(supabaseAdmin, msg.from, msg.id)
+    : false;
+  if (unsupportedInfo && firstContact) {
     // The customer sent something the site can never see: a mail that says so honestly (the bot sends no reply to it).
     const { notifyWhatsAppUnsupportedIncoming } = await import("@/lib/whatsapp-alerts.server");
     await notifyWhatsAppUnsupportedIncoming({ phone: msg.from, contactName, info: unsupportedInfo });
-  } else if (msg.type !== "text" && !error && shouldAlertOwner(msg.type)) {
+  } else if (!unsupportedInfo && firstContact) {
     const { notifyWhatsAppNonTextIncoming } = await import("@/lib/whatsapp-alerts.server");
     await notifyWhatsAppNonTextIncoming({
       phone: msg.from,
