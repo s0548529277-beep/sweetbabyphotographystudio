@@ -21,6 +21,7 @@ import {
   Bot,
   PenLine,
   ChevronDown,
+  Mail,
   X,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -53,6 +54,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Button } from "@/components/ui/button";
 import { WhatsAppMedia } from "@/components/WhatsAppMedia";
 import { WhatsAppEmailFileButton } from "@/components/WhatsAppEmailFileButton";
+import { PriceListMailDialog } from "@/components/PriceListMailDialog";
+import { PRICE_LIST_LABELS, PRICE_LIST_TEMPLATE_IDS, buildWhatsAppReply, firstName } from "@/lib/price-list-templates";
 import { canEmailFile } from "@/lib/whatsapp-email-file";
 // This screen wears Michal's own brown / cream palette (same key names as the shared WhatsApp-green `WA` that /admin/mail-chat keeps).
 import { WA_MICHAL as WA, NAME_COLORS_MICHAL as NAME_COLORS, AVATAR_BG_MICHAL as AVATAR_BG, WALLPAPER_IMAGE_MICHAL as WALLPAPER_IMAGE, hashIdx, initials } from "@/lib/chat-look";
@@ -100,23 +103,12 @@ type Msg = {
 };
 
 /**
- * Ready-made message templates — one click drops the text into the composer
- * for a final edit before sending. These work for replies inside Meta's 24h
- * window; initiating a first contact to someone who never wrote in requires
- * a Meta-approved template (created in Meta Business Suite, not from code),
- * and these texts double as the copy to submit there.
+ * Ready-made replies: the four price lists (outdoor, studio, newborn, newborn with a birth basket). One click drops the
+ * designed text into the composer for a final edit before sending (owner 2026-12-14, replacing the two old chips "אישור
+ * הזמנה" / "חזרה ללקוחה שהשאירה פרטים"). They are free messages: they work inside Meta's 24-hour window; outside it
+ * Meta decides on send and the existing hint bar offers an approved template. The numbers come from the same constants
+ * as the e-mail price cards (src/lib/price-list-templates.ts).
  */
-const MESSAGE_TEMPLATES: { label: string; text: string }[] = [
-  {
-    label: "אישור הזמנה",
-    text: "היי {שם} 💗\nמאשרת שההזמנה שלך נקלטה אצלנו בסטודיו!\n📅 תאריך: {תאריך}\n🕐 שעה: {שעה}\n\nאשלח לך לפני המועד את כל הפרטים להגעה. אם צריך לשנות משהו — אני כאן.\nמיכל | Sweetbaby 📸",
-  },
-  {
-    label: "חזרה ללקוחה שהשאירה פרטים",
-    text: "היי {שם} 💗\nקיבלתי את הפנייה שלך באתר ורציתי לחזור אליך אישית.\nאשמח לשמוע קצת יותר — איזה סוג צילום מעניין אותך ולאיזה תאריך חשבת? ככה אוכל לבדוק לך זמינות ולהתאים בדיוק את מה שמתאים לך.\nמיכל | Sweetbaby 📸",
-  },
-];
-
 /** WhatsApp ticks: single grey = sent, double grey = delivered, double blue = read, red alert = failed. */
 function StatusIcon({ status }: { status: string }) {
   if (status === "failed") return <AlertCircle className="h-3.5 w-3.5" style={{ color: "#e53935" }} aria-label="לא נשלחה" />;
@@ -252,6 +244,7 @@ function WhatsAppAdmin() {
   // "New conversation" via an approved template — the only legal way to
   // message a number that hasn't written in within WhatsApp's 24h window.
   const [newConvoOpen, setNewConvoOpen] = useState(false);
+  const [priceMailOpen, setPriceMailOpen] = useState(false);
   const [newPhone, setNewPhone] = useState("");
   const [newTemplateId, setNewTemplateId] = useState(WHATSAPP_TEMPLATES[0]?.id ?? "");
   const [newParams, setNewParams] = useState<Record<string, string>>(() => templateDefaultParams(WHATSAPP_TEMPLATES[0]?.id ?? ""));
@@ -598,6 +591,7 @@ function WhatsAppAdmin() {
         </div>
       </div>
 
+      <PriceListMailDialog open={priceMailOpen} onOpenChange={setPriceMailOpen} defaultName={firstName(activeRealName)} />
       <Dialog open={newConvoOpen} onOpenChange={setNewConvoOpen}>
         <DialogContent dir="rtl">
           <DialogHeader>
@@ -1160,19 +1154,28 @@ function WhatsAppAdmin() {
               <footer className="shrink-0 border-t" style={{ background: WA.panel, borderColor: WA.line }}>
                 <div className="px-3 pt-2 flex items-center gap-2 overflow-x-auto">
                   <span className="shrink-0 text-[11px]" style={{ color: WA.muted }}>
-                    תבניות:
+                    מחירונים:
                   </span>
-                  {MESSAGE_TEMPLATES.map((t) => (
+                  {PRICE_LIST_TEMPLATE_IDS.map((id) => (
                     <button
-                      key={t.label}
+                      key={id}
                       type="button"
-                      onClick={() => setDraft(t.text)}
+                      onClick={() => setDraft(buildWhatsAppReply(id, firstName(activeRealName)))}
                       className="shrink-0 whitespace-nowrap h-8 px-3 rounded-full bg-white text-xs font-medium transition hover:brightness-95"
                       style={{ color: WA.accentDark }}
                     >
-                      {t.label}
+                      {PRICE_LIST_LABELS[id]}
                     </button>
                   ))}
+                  <button
+                    type="button"
+                    onClick={() => setPriceMailOpen(true)}
+                    className="shrink-0 whitespace-nowrap h-8 px-3 rounded-full text-xs font-medium inline-flex items-center gap-1 transition hover:brightness-95"
+                    style={{ color: "#fff", background: WA.accentDark }}
+                    title="שליחת מחירון במייל — מקלידים רק כתובת"
+                  >
+                    <Mail className="h-3.5 w-3.5" /> מחירון במייל
+                  </button>
                 </div>
                 {recording && recordingSupport[recording] ? (
                   <WhatsAppRecorder kind={recording} mime={recordingSupport[recording]!} onSend={sendRecording} onClose={() => setRecording(null)} />

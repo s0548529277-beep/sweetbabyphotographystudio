@@ -80,6 +80,8 @@ import { uploadMediaToStorage } from "@/lib/whatsapp-upload";
 import { hebrewSendError } from "@/lib/whatsapp-errors";
 import { WhatsAppMedia } from "@/components/WhatsAppMedia";
 import { WhatsAppEmailFileButton } from "@/components/WhatsAppEmailFileButton";
+import { PriceListMailDialog } from "@/components/PriceListMailDialog";
+import { firstName } from "@/lib/price-list-templates";
 import { canEmailFile } from "@/lib/whatsapp-email-file";
 import type { MailConversation } from "@/lib/mailchat";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -460,6 +462,7 @@ function MailChatAdmin() {
   const [draftOpen, setDraftOpen] = useState(false);
   const [pending, setPending] = useState<ChatMsg[]>([]);
   const [composeOpen, setComposeOpen] = useState(false);
+  const [priceMailOpen, setPriceMailOpen] = useState(false);
   const [composeTo, setComposeTo] = useState<Contact[]>([]);
   const [selectMode, setSelectMode] = useState(false);
   const [selected, setSelected] = useState<Record<string, Contact>>({});
@@ -1283,6 +1286,15 @@ function MailChatAdmin() {
               <Bell className="h-4 w-4" /> <span className="hidden md:inline">הפעלת התראות</span>
             </Button>
           )}
+          <Button
+            aria-label="שליחת מחירון במייל"
+            title="שליחת מחירון במייל — מקלידים רק כתובת"
+            variant="ghost"
+            className="rounded-full gap-2 px-2.5 md:px-4 text-white hover:bg-white/15 hover:text-white"
+            onClick={() => setPriceMailOpen(true)}
+          >
+            <Mail className="h-4 w-4" /> <span className="hidden md:inline">מחירון במייל</span>
+          </Button>
           <Button
             aria-label="מייל חדש"
             className="rounded-full gap-2 px-3 md:px-4 bg-white hover:bg-white/90 shadow-sm"
@@ -2541,6 +2553,13 @@ function MailChatAdmin() {
           </div>
         </div>
       )}
+
+      <PriceListMailDialog
+        open={priceMailOpen}
+        onOpenChange={setPriceMailOpen}
+        defaultEmail={active && !active.isGroup ? (active.participants[0]?.email ?? "") : ""}
+        defaultName={active && !active.isGroup ? firstName(active.participants[0]?.name) : ""}
+      />
 
       <ComposeDialog
         open={composeOpen}
