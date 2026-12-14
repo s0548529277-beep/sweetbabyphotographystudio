@@ -18,7 +18,7 @@ const nav: { to: string; label: string; hash?: string; soon?: boolean; lifestyle
   { to: "/newborn", label: "צילומי ניו-בורן" },
   { to: "/studio-photography", label: "צילומים עם מיכל" },
   { to: "/studio-rental", label: "השכרת סטודיו" },
-  { to: "/lifestyle-home", label: "הבית כסטודיו לייפסטייל", lifestyle: true },
+  { to: "/lifestyle-home", label: "סטודיו לייפסטייל", lifestyle: true },
   { to: "/rental-catalog", label: "קטלוג אביזרים להשכרה" },
   { to: "/about", label: "אודות ויצירת קשר" },
 ];
@@ -42,8 +42,7 @@ export function Header() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [displayName, setDisplayName] = useState<string>("");
-  // The house link is in the mobile menu only (the desktop row is already full: a 7th item makes it wrap at every width; the home page,
-  // the footer and /studio-rental link to the house instead). It follows the lifestyle switches, kept while the settings load.
+  // The lifestyle-studio link is in the top row (from 1100px; below that the menu button opens the full list) and in the mobile menu. It follows the lifestyle switches, kept while the settings load.
   const house = useLifestyleOn("house");
   const navItems = nav.filter((n) => !n.lifestyle || house.isLoading || house.on);
   useEffect(() => {
@@ -65,9 +64,8 @@ export function Header() {
           <img src={logo} alt="Sweetbaby" className="h-10 md:h-20 w-auto" />
         </Link>
 
-        <nav className="hidden md:flex items-center gap-8 text-[14px] tracking-[0.16em] uppercase">
-
-          {nav.filter((n) => !n.lifestyle).map((n) => (
+        <nav className="hidden min-[1100px]:flex items-center gap-3 xl:gap-4 text-[12px] xl:text-[13px] tracking-[0.02em] xl:tracking-[0.06em] uppercase whitespace-nowrap">
+          {navItems.map((n) => (
             <Link
               key={n.label}
               to={n.to}
@@ -164,7 +162,7 @@ export function Header() {
 
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="md:hidden rounded-full h-10 w-10" aria-label="פתיחת תפריט ניווט">
+              <Button variant="ghost" size="icon" className="min-[1100px]:hidden rounded-full h-10 w-10" aria-label="פתיחת תפריט ניווט">
                 <Menu className="!h-5 !w-5" />
               </Button>
             </SheetTrigger>

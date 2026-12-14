@@ -1,4 +1,4 @@
-// "הבית — לייפסטייל" (/admin/lifestyle-home): everything about the lifestyle-house page in one place.
+// "סטודיו לייפסטייל" (/admin/lifestyle-home): everything about the lifestyle-studio page in one place.
 //  - the four switches (master + house page / video / colours): the way to bring the site back to how it was, as a whole or by parts
 //  - the content of the public page: texts, corners with photos, prices (with a live quote), video, FAQ, gallery
 //  - each area has its own save and its own "restore default"; one more button restores everything
@@ -268,7 +268,7 @@ function PhotoListEditor({ photos, onChange, max = 24 }: { photos: string[]; onC
         {open && (
           <div className="mt-3 space-y-4 rounded-2xl border bg-muted/30 p-3">
             <div>
-              <p className="mb-2 text-xs font-medium text-muted-foreground">מהספרייה של הבית (לחיצה מוסיפה)</p>
+              <p className="mb-2 text-xs font-medium text-muted-foreground">מהספרייה של סטודיו לייפסטייל (לחיצה מוסיפה)</p>
               <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 md:grid-cols-8">
                 {LIBRARY.map((p) => {
                   const used = photos.includes(p);
@@ -424,7 +424,7 @@ function LifestyleHomeAdminPage() {
   };
 
   const resetAll = async () => {
-    if (!confirm("לשחזר את כל התוכן של עמוד הבית לברירת המחדל (טקסטים, פינות, תמונות, מחירים, סרטון, שאלות)? המתגים לא ישתנו.")) return;
+    if (!confirm("לשחזר את כל התוכן של עמוד סטודיו לייפסטייל לברירת המחדל (טקסטים, פינות, תמונות, מחירים, סרטון, שאלות)? המתגים לא ישתנו.")) return;
     setBusy(true);
     try {
       const res = await resetAllFn();
@@ -449,8 +449,8 @@ function LifestyleHomeAdminPage() {
     <AdminPageHeader
       eyebrow="הזמנות ולקוחות"
       icon={House}
-      title="הבית — לייפסטייל"
-      description="העמוד שמציג את הבית כסטודיו לייפסטייל להשכרה: הפינות, המחירים, הסרטון והזמנה. כאן עורכים הכול, ומחזירים למצב הקודם כולו או בחלקים."
+      title="סטודיו לייפסטייל"
+      description="העמוד שמציג את סטודיו לייפסטייל להשכרה: הפינות, המחירים, הסרטון והזמנה. כאן עורכים הכול, ומחזירים למצב הקודם כולו או בחלקים."
       actions={
         <>
           <a href="/lifestyle-home" target="_blank" rel="noreferrer">
@@ -625,29 +625,29 @@ function LifestyleHomeAdminPage() {
         onReset={() => resetSection("pricing")}
       >
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <NumField label="הבית: חצי שעה ראשונה" suffix="₪" value={draft.pricing.houseFirstHalfHour} onChange={(n) => set("pricing", { ...draft.pricing, houseFirstHalfHour: n })} />
-          <NumField label="הבית: כל חצי שעה נוספת" suffix="₪" value={draft.pricing.houseExtraHalfHour} onChange={(n) => set("pricing", { ...draft.pricing, houseExtraHalfHour: n })} />
-          <NumField label="הבית: שעה שלמה" suffix="₪" value={draft.pricing.houseHour} onChange={(n) => set("pricing", { ...draft.pricing, houseHour: n })} />
-          <NumField label="בית וסטודיו ביחד: לשעה" suffix="₪" value={draft.pricing.comboHour} onChange={(n) => set("pricing", { ...draft.pricing, comboHour: n })} />
-          <NumField label="הסטודיו בלי מחיר שילוב: שעה ראשונה" suffix="₪" value={draft.pricing.studioFirstHour} onChange={(n) => set("pricing", { ...draft.pricing, studioFirstHour: n })} />
-          <NumField label="הסטודיו בלי מחיר שילוב: כל שעה נוספת" suffix="₪" value={draft.pricing.studioExtraHour} onChange={(n) => set("pricing", { ...draft.pricing, studioExtraHour: n })} />
-          <NumField label="מקסימום בבית" suffix="חצאי שעה" value={draft.pricing.maxHouseHalfHours} onChange={(n) => set("pricing", { ...draft.pricing, maxHouseHalfHours: n })} />
-          <NumField label="מקסימום בסטודיו" suffix="חצאי שעה" value={draft.pricing.maxStudioHalfHours} onChange={(n) => set("pricing", { ...draft.pricing, maxStudioHalfHours: n })} />
+          <NumField label="סטודיו לייפסטייל: חצי שעה ראשונה" suffix="₪" value={draft.pricing.houseFirstHalfHour} onChange={(n) => set("pricing", { ...draft.pricing, houseFirstHalfHour: n })} />
+          <NumField label="סטודיו לייפסטייל: כל חצי שעה נוספת" suffix="₪" value={draft.pricing.houseExtraHalfHour} onChange={(n) => set("pricing", { ...draft.pricing, houseExtraHalfHour: n })} />
+          <NumField label="סטודיו לייפסטייל: שעה שלמה" suffix="₪" value={draft.pricing.houseHour} onChange={(n) => set("pricing", { ...draft.pricing, houseHour: n })} />
+          <NumField label="שני הסטודיואים ביחד: לשעה" suffix="₪" value={draft.pricing.comboHour} onChange={(n) => set("pricing", { ...draft.pricing, comboHour: n })} />
+          <NumField label="הסטודיו הקלאסי בלי מחיר שילוב: שעה ראשונה" suffix="₪" value={draft.pricing.studioFirstHour} onChange={(n) => set("pricing", { ...draft.pricing, studioFirstHour: n })} />
+          <NumField label="הסטודיו הקלאסי בלי מחיר שילוב: כל שעה נוספת" suffix="₪" value={draft.pricing.studioExtraHour} onChange={(n) => set("pricing", { ...draft.pricing, studioExtraHour: n })} />
+          <NumField label="מקסימום בסטודיו לייפסטייל" suffix="חצאי שעה" value={draft.pricing.maxHouseHalfHours} onChange={(n) => set("pricing", { ...draft.pricing, maxHouseHalfHours: n })} />
+          <NumField label="מקסימום בסטודיו הקלאסי" suffix="חצאי שעה" value={draft.pricing.maxStudioHalfHours} onChange={(n) => set("pricing", { ...draft.pricing, maxStudioHalfHours: n })} />
         </div>
         <p className="text-xs text-muted-foreground">
-          כשלקוחה בוחרת גם בית וגם סטודיו, כל הזמן מחושב לפי "בית וסטודיו ביחד: לשעה" (חצי שעה = חצי מהמחיר). "הבית: שעה שלמה" הוא מחיר חבילה לשעה אחת בבית; מעבר לשעה, כל חצי שעה נוספת לפי "כל חצי שעה נוספת". אם מוחקים מחיר שילוב (0) מחשבים בית וסטודיו בנפרד לפי מחירי הסטודיו שמתחתיו. אם משנים מחיר כאן, כדאי לעדכן גם את השאלות הנפוצות והטקסט של השילוב שמזכירים סכום.
+          כשלקוחה בוחרת גם סטודיו לייפסטייל וגם את הסטודיו הקלאסי, כל הזמן מחושב לפי "שני הסטודיואים ביחד: לשעה" (חצי שעה = חצי מהמחיר). "סטודיו לייפסטייל: שעה שלמה" הוא מחיר חבילה לשעה אחת; מעבר לשעה, כל חצי שעה נוספת לפי "כל חצי שעה נוספת". אם מוחקים מחיר שילוב (0) מחשבים את שני הסטודיואים בנפרד, לפי מחירי הסטודיו הקלאסי שמתחתיו. אם משנים מחיר כאן, כדאי לעדכן גם את השאלות הנפוצות והטקסט של השילוב שמזכירים סכום.
         </p>
         <div className="rounded-2xl border bg-muted/30 p-3">
           <p className="mb-2 text-sm font-medium">בדיקת מחיר (לפי הערכים שבטופס, גם לפני שמירה)</p>
           <div className="flex flex-wrap items-end gap-3">
-            <Field label="זמן בבית">
+            <Field label="זמן בסטודיו לייפסטייל">
               <select value={qHouse} onChange={(e) => setQHouse(Number(e.target.value))} className="h-10 rounded-md border bg-background px-2 text-base">
                 {Array.from({ length: (draft.pricing.maxHouseHalfHours || 0) + 1 }, (_, n) => (
                   <option key={n} value={n}>{n === 0 ? "ללא" : halfHoursLabel(n)}</option>
                 ))}
               </select>
             </Field>
-            <Field label="זמן בסטודיו">
+            <Field label="זמן בסטודיו הקלאסי">
               <select value={qStudio} onChange={(e) => setQStudio(Number(e.target.value))} className="h-10 rounded-md border bg-background px-2 text-base">
                 {Array.from({ length: (draft.pricing.maxStudioHalfHours || 0) + 1 }, (_, n) => (
                   <option key={n} value={n}>{n === 0 ? "ללא" : halfHoursLabel(n)}</option>
@@ -672,7 +672,7 @@ function LifestyleHomeAdminPage() {
         </Field>
       </SectionCard>
 
-      <SectionCard section="video" description="הסרטון שמוצג בעמוד הבית ומיד אחרי סרטון הסטודיו באתר. כתובת באתר (מתחילה ב-/) או https." dirty={dirtyOf("video")} busy={busy} onSave={() => saveSection("video")} onReset={() => resetSection("video")}>
+      <SectionCard section="video" description="הסרטון שמוצג בעמוד סטודיו לייפסטייל ומיד אחרי סרטון הסטודיו באתר. כתובת באתר (מתחילה ב-/) או https." dirty={dirtyOf("video")} busy={busy} onSave={() => saveSection("video")} onReset={() => resetSection("video")}>
         <Field label="כותרת מעל הסרטון">
           <Input value={draft.videoTitle} onChange={(e) => set("videoTitle", e.target.value)} maxLength={120} className={inputCls} />
         </Field>
@@ -720,7 +720,7 @@ function LifestyleHomeAdminPage() {
         <p className="text-xs text-muted-foreground">שאלה שחסר בה טקסט (שאלה או תשובה) לא נשמרת.</p>
       </SectionCard>
 
-      <SectionCard section="gallery" description="תמונות נוספות מהבית, בפס שבעמוד (בלי קשר לפינות)." dirty={dirtyOf("gallery")} busy={busy} onSave={() => saveSection("gallery")} onReset={() => resetSection("gallery")}>
+      <SectionCard section="gallery" description="תמונות נוספות מהסטודיו, בפס שבעמוד (בלי קשר לפינות)." dirty={dirtyOf("gallery")} busy={busy} onSave={() => saveSection("gallery")} onReset={() => resetSection("gallery")}>
         <PhotoListEditor photos={draft.gallery} onChange={(p) => set("gallery", p)} max={40} />
       </SectionCard>
     </div>

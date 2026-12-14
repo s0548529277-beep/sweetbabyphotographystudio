@@ -1,4 +1,4 @@
-// Server functions of "הבית כסטודיו לייפסטייל":
+// Server functions of "סטודיו לייפסטייל":
 //  - getLifestyleHome (public): the saved page content merged with the defaults (any failure = the defaults)
 //  - getLifestyleHomeState / saveLifestyleHome / resetLifestyleHome / resetLifestyleSection (admin only)
 //  - submitLifestyleInquiry (public): a booking REQUEST (not a booking): saves a lead and mails the owner notice; the customer
@@ -117,7 +117,7 @@ export const LifestyleInquiryInput = z.object({
   time: z.string().trim().max(40).optional(),
   houseHalfHours: z.number().int().min(0).max(24),
   studioHalfHours: z.number().int().min(0).max(24),
-  /** ids of the corners the visitor is interested in */
+  /** ids of the corners the visitor is interested in (the form no longer asks; kept optional for older clients) */
   cornerIds: z.array(z.string().max(40)).max(12).default([]),
   notes: z.string().trim().max(1200).optional(),
   /** honeypot: must stay empty */
@@ -171,11 +171,11 @@ export const submitLifestyleInquiry = createServerFn({ method: "POST" })
     if (data.website) return { ok: true }; // bot
 
     const { loadSiteOptions } = await import("./site-options.server");
-    if (!lifestyleOn(await loadSiteOptions(), "house")) throw new Error("הזמנת הבית אינה פעילה כרגע.");
+    if (!lifestyleOn(await loadSiteOptions(), "house")) throw new Error("ההזמנה של סטודיו לייפסטייל אינה פעילה כרגע.");
 
     const digits = data.phone.replace(/\D/g, "");
     if (digits.length < 8 || digits.length > 15) throw new Error("מספר הטלפון אינו תקין");
-    if (data.houseHalfHours + data.studioHalfHours <= 0) throw new Error("נא לבחור כמה זמן תרצו, בבית או בסטודיו");
+    if (data.houseHalfHours + data.studioHalfHours <= 0) throw new Error("נא לבחור כמה זמן תרצו");
 
     let date = "";
     if (data.date) {
@@ -202,15 +202,15 @@ export const submitLifestyleInquiry = createServerFn({ method: "POST" })
 
     // The lead row (always saved, also when the owner mail is skipped below).
     const summary = [
-      quote.houseHalfHours ? `בית: ${halfHoursLabel(quote.houseHalfHours)}` : "",
-      quote.studioHalfHours ? `סטודיו: ${halfHoursLabel(quote.studioHalfHours)}` : "",
+      quote.houseHalfHours ? `סטודיו לייפסטייל: ${halfHoursLabel(quote.houseHalfHours)}` : "",
+      quote.studioHalfHours ? `הסטודיו הקלאסי: ${halfHoursLabel(quote.studioHalfHours)}` : "",
       `סה״כ ${quote.total} ₪`,
       corners.length ? `פינות: ${corners.join(", ")}` : "",
     ]
       .filter(Boolean)
       .join(" · ");
     const { findOrCreateLeadId, leadStatusButtonsHtml } = await import("@/lib/lead-status.server");
-    const leadId = await findOrCreateLeadId(db, { name: data.name, phone: data.phone, email, source: "lifestyle_house", message: `בקשה: הבית כסטודיו לייפסטייל · ${summary}` });
+    const leadId = await findOrCreateLeadId(db, { name: data.name, phone: data.phone, email, source: "lifestyle_house", message: `בקשה: סטודיו לייפסטייל · ${summary}` });
     await rateRecord(db, pk);
 
     // The owner and her husband try the page: the lead is kept but no mail is sent for them.
@@ -229,15 +229,15 @@ export const submitLifestyleInquiry = createServerFn({ method: "POST" })
           ? esc(data.time)
           : "";
       const html = `<div dir="rtl" style="font-family:Arial,sans-serif;color:#4a3a30;max-width:600px;margin:auto;background:#faf6f1;padding:24px;border-radius:14px">
-        <h2 style="margin:0 0 4px">בקשה חדשה · הבית כסטודיו לייפסטייל</h2>
+        <h2 style="margin:0 0 4px">בקשה חדשה · סטודיו לייפסטייל</h2>
         <p style="margin:0 0 14px;color:#8a7466">בקשת הזמנה מהעמוד, עדיין לא הזמנה: צריך לחזור ללקוחה ולתאם מועד.</p>
         <table style="border-collapse:collapse;width:100%;background:#fff;border-radius:10px">
           ${row("שם", esc(data.name))}
           ${row("טלפון", `<span dir="ltr">${esc(data.phone)}</span>`)}
           ${row("מייל", esc(email || "—"))}
-          ${row("פינות שמעניינות", esc(corners.join(", ") || "לא נבחרו"))}
-          ${quote.houseHalfHours ? row("זמן בבית", esc(halfHoursLabel(quote.houseHalfHours))) : ""}
-          ${quote.studioHalfHours ? row("זמן בסטודיו", esc(halfHoursLabel(quote.studioHalfHours))) : ""}
+          ${corners.length ? row("פינות שמעניינות", esc(corners.join(", "))) : ""}
+          ${quote.houseHalfHours ? row("זמן בסטודיו לייפסטייל", esc(halfHoursLabel(quote.houseHalfHours))) : ""}
+          ${quote.studioHalfHours ? row("זמן בסטודיו הקלאסי", esc(halfHoursLabel(quote.studioHalfHours))) : ""}
           ${quote.lines.map((l) => row(l.label, `${l.amount} ₪`)).join("")}
           ${row("סה״כ לפי המחירון", `<b>${quote.total} ₪</b>`)}
           ${when ? row("מועד מבוקש", when) : ""}
@@ -245,7 +245,7 @@ export const submitLifestyleInquiry = createServerFn({ method: "POST" })
         </table>
         <p style="text-align:center;margin:20px 0 6px">${
           email
-            ? `<a href="mailto:${esc(email)}?subject=${encodeURIComponent("הבית כסטודיו לייפסטייל")}" style="background:#4a3221;color:#fff;text-decoration:none;padding:12px 26px;border-radius:999px;font-weight:bold;display:inline-block">מענה במייל אל ${esc(data.name)}</a>`
+            ? `<a href="mailto:${esc(email)}?subject=${encodeURIComponent("סטודיו לייפסטייל")}" style="background:#4a3221;color:#fff;text-decoration:none;padding:12px 26px;border-radius:999px;font-weight:bold;display:inline-block">מענה במייל אל ${esc(data.name)}</a>`
             : `<a href="tel:${esc(digits)}" style="background:#4a3221;color:#fff;text-decoration:none;padding:12px 26px;border-radius:999px;font-weight:bold;display:inline-block">התקשרות אל ${esc(data.name)}</a>`
         }</p>
         <div style="text-align:center">${statusButtons}</div>
@@ -253,7 +253,7 @@ export const submitLifestyleInquiry = createServerFn({ method: "POST" })
       </div>`;
       const sent = await sendGmail({
         to: NOTIFY_TO,
-        subject: `פנייה · הבית כסטודיו לייפסטייל — ${data.name}`,
+        subject: `פנייה · סטודיו לייפסטייל — ${data.name}`,
         html,
         fromName: "Sweetbaby · לידים",
       });

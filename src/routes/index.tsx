@@ -213,7 +213,7 @@ function Home() {
         </div>
       </section>
 
-      {/* הבית כסטודיו לייפסטייל — a calm panel that leads to /lifestyle-home (switch: "lifestyle_house" in /admin/options) */}
+      {/* סטודיו לייפסטייל — a calm panel that leads to /lifestyle-home (switch: "lifestyle_house" in /admin/options) */}
       <HomeLifestyleSection />
 
       {/* שאלת פתיחה: צלמת או לקוחה → משפך מתאים (can be switched off in /admin/funnel-leads) */}

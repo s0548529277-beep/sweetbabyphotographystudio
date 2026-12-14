@@ -70,7 +70,7 @@ function rateText(p: LifestylePricing, kind: "house" | "studio"): string {
       : `חצי שעה ראשונה ${fmtShekel(p.houseFirstHalfHour)}, כל חצי שעה נוספת ${fmtShekel(p.houseExtraHalfHour)}`;
   }
   return p.comboHour > 0
-    ? `בית וסטודיו ביחד: ${fmtShekel(p.comboHour)} לשעה על כל הזמן`
+    ? `בשני הסטודיואים ביחד: ${fmtShekel(p.comboHour)} לשעה על כל הזמן`
     : `שעה ראשונה ${fmtShekel(p.studioFirstHour)}, כל שעה נוספת ${fmtShekel(p.studioExtraHour)}`;
 }
 
@@ -91,13 +91,13 @@ export function HousePricing({
       <div className="mx-auto grid w-full max-w-[1320px] gap-14 px-6 md:px-10 lg:grid-cols-12 lg:gap-16">
         <div className="lg:col-span-7">
           <h2 id="house-price-title" className="text-balance text-[clamp(2.4rem,5.2vw,4.2rem)] font-light leading-[1.02] tracking-[-0.01em]">
-            כמה זמן בבית, וכמה בסטודיו
+            כמה זמן בסטודיו לייפסטייל, וכמה בסטודיו הקלאסי
           </h2>
           {config.pricingNote && <p className="mt-6 max-w-[48ch] text-[17px] font-light leading-[1.8] text-[var(--h-cream)]/85">{config.pricingNote}</p>}
 
           <div className="mt-12 space-y-12">
             <Ruler
-              title="בבית"
+              title="בסטודיו לייפסטייל"
               rate={rateText(p, "house")}
               count={p.maxHouseHalfHours}
               value={sel.house}
@@ -108,7 +108,7 @@ export function HousePricing({
             />
             {p.maxStudioHalfHours > 0 && (
               <Ruler
-                title="ובסטודיו, אם רוצים"
+                title="ובסטודיו הקלאסי, אם רוצים"
                 rate={rateText(p, "studio")}
                 count={p.maxStudioHalfHours}
                 value={sel.studio}
@@ -141,7 +141,7 @@ export function HousePricing({
             </p>
 
             {/* the day as one bar: house time then studio time */}
-            <div className="mt-8" role="img" aria-label={`זמן בבית ${halfHoursLabel(q.houseHalfHours)}${q.studioHalfHours ? `, זמן בסטודיו ${halfHoursLabel(q.studioHalfHours)}` : ""}`}>
+            <div className="mt-8" role="img" aria-label={`זמן בסטודיו לייפסטייל ${halfHoursLabel(q.houseHalfHours)}${q.studioHalfHours ? `, זמן בסטודיו הקלאסי ${halfHoursLabel(q.studioHalfHours)}` : ""}`}>
               <div className="flex h-3 w-full gap-1 overflow-hidden">
                 <div style={{ flexGrow: q.houseHalfHours }} className="min-w-0 bg-[var(--h-cream)] transition-[flex-grow] duration-300" />
                 {q.studioHalfHours > 0 && (

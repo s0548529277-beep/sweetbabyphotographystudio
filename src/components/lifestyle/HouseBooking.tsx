@@ -1,5 +1,5 @@
 // Booking REQUEST form of /lifestyle-home. Nothing is booked here: the request goes to Michal (submitLifestyleInquiry), who answers
-// and confirms the date. The selection of the price section and the corners picked above are carried into the request.
+// and confirms the date. The time chosen in the price section is carried into the request.
 import { useRef, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -9,7 +9,7 @@ import { halfHoursLabel, quoteLifestyle } from "@/lib/lifestyle-home";
 import { submitLifestyleInquiry } from "@/lib/lifestyle-home.functions";
 import { heError } from "@/lib/he-errors";
 import { hebrewDateInLetters } from "@/lib/hebrew-date";
-import { fmtShekel, visibleCorners } from "./house-utils";
+import { fmtShekel } from "./house-utils";
 import type { HouseSelection } from "./HousePricing";
 
 type Errors = Partial<Record<"name" | "phone" | "email" | "form", string>>;
@@ -25,16 +25,11 @@ function todayIsrael(): string {
 export function HouseBooking({
   config,
   sel,
-  pickedIds,
-  onTogglePick,
 }: {
   config: LifestyleHomeConfig;
   sel: HouseSelection;
-  pickedIds: string[];
-  onTogglePick: (id: string) => void;
 }) {
   const submit = useServerFn(submitLifestyleInquiry);
-  const corners = visibleCorners(config);
   const q = quoteLifestyle(sel.house, sel.studio, config.pricing);
 
   const [name, setName] = useState("");
@@ -75,7 +70,6 @@ export function HouseBooking({
           time: time.trim() || undefined,
           houseHalfHours: q.houseHalfHours,
           studioHalfHours: q.studioHalfHours,
-          cornerIds: pickedIds,
           notes: notes.trim() || undefined,
           website,
         },
@@ -235,28 +229,6 @@ export function HouseBooking({
                   />
                 </div>
               </div>
-
-              {corners.length > 0 && (
-                <fieldset className="mt-9">
-                  <legend className={LABEL}>הפינות שמעניינות אותך</legend>
-                  <div className="mt-2 flex flex-wrap gap-2.5">
-                    {corners.map((c) => {
-                      const on = pickedIds.includes(c.id);
-                      return (
-                        <label
-                          key={c.id}
-                          className={`relative inline-flex h-11 cursor-pointer items-center rounded-full border px-5 text-[15px] transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--h-clay)] ${
-                            on ? "border-[var(--h-ink)] bg-[var(--h-ink)] text-[var(--h-cream)]" : "border-[var(--h-ink)]/40 hover:border-[var(--h-ink)]"
-                          }`}
-                        >
-                          <input type="checkbox" checked={on} onChange={() => onTogglePick(c.id)} className="sr-only" />
-                          {c.name}
-                        </label>
-                      );
-                    })}
-                  </div>
-                </fieldset>
-              )}
 
               <div className="mt-9">
                 <label htmlFor="house-notes" className={LABEL}>

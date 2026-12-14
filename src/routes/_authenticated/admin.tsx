@@ -93,7 +93,7 @@ const links: NavEntry[] = [
       { to: "/admin/orders", label: "הזמנות", icon: ShoppingBag },
       { to: "/admin/calendar", label: "יומן", icon: CalendarDays },
       { to: "/admin/items", label: "אביזרים", icon: Package },
-      { to: "/admin/lifestyle-home", label: "הבית — לייפסטייל", icon: House, optionKey: "lifestyle_house" },
+      { to: "/admin/lifestyle-home", label: "סטודיו לייפסטייל", icon: House, optionKey: "lifestyle_house" },
       { to: "/admin/newborn-packages", label: "ניהול לקוחות", icon: ContactRound, alsoActive: ["/admin/outdoor-packages", "/admin/photo-clients"] },
       { to: "/admin/clients", label: "לקוחות", icon: Users },
       { to: "/admin/leads", label: "לידים ופניות", icon: Target },

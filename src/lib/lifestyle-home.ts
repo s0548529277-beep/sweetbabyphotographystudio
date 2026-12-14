@@ -1,4 +1,4 @@
-// "הבית כסטודיו לייפסטייל": the shared contract of the lifestyle-house feature (types, defaults, sanitizer, price quote).
+// "סטודיו לייפסטייל": the shared contract of the lifestyle-house feature (types, defaults, sanitizer, price quote).
 // Pure and dependency-free so the public page, the home section, the admin editor and the server functions all agree.
 // Stored as ONE JSON string in app_settings (key "lifestyle_home"); nothing saved = DEFAULT_LIFESTYLE_HOME.
 // Option keys live in site-options.ts (lifestyle_master + one switch per part); lifestyleOn() combines them.
@@ -81,18 +81,18 @@ export const DEFAULT_LIFESTYLE_PRICING: LifestylePricing = {
 
 export const DEFAULT_LIFESTYLE_HOME: LifestyleHomeConfig = {
   heroEyebrow: "סטודיו לייפסטייל · להשכרה",
-  heroTitle: "הבית שלי, הסטודיו שלכם",
-  heroSubtitle: "פסנתר לבן, ספה, וילון ומרפסת בוהו שיק, באור טבעי. מקום להשכרה לצילומי לייפסטייל, בבית אמיתי.",
+  heroTitle: "סטודיו לייפסטייל באור טבעי",
+  heroSubtitle: "פסנתר לבן, ספה, וילון ומרפסת בוהו שיק, באור טבעי. פינות להשכרה לצילומי לייפסטייל של משפחה, ילדים ותינוקות.",
   intro:
-    "בנינו בבית שלנו סטודיו לייפסטייל: פינות שונות עם אור טבעי, שאפשר לשכור לשעה או לחצי שעה, ולשלב עם הסטודיו הקלאסי שלנו באותו יום.",
-  cornersTitle: "הפינות בבית",
+    "סטודיו לייפסטייל עם כמה פינות באור טבעי, שאפשר לשכור לשעה או לחצי שעה, ולשלב עם הסטודיו הקלאסי שלנו באותו יום.",
+  cornersTitle: "הפינות בסטודיו",
   cornersIntro: "כל פינה נותנת תחושה אחרת. בוחרים את מה שמתאים לצילום, ואפשר לעבור בין הפינות.",
   // Corner names, taglines and descriptions are drafted from what the photos show (no measurements or equipment were invented);
   // the owner must approve the names (there was no written list of corners). Editable in /admin/lifestyle-home.
   corners: [
     {
       id: "piano",
-      name: "פינת הפסנתר",
+      name: "הפסנתר הלבן",
       tagline: "פסנתר לבן קטן על שטיח כחול-אפור",
       description:
         "פסנתר כנף קטן ולבן עם קלידים, על שטיח בגווני כחול-אפור. אפשר לצלם אותו מול קיר לבן נקי, עם צמח ירוק לצידו, או מול וילון לבן שקוף וגבוה. מתאים לתינוק שמונח עליו, לאחים שמתקרבים ולפעוט שמנגן.",
@@ -124,7 +124,7 @@ export const DEFAULT_LIFESTYLE_HOME: LifestyleHomeConfig = {
     },
     {
       id: "curtains",
-      name: "קיר הווילונות והחלון",
+      name: "חלון האור",
       tagline: "וילון שקוף גבוה ושטיח כחול-אפור",
       description: "וילונות לבנים ושקופים, גבוהים, ושטיח בגווני כחול-אפור. רקע רך שמתאים לתנועה: ריצה, ריקוד וחיבוק, וגם לתינוק שנח על פוף לבן.",
       photos: ["/lifestyle/photos/curtain-1.jpg", "/lifestyle/photos/curtain-2.jpg", "/lifestyle/photos/pouf-baby.jpg"],
@@ -166,19 +166,19 @@ export const DEFAULT_LIFESTYLE_HOME: LifestyleHomeConfig = {
     },
   ],
   pricing: DEFAULT_LIFESTYLE_PRICING,
-  pricingNote: "המחיר לפי זמן השהייה בבית. אפשר לבחור חצי שעה או יותר.",
-  comboNote: "אפשר לשלב בית וסטודיו: 300 ₪ לשעה על כל הזמן, בבית ובסטודיו יחד. בטופס בוחרים כמה זמן בכל מקום, והמחיר מופיע בחישוב.",
-  videoTitle: "הצצה אל הבית",
+  pricingNote: "המחיר לפי זמן השהייה בסטודיו לייפסטייל. אפשר לבחור חצי שעה או יותר.",
+  comboNote: "אפשר לשלב עם הסטודיו הקלאסי: 300 ₪ לשעה על כל הזמן, בשני הסטודיואים יחד. בטופס בוחרים כמה זמן בכל מקום, והמחיר מופיע בחישוב.",
+  videoTitle: "הצצה אל הסטודיו",
   videoUrl: "/lifestyle/video/lifestyle-home.mp4",
   videoPoster: "/lifestyle/video/poster.jpg",
   faq: [
     {
       q: "כמה זה עולה?",
-      a: "הבית: 180 ₪ לחצי שעה, 250 ₪ לשעה שלמה ו-80 ₪ לכל חצי שעה נוספת. בית וסטודיו ביחד: 300 ₪ לשעה. המחיר המדויק מוצג ומתעדכן בחישוב שבעמוד, לפני שליחת הבקשה.",
+      a: "סטודיו לייפסטייל: 180 ₪ לחצי שעה, 250 ₪ לשעה שלמה ו-80 ₪ לכל חצי שעה נוספת. אם משלבים עם הסטודיו הקלאסי: 300 ₪ לשעה על כל הזמן. המחיר המדויק מוצג ומתעדכן בחישוב שבעמוד, לפני שליחת הבקשה.",
     },
     {
       q: "אפשר לשלב עם הסטודיו?",
-      a: "כן. אפשר להתחיל בבית ולעבור לסטודיו, למשל חצי שעה בבית ועוד חצי שעה בסטודיו. בשילוב המחיר הוא 300 ₪ לשעה על כל הזמן, ובטופס בוחרים כמה זמן בכל מקום.",
+      a: "כן. אפשר להתחיל בסטודיו לייפסטייל ולעבור לסטודיו הקלאסי, למשל חצי שעה בכל אחד. בשילוב המחיר הוא 300 ₪ לשעה על כל הזמן, ובטופס בוחרים כמה זמן בכל מקום.",
     },
     {
       q: "איך מזמינים?",
@@ -189,8 +189,8 @@ export const DEFAULT_LIFESTYLE_HOME: LifestyleHomeConfig = {
       a: "לא. שליחת בקשה אינה הזמנה סופית ואינה מבטיחה מועד פנוי. המועד נסגר רק אחרי שמיכל חוזרת אליכם ומאשרת.",
     },
     {
-      q: "מה אפשר לצלם בבית?",
-      a: "הבית מתאים לצילומי לייפסטייל של משפחה, ילדים ותינוקות, כמו בתמונות שבעמוד. אפשר לבחור פינה אחת או לעבור בין כמה פינות.",
+      q: "מה אפשר לצלם בסטודיו לייפסטייל?",
+      a: "הסטודיו מתאים לצילומי לייפסטייל של משפחה, ילדים ותינוקות, כמו בתמונות שבעמוד. אפשר לבחור פינה אחת או לעבור בין כמה פינות.",
     },
     {
       q: "והסטודיו הרגיל, ממשיך להיות מושכר?",
@@ -395,14 +395,14 @@ export function quoteLifestyle(houseHalfHours: number, studioHalfHours: number, 
       studio: studioShare,
       total,
       combo: true,
-      lines: [{ label: `הבית והסטודיו יחד · ${halfHoursLabel(h + s)} (${pricing.comboHour} ₪ לשעה)`, amount: total }],
+      lines: [{ label: `סטודיו לייפסטייל והסטודיו הקלאסי יחד · ${halfHoursLabel(h + s)} (${pricing.comboHour} ₪ לשעה)`, amount: total }],
     };
   }
   const house = houseCost(h, pricing);
   const studio = studioCost(s, pricing);
   const lines: LifestyleQuoteLine[] = [];
-  if (h > 0) lines.push({ label: `הבית · ${halfHoursLabel(h)}`, amount: house });
-  if (s > 0) lines.push({ label: `הסטודיו · ${halfHoursLabel(s)}`, amount: studio });
+  if (h > 0) lines.push({ label: `סטודיו לייפסטייל · ${halfHoursLabel(h)}`, amount: house });
+  if (s > 0) lines.push({ label: `הסטודיו הקלאסי · ${halfHoursLabel(s)}`, amount: studio });
   return { houseHalfHours: h, studioHalfHours: s, house, studio, total: house + studio, combo: false, lines };
 }
 

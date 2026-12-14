@@ -1,7 +1,7 @@
-// The corners of the house as an editorial series: a sticky "plan" index (desktop), one spread per corner
-// (large photo, thumbnails, name, a button that adds the corner to the booking request) and a lightbox.
+// The corners of the lifestyle studio as an editorial series: a sticky "plan" index (desktop), one spread per corner
+// (large photo, thumbnails, name, description) and a lightbox.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Maximize2, Plus } from "lucide-react";
+import { Maximize2 } from "lucide-react";
 import { PhotoLightbox } from "@/components/PhotoLightbox";
 import type { LifestyleCorner, LifestyleHomeConfig } from "@/lib/lifestyle-home";
 import { cornerAnchor, prefersReducedMotion, thumbOf, visibleCorners } from "./house-utils";
@@ -45,13 +45,9 @@ function jumpTo(id: string) {
 function CornerSpread({
   corner,
   index,
-  picked,
-  onTogglePick,
 }: {
   corner: LifestyleCorner;
   index: number;
-  picked: boolean;
-  onTogglePick: () => void;
 }) {
   const [current, setCurrent] = useState(0);
   const [lightbox, setLightbox] = useState<number | null>(null);
@@ -133,19 +129,6 @@ function CornerSpread({
           {corner.description && (
             <p className="mt-6 max-w-[46ch] whitespace-pre-line text-[17px] leading-[1.85] text-[var(--h-ink)]/85">{corner.description}</p>
           )}
-          <button
-            type="button"
-            onClick={onTogglePick}
-            aria-pressed={picked}
-            className={`mt-8 inline-flex h-11 items-center gap-2 rounded-full border px-5 text-[15px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--h-clay)] ${
-              picked
-                ? "border-[var(--h-ink)] bg-[var(--h-ink)] text-[var(--h-cream)]"
-                : "border-[var(--h-ink)]/40 text-[var(--h-ink)] hover:border-[var(--h-ink)]"
-            }`}
-          >
-            {picked ? <Check className="h-4 w-4" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
-            {picked ? "הפינה בבקשה שלך" : "להוסיף את הפינה לבקשה"}
-          </button>
         </div>
       </div>
 
@@ -160,15 +143,7 @@ function CornerSpread({
   );
 }
 
-export function HouseCorners({
-  config,
-  pickedIds,
-  onTogglePick,
-}: {
-  config: LifestyleHomeConfig;
-  pickedIds: string[];
-  onTogglePick: (id: string) => void;
-}) {
+export function HouseCorners({ config }: { config: LifestyleHomeConfig }) {
   const corners = useMemo(() => visibleCorners(config), [config]);
   const active = useActiveCorner(corners.map((c) => c.id));
   if (corners.length === 0) return null;
@@ -206,7 +181,7 @@ export function HouseCorners({
 
         <div className="mt-14 lg:mt-20 lg:grid lg:grid-cols-[190px_minmax(0,1fr)] lg:gap-14">
           {/* desktop: the plan index */}
-          <nav aria-label="פינות הבית" className="hidden lg:block">
+          <nav aria-label="פינות הסטודיו" className="hidden lg:block">
             {corners.length > 1 && (
               <ul className="sticky top-28 space-y-1">
                 {corners.map((c) => {
@@ -239,7 +214,7 @@ export function HouseCorners({
 
           <div>
             {corners.map((c, i) => (
-              <CornerSpread key={c.id} corner={c} index={i} picked={pickedIds.includes(c.id)} onTogglePick={() => onTogglePick(c.id)} />
+              <CornerSpread key={c.id} corner={c} index={i} />
             ))}
           </div>
         </div>

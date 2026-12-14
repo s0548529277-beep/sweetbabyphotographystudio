@@ -1,4 +1,4 @@
-// "הבית כסטודיו לייפסטייל" (/lifestyle-home): the house presented as a lifestyle studio — corners, video, price + combination with
+// "סטודיו לייפסטייל" (/lifestyle-home): a lifestyle studio — corners, video, price + combination with
 // the studio, and a booking REQUEST form. Content comes from the admin editor (getLifestyleHome); part of the options center
 // (lifestyle_master + lifestyle_house): off = the visitor lands on the home page.
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -17,7 +17,7 @@ import { HOUSE_VARS, SITE_URL, absoluteUrl, heroPhotos, snippet } from "@/compon
 import { getLifestyleHome } from "@/lib/lifestyle-home.functions";
 import { requireLifestyle } from "@/lib/require-lifestyle";
 
-const TITLE = "הבית כסטודיו לייפסטייל — צילום בבית אמיתי | סוויט בייבי";
+const TITLE = "סטודיו לייפסטייל באור טבעי — להשכרה לצילום | סוויט בייבי";
 const URL = `${SITE_URL}/lifestyle-home`;
 
 export const Route = createFileRoute("/lifestyle-home")({
@@ -25,7 +25,7 @@ export const Route = createFileRoute("/lifestyle-home")({
   loader: () => getLifestyleHome(),
   head: ({ loaderData }) => {
     const config = loaderData;
-    const description = snippet(config?.intro || config?.heroSubtitle || "הבית כסטודיו לצילומי לייפסטייל להשכרה, עם פינות שונות, אור טבעי ואפשרות לשלב עם הסטודיו.", 155);
+    const description = snippet(config?.intro || config?.heroSubtitle || "סטודיו לצילומי לייפסטייל להשכרה, עם פינות שונות, אור טבעי ואפשרות לשלב עם הסטודיו הקלאסי.", 155);
     const cover = config ? heroPhotos(config)[0] : undefined;
     const meta: Array<Record<string, string>> = [
       { title: TITLE },
@@ -41,7 +41,7 @@ export const Route = createFileRoute("/lifestyle-home")({
     const ld: Record<string, unknown> = {
       "@context": "https://schema.org",
       "@type": "Service",
-      name: "השכרת הבית כסטודיו לצילומי לייפסטייל",
+      name: "השכרת סטודיו לצילומי לייפסטייל",
       serviceType: "השכרת מקום לצילומי לייפסטייל",
       description,
       url: URL,
@@ -52,7 +52,7 @@ export const Route = createFileRoute("/lifestyle-home")({
         "@type": "Offer",
         priceCurrency: "ILS",
         price: config.pricing.houseFirstHalfHour,
-        description: "חצי שעה ראשונה בבית",
+        description: "חצי שעה ראשונה בסטודיו לייפסטייל",
       };
     }
     return {
@@ -67,8 +67,6 @@ export const Route = createFileRoute("/lifestyle-home")({
 function LifestyleHomePage() {
   const config = Route.useLoaderData();
   const [sel, setSel] = useState<HouseSelection>({ house: 1, studio: 0 });
-  const [pickedIds, setPickedIds] = useState<string[]>([]);
-  const toggleCorner = (id: string) => setPickedIds((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   const photos = heroPhotos(config);
 
   return (
@@ -78,7 +76,7 @@ function LifestyleHomePage() {
         <HouseHero config={config} photos={photos} />
 
         {config.intro && (
-          <section className="bg-[var(--h-cream)] pb-20 pt-10 md:pb-32 md:pt-20" aria-label="על הבית">
+          <section className="bg-[var(--h-cream)] pb-20 pt-10 md:pb-32 md:pt-20" aria-label="על הסטודיו">
             <div className="mx-auto w-full max-w-[1320px] px-6 md:px-10">
               <p className="max-w-[30ch] text-balance text-[clamp(1.55rem,3.2vw,2.7rem)] font-light leading-[1.45] tracking-[-0.005em] lg:ms-[16.66%]">
                 {config.intro}
@@ -87,7 +85,7 @@ function LifestyleHomePage() {
           </section>
         )}
 
-        <HouseCorners config={config} pickedIds={pickedIds} onTogglePick={toggleCorner} />
+        <HouseCorners config={config} />
         <HouseGallery photos={config.gallery} />
 
         <LifestyleGate part="video">
@@ -95,7 +93,7 @@ function LifestyleHomePage() {
         </LifestyleGate>
 
         <HousePricing config={config} sel={sel} onChange={setSel} />
-        <HouseBooking config={config} sel={sel} pickedIds={pickedIds} onTogglePick={toggleCorner} />
+        <HouseBooking config={config} sel={sel} />
         <HouseFaq items={config.faq} />
 
         <section className="bg-[var(--h-forest)] py-16 text-[var(--h-cream)] md:py-24" aria-label="המשך">

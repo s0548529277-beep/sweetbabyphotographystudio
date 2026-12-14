@@ -22,7 +22,7 @@ export function Footer() {
             </p>
             <LifestyleGate part="house" whileLoading>
               <Link to="/lifestyle-home" className="mt-3 inline-block py-1 text-sm text-background/85 underline decoration-background/30 underline-offset-4 transition-colors hover:text-background">
-                הבית כסטודיו לייפסטייל
+                סטודיו לייפסטייל
               </Link>
             </LifestyleGate>
           </div>

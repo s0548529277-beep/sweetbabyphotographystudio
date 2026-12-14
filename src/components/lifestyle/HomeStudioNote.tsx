@@ -19,9 +19,9 @@ export function HomeStudioNote() {
             className="h-16 w-16 shrink-0 rounded-xl object-cover sm:h-20 sm:w-20"
           />
           <div className="min-w-0 flex-1">
-            <div className="text-[11px] uppercase tracking-[0.24em] text-[#9c6f5e]">גם בבית שלנו</div>
+            <div className="text-[11px] uppercase tracking-[0.24em] text-[#9c6f5e]">חדש באתר</div>
             <div className="mt-0.5 text-base font-medium sm:text-lg">סטודיו לייפסטייל באור טבעי</div>
-            <p className="mt-0.5 text-xs leading-relaxed text-[#6e5e52]">פינות ביתיות להשכרה, אפשר גם לשלב עם הסטודיו.</p>
+            <p className="mt-0.5 text-xs leading-relaxed text-[#6e5e52]">פינות להשכרה, אפשר גם לשלב עם הסטודיו הקלאסי.</p>
           </div>
           <ArrowLeft className="h-5 w-5 shrink-0 text-[#9c6f5e] transition-transform group-hover:-translate-x-1" />
         </Link>

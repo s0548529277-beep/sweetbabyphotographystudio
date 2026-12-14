@@ -10,7 +10,7 @@ export function HouseGallery({ photos }: { photos: string[] }) {
     <section className="bg-[var(--h-sand)] py-16 md:py-24" aria-labelledby="house-gallery-title">
       <div className="mx-auto w-full max-w-[1320px] px-6 md:px-10">
         <h2 id="house-gallery-title" className="sr-only">
-          עוד מהבית
+          עוד מהסטודיו
         </h2>
         <ul className="columns-2 gap-3 md:columns-3 md:gap-5 lg:columns-4">
           {photos.map((p, i) => (

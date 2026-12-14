@@ -1,4 +1,4 @@
-// "הבית" on the home page: a calm editorial panel that leads to /lifestyle-home. Shown while the "house" part of the lifestyle
+// "סטודיו לייפסטייל" on the home page: a calm editorial panel that leads to /lifestyle-home. Shown while the "house" part of the lifestyle
 // feature is on (LifestyleGate, kept while the settings load so the link is in the server HTML). Texts and prices come from the saved
 // page content (managed in the admin), the photos from the first photos of the visible corners (the bundled best shots fill the gaps).
 import { Link } from "@tanstack/react-router";
@@ -100,7 +100,7 @@ function Panel() {
               className="group inline-flex min-h-12 items-center gap-3 rounded-full px-7 text-[15px] font-medium transition-colors"
               style={{ background: INK, color: CREAM }}
             >
-              להכיר את הבית
+              להכיר את הסטודיו
               <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
             </Link>
           </div>

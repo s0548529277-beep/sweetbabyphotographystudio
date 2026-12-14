@@ -51,7 +51,7 @@ export function useLifestyleReel(): LifestyleReelInfo | null {
   });
   if (!on || !loaded || !src) return null;
   if (src.startsWith("/") && probe.data !== true) return null;
-  return { src, poster: config.videoPoster, title: config.videoTitle || "הצצה אל הבית" };
+  return { src, poster: config.videoPoster, title: config.videoTitle || "הצצה אל הסטודיו" };
 }
 
 type SeqProps = { studioSrc: string; className?: string };
@@ -188,8 +188,8 @@ export function ReelModalPlayer({ studioSrc }: { studioSrc: string }) {
       />
       {houseOn && (
         <div className="mt-3 flex items-center justify-center gap-2" dir="rtl">
-          {tab("studio", "הסטודיו")}
-          {tab("house", "הבית")}
+          {tab("studio", "הסטודיו הקלאסי")}
+          {tab("house", "סטודיו לייפסטייל")}
         </div>
       )}
     </>

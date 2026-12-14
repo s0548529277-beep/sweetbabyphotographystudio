@@ -42,7 +42,7 @@ export function HouseHero({ config, photos }: { config: LifestyleHomeConfig; pho
               href="#corners"
               className="text-base font-medium text-[var(--h-ink)] underline decoration-[var(--h-clay)] decoration-2 underline-offset-8 transition-colors hover:text-[var(--h-clay)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--h-clay)]"
             >
-              לפינות הבית
+              לפינות הסטודיו
             </a>
           </div>
           {config.heroEyebrow && (
