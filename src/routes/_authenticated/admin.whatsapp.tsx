@@ -493,13 +493,20 @@ function WhatsAppAdmin() {
     return rows;
   }, [convos.data, filter, searchText, numberFilter]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  /** Only a HINT, never a block: WhatsApp allows free-form messages within 24h of the customer's last message, but this site may simply not have her newest message (a reply can reach another project's webhook), so Meta decides on send and a refusal is explained in Hebrew. Evaluated once the thread has loaded. */
-  const windowClosed = useMemo(() => {
-    if (!activePhone || thread.data === undefined) return false;
-    const incoming = ((thread.data ?? []) as unknown as Msg[]).filter((m) => m.direction === "in");
-    if (!incoming.length) return true;
+  /**
+   * A tiny HINT above the message box, never a block: WhatsApp allows free-form messages within 24h of the customer's last message, but this site may simply not have her newest message (a reply can reach another project's webhook), so Meta decides on send and a refusal is explained in Hebrew.
+   * Shown only when it is precise and useful: the customer's last message is over 24h old (or she never wrote) AND nothing has gone through since. Once the newest message of the thread is one we sent that was not refused (a reply, a template, the bot) the conversation is alive and the hint disappears.
+   * "stale" = she wrote, but over 24h ago; "never" = she has not written in this conversation.
+   */
+  const windowHint = useMemo<"stale" | "never" | null>(() => {
+    if (!activePhone || thread.data === undefined) return null;
+    const msgs = (thread.data ?? []) as unknown as Msg[];
+    const newest = msgs[msgs.length - 1];
+    if (newest && newest.direction === "out" && newest.status !== "failed") return null;
+    const incoming = msgs.filter((m) => m.direction === "in");
+    if (!incoming.length) return "never";
     const last = new Date(incoming[incoming.length - 1].created_at).getTime();
-    return Date.now() - last > 24 * 3600 * 1000;
+    return Date.now() - last > 24 * 3600 * 1000 ? "stale" : null;
   }, [thread.data, activePhone]);
 
   const openTemplateForActive = () => {
@@ -1140,16 +1147,11 @@ function WhatsAppAdmin() {
                 )}
               </div>
 
-              {windowClosed && (
-                <div className="shrink-0 px-4 py-2.5 bg-amber-50 border-t border-amber-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3 text-sm">
-                  <span className="text-amber-900">
-                    לא נרשמה הודעה נכנסת מהלקוחה ב־24 השעות האחרונות — אפשר לנסות לשלוח, ואם וואטסאפ יסרב שלחי תבנית מאושרת.
-                  </span>
-                  <button
-                    type="button"
-                    onClick={openTemplateForActive}
-                    className="shrink-0 self-start sm:self-auto h-9 md:h-8 px-4 md:px-3 rounded-full bg-amber-900 text-amber-50 text-xs font-medium"
-                  >
+              {windowHint && (
+                <div className="shrink-0 px-3 py-1 border-t border-amber-100 bg-amber-50/70 flex items-center gap-1.5 text-[11px] leading-tight text-amber-900">
+                  <span>{windowHint === "stale" ? "עברו מעל 24 שעות מהודעתה האחרונה" : "הלקוחה עוד לא כתבה כאן"}</span>
+                  <span aria-hidden>·</span>
+                  <button type="button" onClick={openTemplateForActive} className="underline underline-offset-2 font-medium hover:opacity-80">
                     שליחת תבנית
                   </button>
                 </div>
