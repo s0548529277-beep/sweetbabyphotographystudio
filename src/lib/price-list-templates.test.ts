@@ -69,6 +69,15 @@ describe("WhatsApp text", () => {
     expect(t).not.toMatch(/מתקשרים לשולמית/);
   });
 
+  test("birth basket: the calculator is linked from the WhatsApp text and the mail (owner, 2026-12-15)", () => {
+    const wa = buildWhatsAppReply("newborn_basket");
+    expect(wa).toContain("https://sweetbabyphoto.shop/birth-basket-calculator");
+    const m = buildPriceListMail("newborn_basket", { name: "נועה" });
+    expect(m.html).toContain("https://sweetbabyphoto.shop/birth-basket-calculator");
+    expect(m.html).toContain("למחשבון סל לידה");
+    expect(m.text).toContain("https://sweetbabyphoto.shop/birth-basket-calculator");
+  });
+
   test("the studio reply points to the studio page", () => {
     expect(buildWhatsAppReply("studio")).toContain("https://sweetbabyphoto.shop/studio-photography");
   });

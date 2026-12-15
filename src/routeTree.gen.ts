@@ -15,6 +15,7 @@ import { Route as AboutRouteImport } from './routes/about'
 import { Route as AccessibilityStatementRouteImport } from './routes/accessibility-statement'
 import { Route as AlbumBuilderRouteImport } from './routes/album-builder'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as BirthBasketCalculatorRouteImport } from './routes/birth-basket-calculator'
 import { Route as BookingRouteImport } from './routes/booking'
 import { Route as CartRouteImport } from './routes/cart'
 import { Route as ChalakaPhotographyRouteImport } from './routes/chalaka-photography'
@@ -78,6 +79,7 @@ import { Route as AuthenticatedAdminAlbumCaptionsRouteImport } from './routes/_a
 import { Route as AuthenticatedAdminAlbumsRouteImport } from './routes/_authenticated/admin.albums'
 import { Route as AuthenticatedAdminAnalyticsRouteImport } from './routes/_authenticated/admin.analytics'
 import { Route as AuthenticatedAdminBackupRouteImport } from './routes/_authenticated/admin.backup'
+import { Route as AuthenticatedAdminBirthBasketCalcRouteImport } from './routes/_authenticated/admin.birth-basket-calc'
 import { Route as AuthenticatedAdminBirthBasketTextRouteImport } from './routes/_authenticated/admin.birth-basket-text'
 import { Route as AuthenticatedAdminBotKnowledgeRouteImport } from './routes/_authenticated/admin.bot-knowledge'
 import { Route as AuthenticatedAdminCalendarRouteImport } from './routes/_authenticated/admin.calendar'
@@ -167,6 +169,11 @@ const AlbumBuilderRoute = AlbumBuilderRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BirthBasketCalculatorRoute = BirthBasketCalculatorRouteImport.update({
+  id: '/birth-basket-calculator',
+  path: '/birth-basket-calculator',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BookingRoute = BookingRouteImport.update({
@@ -491,6 +498,12 @@ const AuthenticatedAdminBackupRoute =
   AuthenticatedAdminBackupRouteImport.update({
     id: '/backup',
     path: '/backup',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminBirthBasketCalcRoute =
+  AuthenticatedAdminBirthBasketCalcRouteImport.update({
+    id: '/birth-basket-calc',
+    path: '/birth-basket-calc',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminBirthBasketTextRoute =
@@ -853,6 +866,7 @@ export interface FileRoutesByFullPath {
   '/accessibility-statement': typeof AccessibilityStatementRoute
   '/album-builder': typeof AlbumBuilderRoute
   '/auth': typeof AuthRoute
+  '/birth-basket-calculator': typeof BirthBasketCalculatorRoute
   '/booking': typeof BookingRoute
   '/cart': typeof CartRoute
   '/chalaka-photography': typeof ChalakaPhotographyRoute
@@ -915,6 +929,7 @@ export interface FileRoutesByFullPath {
   '/admin/albums': typeof AuthenticatedAdminAlbumsRoute
   '/admin/analytics': typeof AuthenticatedAdminAnalyticsRoute
   '/admin/backup': typeof AuthenticatedAdminBackupRoute
+  '/admin/birth-basket-calc': typeof AuthenticatedAdminBirthBasketCalcRoute
   '/admin/birth-basket-text': typeof AuthenticatedAdminBirthBasketTextRoute
   '/admin/bot-knowledge': typeof AuthenticatedAdminBotKnowledgeRoute
   '/admin/calendar': typeof AuthenticatedAdminCalendarRoute
@@ -984,6 +999,7 @@ export interface FileRoutesByTo {
   '/accessibility-statement': typeof AccessibilityStatementRoute
   '/album-builder': typeof AlbumBuilderRoute
   '/auth': typeof AuthRoute
+  '/birth-basket-calculator': typeof BirthBasketCalculatorRoute
   '/booking': typeof BookingRoute
   '/cart': typeof CartRoute
   '/chalaka-photography': typeof ChalakaPhotographyRoute
@@ -1045,6 +1061,7 @@ export interface FileRoutesByTo {
   '/admin/albums': typeof AuthenticatedAdminAlbumsRoute
   '/admin/analytics': typeof AuthenticatedAdminAnalyticsRoute
   '/admin/backup': typeof AuthenticatedAdminBackupRoute
+  '/admin/birth-basket-calc': typeof AuthenticatedAdminBirthBasketCalcRoute
   '/admin/birth-basket-text': typeof AuthenticatedAdminBirthBasketTextRoute
   '/admin/bot-knowledge': typeof AuthenticatedAdminBotKnowledgeRoute
   '/admin/calendar': typeof AuthenticatedAdminCalendarRoute
@@ -1116,6 +1133,7 @@ export interface FileRoutesById {
   '/accessibility-statement': typeof AccessibilityStatementRoute
   '/album-builder': typeof AlbumBuilderRoute
   '/auth': typeof AuthRoute
+  '/birth-basket-calculator': typeof BirthBasketCalculatorRoute
   '/booking': typeof BookingRoute
   '/cart': typeof CartRoute
   '/chalaka-photography': typeof ChalakaPhotographyRoute
@@ -1178,6 +1196,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/albums': typeof AuthenticatedAdminAlbumsRoute
   '/_authenticated/admin/analytics': typeof AuthenticatedAdminAnalyticsRoute
   '/_authenticated/admin/backup': typeof AuthenticatedAdminBackupRoute
+  '/_authenticated/admin/birth-basket-calc': typeof AuthenticatedAdminBirthBasketCalcRoute
   '/_authenticated/admin/birth-basket-text': typeof AuthenticatedAdminBirthBasketTextRoute
   '/_authenticated/admin/bot-knowledge': typeof AuthenticatedAdminBotKnowledgeRoute
   '/_authenticated/admin/calendar': typeof AuthenticatedAdminCalendarRoute
@@ -1249,6 +1268,7 @@ export interface FileRouteTypes {
     | '/accessibility-statement'
     | '/album-builder'
     | '/auth'
+    | '/birth-basket-calculator'
     | '/booking'
     | '/cart'
     | '/chalaka-photography'
@@ -1311,6 +1331,7 @@ export interface FileRouteTypes {
     | '/admin/albums'
     | '/admin/analytics'
     | '/admin/backup'
+    | '/admin/birth-basket-calc'
     | '/admin/birth-basket-text'
     | '/admin/bot-knowledge'
     | '/admin/calendar'
@@ -1380,6 +1401,7 @@ export interface FileRouteTypes {
     | '/accessibility-statement'
     | '/album-builder'
     | '/auth'
+    | '/birth-basket-calculator'
     | '/booking'
     | '/cart'
     | '/chalaka-photography'
@@ -1441,6 +1463,7 @@ export interface FileRouteTypes {
     | '/admin/albums'
     | '/admin/analytics'
     | '/admin/backup'
+    | '/admin/birth-basket-calc'
     | '/admin/birth-basket-text'
     | '/admin/bot-knowledge'
     | '/admin/calendar'
@@ -1511,6 +1534,7 @@ export interface FileRouteTypes {
     | '/accessibility-statement'
     | '/album-builder'
     | '/auth'
+    | '/birth-basket-calculator'
     | '/booking'
     | '/cart'
     | '/chalaka-photography'
@@ -1573,6 +1597,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/albums'
     | '/_authenticated/admin/analytics'
     | '/_authenticated/admin/backup'
+    | '/_authenticated/admin/birth-basket-calc'
     | '/_authenticated/admin/birth-basket-text'
     | '/_authenticated/admin/bot-knowledge'
     | '/_authenticated/admin/calendar'
@@ -1644,6 +1669,7 @@ export interface RootRouteChildren {
   AccessibilityStatementRoute: typeof AccessibilityStatementRoute
   AlbumBuilderRoute: typeof AlbumBuilderRoute
   AuthRoute: typeof AuthRoute
+  BirthBasketCalculatorRoute: typeof BirthBasketCalculatorRoute
   BookingRoute: typeof BookingRoute
   CartRoute: typeof CartRoute
   ChalakaPhotographyRoute: typeof ChalakaPhotographyRoute
@@ -1751,6 +1777,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/birth-basket-calculator': {
+      id: '/birth-basket-calculator'
+      path: '/birth-basket-calculator'
+      fullPath: '/birth-basket-calculator'
+      preLoaderRoute: typeof BirthBasketCalculatorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/booking': {
@@ -2192,6 +2225,13 @@ declare module '@tanstack/react-router' {
       path: '/backup'
       fullPath: '/admin/backup'
       preLoaderRoute: typeof AuthenticatedAdminBackupRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/birth-basket-calc': {
+      id: '/_authenticated/admin/birth-basket-calc'
+      path: '/birth-basket-calc'
+      fullPath: '/admin/birth-basket-calc'
+      preLoaderRoute: typeof AuthenticatedAdminBirthBasketCalcRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/birth-basket-text': {
@@ -2674,6 +2714,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminAlbumsRoute: typeof AuthenticatedAdminAlbumsRoute
   AuthenticatedAdminAnalyticsRoute: typeof AuthenticatedAdminAnalyticsRoute
   AuthenticatedAdminBackupRoute: typeof AuthenticatedAdminBackupRoute
+  AuthenticatedAdminBirthBasketCalcRoute: typeof AuthenticatedAdminBirthBasketCalcRoute
   AuthenticatedAdminBirthBasketTextRoute: typeof AuthenticatedAdminBirthBasketTextRoute
   AuthenticatedAdminBotKnowledgeRoute: typeof AuthenticatedAdminBotKnowledgeRoute
   AuthenticatedAdminCalendarRoute: typeof AuthenticatedAdminCalendarRoute
@@ -2728,6 +2769,8 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminAlbumsRoute: AuthenticatedAdminAlbumsRoute,
   AuthenticatedAdminAnalyticsRoute: AuthenticatedAdminAnalyticsRoute,
   AuthenticatedAdminBackupRoute: AuthenticatedAdminBackupRoute,
+  AuthenticatedAdminBirthBasketCalcRoute:
+    AuthenticatedAdminBirthBasketCalcRoute,
   AuthenticatedAdminBirthBasketTextRoute:
     AuthenticatedAdminBirthBasketTextRoute,
   AuthenticatedAdminBotKnowledgeRoute: AuthenticatedAdminBotKnowledgeRoute,
@@ -2826,6 +2869,7 @@ const rootRouteChildren: RootRouteChildren = {
   AccessibilityStatementRoute: AccessibilityStatementRoute,
   AlbumBuilderRoute: AlbumBuilderRoute,
   AuthRoute: AuthRoute,
+  BirthBasketCalculatorRoute: BirthBasketCalculatorRoute,
   BookingRoute: BookingRoute,
   CartRoute: CartRoute,
   ChalakaPhotographyRoute: ChalakaPhotographyRoute,

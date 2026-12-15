@@ -58,10 +58,11 @@ describe("buildDraftLook (reply and nudge drafts)", () => {
     expect(empty.heroPhoto).toBe(OUTDOOR_HERO_PHOTO);
   });
 
-  test("a birth-basket reply gets the registration form first and the works second, and no price list", () => {
+  test("a birth-basket reply gets the registration form first, then the calculator, then the works, and no price list", () => {
     const l = buildDraftLook({ brand: "photographer", topic: "birth_basket", priceList: "none", photos: "newborn", cta: "gallery" }, sets);
     expect(l.cta?.url).toBe(BIRTH_BASKET_FORM_URL);
-    expect(l.extraCtas.map((c) => c.url)).toEqual([CTA_URLS.gallery]);
+    expect(l.extraCtas.map((c) => c.url)).toEqual([CTA_URLS.basket_calc, CTA_URLS.gallery]);
+    expect(CTA_URLS.basket_calc).toBe("https://sweetbabyphoto.shop/birth-basket-calculator");
     expect(l.priceList).toBe("none");
     expect(l.photos).toEqual(sets.strips.newborn);
   });

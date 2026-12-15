@@ -6,6 +6,7 @@
 // (works, the birth-basket registration form). Each topic has its own photo set (price-list-photos.ts, edited in /admin/email-photos).
 //
 // Pure module (no I/O): the caller loads the photo sets and passes them in, so this is easy to test.
+import { BIRTH_BASKET_CALC_URL } from "./birth-basket-calculator";
 import { BIRTH_BASKET_FORM_URL, OUTDOOR_HERO_PHOTO, type DraftBrand, type PriceList } from "./email-draft-design";
 import type { PhotoTopic } from "./price-list-photos";
 
@@ -17,6 +18,7 @@ export const CTA_URLS: Record<string, string> = {
   props: "https://sweetbabyphoto.shop/rental-catalog",
   collage: "https://sweetbabyphoto.shop/collage-maker",
   basket_form: BIRTH_BASKET_FORM_URL,
+  basket_calc: BIRTH_BASKET_CALC_URL,
 };
 
 export const CTA_LABELS: Record<string, string> = {
@@ -27,6 +29,7 @@ export const CTA_LABELS: Record<string, string> = {
   props: "לקטלוג האביזרים",
   collage: "ליוצר הקולאז׳ים",
   basket_form: "לטופס הרשמה לסל לידה",
+  basket_calc: "למחשבון סל לידה",
 };
 
 export type DraftLookInput = {
@@ -98,6 +101,7 @@ export function buildDraftLook(a: DraftLookInput, sets: DraftLookSets): DraftLoo
   const extraCtas: Array<{ label: string; url: string }> = [];
   if (photographer && a.topic === "birth_basket") {
     cta = button("basket_form");
+    extraCtas.push(button("basket_calc"));
     if (chosen !== "basket_form") extraCtas.push(button("gallery"));
   } else if (chosen) {
     cta = button(chosen);

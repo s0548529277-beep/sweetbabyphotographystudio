@@ -1,0 +1,282 @@
+// מחשבון מימוש סל לידה: the customer picks her kupat holim and says whether part of her basket was already used (a doula, a
+// childbirth-prep course, ...); the page shows what is left, the receipts, the refund, the transfer difference and Michal's photo
+// credit. Every number comes from the settings (birth-basket-calculator.ts; edited in /admin/birth-basket-calc), never from here.
+// Linked from the birth-basket mail and the WhatsApp text. Not for search engines (it is a tool for people who got the link).
+import { createFileRoute } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { Calculator, CheckCircle2, ClipboardList, MessageCircle, Phone } from "lucide-react";
+import { Header } from "@/components/Header";
+import { Footer } from "@/components/Footer";
+import { getBirthBasketCalc } from "@/lib/birth-basket-calculator.functions";
+import {
+  KUPOT,
+  buildCalcSummary,
+  calculate,
+  shekel,
+  type CalcInput,
+  type KupaChoice,
+} from "@/lib/birth-basket-calculator";
+import { BIRTH_BASKET_FORM_URL } from "@/lib/email-draft-design";
+
+const WHATSAPP_LINE = "972534181051";
+
+export const Route = createFileRoute("/birth-basket-calculator")({
+  loader: () => getBirthBasketCalc(),
+  component: BirthBasketCalculator,
+  head: () => ({
+    meta: [
+      { title: "מחשבון מימוש סל לידה | מיכל סיבוני" },
+      { name: "robots", content: "noindex, nofollow" },
+      { name: "description", content: "כמה נשאר לך בסל הלידה, על כמה קבלות משלמים וכמה חוזר אלייך. חישוב מהיר לפני מימוש ייעוץ שינה וצילום ניו בורן." },
+      { property: "og:title", content: "מחשבון מימוש סל לידה" },
+      { property: "og:url", content: "https://sweetbabyphoto.shop/birth-basket-calculator" },
+    ],
+    links: [{ rel: "canonical", href: "https://sweetbabyphoto.shop/birth-basket-calculator" }],
+  }),
+});
+
+function Row({ label, value, strong, note }: { label: string; value: string; strong?: boolean; note?: string }) {
+  return (
+    <div className={`flex items-baseline justify-between gap-4 py-2.5 ${strong ? "" : "border-b border-primary/5"}`}>
+      <div className="min-w-0">
+        <div className={strong ? "font-medium text-primary" : "text-sm text-foreground"}>{label}</div>
+        {note && <div className="mt-0.5 text-xs text-muted-foreground">{note}</div>}
+      </div>
+      <div className={`shrink-0 tabular-nums ${strong ? "font-display text-2xl text-primary" : "text-base text-primary"}`} dir="ltr">
+        {value}
+      </div>
+    </div>
+  );
+}
+
+function BirthBasketCalculator() {
+  const config = Route.useLoaderData();
+  const [kupa, setKupa] = useState<KupaChoice | null>(null);
+  const [used, setUsed] = useState<CalcInput["used"]>({});
+
+  const input: CalcInput = useMemo(() => ({ kupa, used }), [kupa, used]);
+  const result = useMemo(() => calculate(config, input), [config, input]);
+  const summary = useMemo(() => buildCalcSummary(config, input, result), [config, input, result]);
+  const whatsappHref = `https://wa.me/${WHATSAPP_LINE}?text=${encodeURIComponent(summary)}`;
+  const showKupaDetail = kupa && kupa !== "meuhedet" && kupa !== "unknown";
+
+  const setService = (id: string, patch: Partial<CalcInput["used"][string]>) =>
+    setUsed((o) => ({ ...o, [id]: { ...o[id], used: o[id]?.used ?? false, ...patch } }));
+
+  return (
+    <div className="min-h-screen flex flex-col bg-background">
+      <Header />
+      <main className="container-page py-12 md:py-20">
+        <div className="mx-auto max-w-2xl">
+          <div className="mb-3 text-xs uppercase tracking-[0.3em] text-forest/70">Birth Basket</div>
+          <h1 className="font-display text-4xl text-primary sm:text-5xl">מחשבון מימוש סל לידה</h1>
+          <p className="mt-4 max-w-xl text-muted-foreground">
+            כמה נשאר לך בסל, על כמה קבלות משלמים, כמה חוזר מהקופה וכמה אלייך בהעברה. שתי דקות, בלי להתחייב.
+          </p>
+
+          {/* 1. kupa */}
+          <fieldset className="mt-10">
+            <legend className="mb-3 flex items-center gap-2 font-display text-xl text-primary">
+              <span className="grid size-7 place-items-center rounded-full bg-primary text-sm text-primary-foreground">1</span>
+              באיזו קופה את?
+            </legend>
+            <div className="flex flex-wrap gap-2">
+              {KUPOT.map((k) => {
+                const on = kupa === k.id;
+                return (
+                  <button
+                    key={k.id}
+                    type="button"
+                    onClick={() => setKupa(k.id)}
+                    aria-pressed={on}
+                    className={`min-h-11 rounded-full border px-5 text-base transition-colors ${
+                      on ? "border-primary bg-primary text-primary-foreground" : "border-primary/15 bg-card text-primary hover:border-primary/40"
+                    }`}
+                  >
+                    {k.label}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+
+          {/* 2. what was already used */}
+          {showKupaDetail && config.services.length > 0 && (
+            <fieldset className="mt-10">
+              <legend className="mb-1 flex items-center gap-2 font-display text-xl text-primary">
+                <span className="grid size-7 place-items-center rounded-full bg-primary text-sm text-primary-foreground">2</span>
+                האם כבר מימשת חלק מהסל?
+              </legend>
+              <p className="mb-4 text-sm text-muted-foreground">סמני מה מימשת. אם הסכום לא קבוע, כתבי כמה הקופה החזירה לך על זה.</p>
+              <div className="space-y-3">
+                {config.services.map((s) => {
+                  const e = used[s.id];
+                  const on = !!e?.used;
+                  return (
+                    <div key={s.id} className="rounded-2xl border border-primary/10 bg-card p-4">
+                      <label className="flex cursor-pointer items-center gap-3">
+                        <input
+                          type="checkbox"
+                          checked={on}
+                          onChange={(ev) => setService(s.id, { used: ev.target.checked })}
+                          className="size-5 accent-[var(--ink)]"
+                        />
+                        <span className="text-base text-primary">מימשתי {s.label}</span>
+                        {s.amount !== null && on && <span className="mr-auto text-sm text-muted-foreground">{shekel(s.amount)} מהסל</span>}
+                      </label>
+                      {on && s.amount === null && (
+                        <label className="mt-3 flex items-center gap-3 text-sm text-foreground">
+                          <span className="shrink-0">כמה הקופה החזירה לי על זה (₪)</span>
+                          <input
+                            type="number"
+                            inputMode="numeric"
+                            min={0}
+                            value={e?.amount ?? ""}
+                            onChange={(ev) => setService(s.id, { amount: ev.target.value })}
+                            placeholder="0"
+                            dir="ltr"
+                            className="h-11 w-full min-w-0 max-w-[10rem] rounded-xl border border-primary/15 bg-background px-3 text-base text-primary"
+                          />
+                        </label>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </fieldset>
+          )}
+
+          {/* result */}
+          <section aria-live="polite" className="mt-10">
+            {result.status === "need_kupa" && (
+              <div className="rounded-3xl border border-dashed border-primary/20 p-6 text-sm text-muted-foreground">בחרי קופה כדי לראות את החישוב.</div>
+            )}
+
+            {result.status === "meuhedet" && (
+              <div className="rounded-3xl border border-primary/10 bg-card p-6">
+                <h2 className="mb-2 font-display text-xl text-primary">מאוחדת</h2>
+                <p className="text-sm leading-relaxed text-foreground">
+                  מאוחדת לא מחזירה על ייעוץ שינה מסל הלידה, ולכן אי אפשר לממש אצלה את הסל. למבוטחות מאוחדת מיכל מציעה {result.discountPercent}% הנחה על החבילות הרגילות.
+                </p>
+              </div>
+            )}
+
+            {result.status === "unknown_kupa" && (
+              <div className="rounded-3xl border border-primary/10 bg-card p-6">
+                <p className="text-sm leading-relaxed text-foreground">
+                  אפשר לבדוק את הזכאות באתר הקופה או בטלפון שלה (מכבי, כללית, לאומית). כשתדעי, חזרי לכאן ובחרי אותה.
+                </p>
+              </div>
+            )}
+
+            {result.status === "too_little" && (
+              <div className="rounded-3xl border border-primary/10 bg-card p-6">
+                <h2 className="mb-2 font-display text-xl text-primary">נשאר בסל {shekel(result.remaining)}</h2>
+                <p className="text-sm leading-relaxed text-foreground">
+                  זה פחות מהמינימום למימוש ({shekel(result.minPartial)} בסל). אפשר עדיין לצלם בחבילה רגילה, ומיכל תשמח לעזור לבחור.
+                </p>
+              </div>
+            )}
+
+            {result.status === "ok" && (
+              <div className="rounded-3xl border border-primary/10 bg-card p-6 md:p-8">
+                <div className="mb-3 flex items-center gap-2 text-forest">
+                  <Calculator className="size-5" />
+                  <h2 className="font-display text-xl text-primary">{result.kind === "full" ? "סל מלא" : "סל חלקי"}</h2>
+                </div>
+                {result.usedTotal > 0 && <Row label="כבר מומש" value={shekel(result.usedTotal)} />}
+                <Row label="נשאר בסל למימוש" value={shekel(result.remaining)} />
+                <Row label="קבלות של שולמית (את משלמת)" value={shekel(result.receipts)} />
+                <Row label="החזר מהקופה" value={shekel(result.kupaRefund)} />
+                <Row label="הפרש שחוזר אלייך בהעברה" value={shekel(result.difference)} strong note="כך מכוסה מלוא ההוצאה" />
+
+                <div className="mt-5 rounded-2xl bg-[var(--sand)]/50 p-4">
+                  {result.free ? (
+                    <>
+                      <div className="font-display text-lg text-primary">הצילום אצל מיכל בחינם 🎁</div>
+                      <p className="mt-1 text-sm text-foreground">סל מלא מכסה את החבילה המפנקת במלואה (3 סטים, 12 תמונות מעובדות, קולאז׳ מעוצב, אלבום ודיסק און קי).</p>
+                    </>
+                  ) : (
+                    <>
+                      <div className="font-display text-lg text-primary">זיכוי לצילום אצל מיכל: {shekel(result.credit)}</div>
+                      <p className="mt-1 text-sm text-foreground">
+                        {result.toPay > 0
+                          ? `החבילה המפנקת עולה ${shekel(result.packagePrice)}, ואת משלימה ${shekel(result.toPay)}. אפשר גם לבחור חבילה קטנה יותר.`
+                          : "הזיכוי מכסה את החבילה המפנקת במלואה."}
+                      </p>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
+          </section>
+
+          {/* next steps */}
+          {(result.status === "ok" || result.status === "too_little") && (
+            <section className="mt-10">
+              <h2 className="mb-4 flex items-center gap-2 font-display text-xl text-primary">
+                <ClipboardList className="size-5 text-forest" />
+                מה עושים עכשיו
+              </h2>
+              <ol className="space-y-3">
+                <li className="flex gap-3">
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-sm text-primary-foreground">1</span>
+                  <div>
+                    <div className="text-base text-primary">קודם כול ממלאים את טופס ההרשמה</div>
+                    <a
+                      href={BIRTH_BASKET_FORM_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-2 inline-flex min-h-11 items-center rounded-full bg-primary px-6 text-base text-primary-foreground"
+                    >
+                      לטופס הרשמה לסל לידה
+                    </a>
+                  </div>
+                </li>
+                <li className="flex gap-3">
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-sm text-primary-foreground">2</span>
+                  <div>
+                    <div className="text-base text-primary">מעדכנות את מיכל שמילאת</div>
+                    <a
+                      href={whatsappHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-full border border-primary/20 bg-card px-6 text-base text-primary"
+                    >
+                      <MessageCircle className="size-5" />
+                      שליחה למיכל בוואטסאפ
+                    </a>
+                  </div>
+                </li>
+                <li className="flex gap-3">
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-sm text-primary-foreground">3</span>
+                  <div className="text-base text-primary">מיכל מבקשת משולמית בן נאים לחזור אלייך לתיאום הקורס, ואחרי השיחה קובעים מועד צילומים</div>
+                </li>
+              </ol>
+            </section>
+          )}
+
+          {result.status === "meuhedet" && (
+            <a
+              href={whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-6 text-base text-primary-foreground"
+            >
+              <Phone className="size-5" />
+              לשאול את מיכל
+            </a>
+          )}
+
+          <p className="mt-10 flex gap-2 text-xs leading-relaxed text-muted-foreground">
+            <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
+            <span>
+              החישוב הוא הערכה לפי הנתונים הנוכחיים. הסכומים הסופיים נקבעים מול שולמית והקופה, והזכאות תלויה בקופה ובביטוח. כדאי לבדוק מול הקופה שלך.
+            </span>
+          </p>
+        </div>
+      </main>
+      <Footer />
+    </div>
+  );
+}

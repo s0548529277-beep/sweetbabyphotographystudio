@@ -9,6 +9,7 @@
 // Two rules of the owner shape the wording:
 //  - the birth basket (סל לידה) never gets an amount (see the birth-basket skill / photography-options.ts);
 //  - the studio price list is the outdoor / studio list (same three packages), only the intro and the photos differ.
+import { BIRTH_BASKET_CALC_URL } from "./birth-basket-calculator";
 import { BIRTH_BASKET_FORM_URL, LIFESTYLE, OUTDOOR, OUTDOOR_HERO_PHOTO, buildDraftHtml, buildDraftText, esc } from "./email-draft-design";
 import { DEFAULT_STRIPS, type PhotoTopic } from "./price-list-photos";
 import { buildWhatsAppPriceList } from "./whatsapp-price-list";
@@ -79,6 +80,7 @@ export function buildWhatsAppReply(id: PriceListTemplateId): string {
     ["💗 *מימוש סל לידה*", "לוקחים קורס ייעוץ שינה אצל *שולמית בן נאים*, ומקבלים במתנה סשן צילומים אצל מיכל סיבוני, במימוש מלא של הסל. שולמית מטפלת מול הקופה ובקבלות, ומיכל אחראית על הצילום."].join("\n"),
     ["🎁 *מה כוללת החבילה:*", "3 סטים · 12 תמונות מעובדות · קולאז׳ מעוצב · אלבום מעוצב ומודפס 20/40 · דיסק און קי עם כל התמונות"].join("\n"),
     NEWBORN_TIMING,
+    ["🧮 *כמה נשאר לך בסל?*", `מחשבון קטן שמראה את ההחזר, הקבלות והזיכוי אצלי: ${BIRTH_BASKET_CALC_URL}`].join("\n"),
     ["📝 *הצעד הבא:*", `קודם כול ממלאים את טופס ההרשמה: ${BIRTH_BASKET_FORM_URL}`, "אחרי המילוי מעדכנים את מיכל (053-418-1051), ומיכל מבקשת משולמית לחזור אליכן לתיאום הקורס. אחרי השיחה עם שולמית קובעים מועד צילומים."].join("\n"),
   ].join("\n\n");
 }
@@ -112,7 +114,7 @@ export function firstName(full?: string | null): string {
 const BASKET_BODY = [
   "## איך זה עובד",
   "> לוקחים קורס ייעוץ שינה אצל **שולמית בן נאים**, ומקבלים במתנה סשן צילומים אצלי, במימוש מלא של הסל.\n> שולמית עובדת מול הקופה ומטפלת בכל הבירוקרטיה והקבלות. אני אחראית על הצילום והאמנות.",
-  "לפי הפרוספקט של שולמית: משלמים לפי הקבלה, מקבלים החזר מהקופה, ואת ההפרש מקבלים בחזרה בהעברה, כך שכל ההוצאה מכוסה. את המספרים המדויקים לקופה שלך שולמית תעשה איתך בשיחה של כמה דקות.",
+  "לפי הפרוספקט של שולמית: משלמים לפי הקבלה, מקבלים החזר מהקופה, ואת ההפרש מקבלים בחזרה בהעברה, כך שכל ההוצאה מכוסה. את המספרים המדויקים לקופה שלך שולמית תעשה איתך בשיחה של כמה דקות. כדי לראות מראש כמה נשאר לך בסל (למשל אחרי דולה או קורס הכנה ללידה), יש מחשבון קטן, הכפתור למטה.",
   "## מה כוללת החבילה שאת מקבלת ממני",
   "- 3 סטים\n- 12 תמונות מעובדות\n- קולאז׳ מעוצב שנשלח במייל\n- אלבום מעוצב ומודפס 20/40\n- דיסק און קי עם כל התמונות",
   "אפשר לממש כסשן ניו בורן או כסשן משפחתי. מי שבוחרת ניו בורן יכולה לקבל גם סט משפחתי אחד.",
@@ -145,6 +147,7 @@ export function buildPriceListMail(
   const hero = !strip.length && (topic === "outdoor" || topic === "halaka") ? OUTDOOR_HERO_PHOTO : null;
   const worksCta = { label: "לעבודות שלי", url: WORKS_URL };
   const basketCta = { label: "לטופס הרשמה לסל לידה", url: BIRTH_BASKET_FORM_URL };
+  const calcCta = { label: "למחשבון סל לידה", url: BIRTH_BASKET_CALC_URL };
 
   // The three kids / outdoor packages with another title and note (outdoor, halaka, smash cake and studio share one list).
   const outdoorLike = (
@@ -261,8 +264,8 @@ export function buildPriceListMail(
   const body = [hello, "מזל טוב!", BASKET_BODY].join("\n\n");
   return {
     subject: "מימוש סל לידה — צילומי ניו בורן עם מיכל סיבוני",
-    html: buildDraftHtml({ brand: "photographer", body, priceList: "none", photos: strip, cta: basketCta, extraCtas: [worksCta] }),
-    text: buildDraftText({ brand: "photographer", body, priceList: "none", cta: basketCta, extraCtas: [worksCta] }),
+    html: buildDraftHtml({ brand: "photographer", body, priceList: "none", photos: strip, cta: basketCta, extraCtas: [calcCta, worksCta] }),
+    text: buildDraftText({ brand: "photographer", body, priceList: "none", cta: basketCta, extraCtas: [calcCta, worksCta] }),
   };
 }
 
