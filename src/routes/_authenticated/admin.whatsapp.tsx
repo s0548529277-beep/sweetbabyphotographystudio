@@ -56,6 +56,8 @@ import { WhatsAppMedia } from "@/components/WhatsAppMedia";
 import { WhatsAppEmailFileButton } from "@/components/WhatsAppEmailFileButton";
 import { PriceListMailDialog } from "@/components/PriceListMailDialog";
 import { PRICE_LIST_LABELS, PRICE_LIST_TEMPLATE_IDS, buildWhatsAppReply, firstName } from "@/lib/price-list-templates";
+import { getTopicPhotoUrls } from "@/lib/price-list-photos.functions";
+import { PHOTO_TOPICS, type PhotoTopic } from "@/lib/price-list-photos";
 import { canEmailFile } from "@/lib/whatsapp-email-file";
 // This screen wears Michal's own brown / cream palette (same key names as the shared WhatsApp-green `WA` that /admin/mail-chat keeps).
 import { WA_MICHAL as WA, NAME_COLORS_MICHAL as NAME_COLORS, AVATAR_BG_MICHAL as AVATAR_BG, WALLPAPER_IMAGE_MICHAL as WALLPAPER_IMAGE, hashIdx, initials } from "@/lib/chat-look";
@@ -179,6 +181,24 @@ function WhatsAppAdmin() {
   const fetchThread = useServerFn(listWhatsAppThread);
   const doSendText = useServerFn(sendWhatsAppMessageAdmin);
   const doSendMedia = useServerFn(sendWhatsAppMediaAdmin);
+  const fetchTopicPhotos = useServerFn(getTopicPhotoUrls);
+  const [sendingTopic, setSendingTopic] = useState<PhotoTopic | null>(null);
+  /** Sends the photos of one topic (see /admin/email-photos) to the open conversation, one image after the other. */
+  const sendTopicPhotos = async (topic: PhotoTopic) => {
+    if (!activePhone || sendingTopic) return;
+    setSendingTopic(topic);
+    try {
+      const { urls } = await fetchTopicPhotos({ data: { topic } });
+      if (!urls.length) throw new Error("אין תמונות לנושא הזה");
+      for (const mediaUrl of urls) await doSendMedia({ data: { phone: activePhone, mediaUrl, mediaType: "image" } });
+      qc.invalidateQueries({ queryKey: ["whatsapp-thread", activePhone] });
+      toast.success(`נשלחו ${urls.length} תמונות`);
+    } catch (e: any) {
+      toast.error(hebrewSendError(e));
+    } finally {
+      setSendingTopic(null);
+    }
+  };
   const fetchHandoff = useServerFn(getWhatsAppBotHandoff);
   const doResumeBot = useServerFn(resumeWhatsAppBot);
   const doSendTemplate = useServerFn(sendWhatsAppTemplateAdmin);
@@ -1176,6 +1196,24 @@ function WhatsAppAdmin() {
                   >
                     <Mail className="h-3.5 w-3.5" /> מחירון במייל
                   </button>
+                </div>
+                <div className="px-3 pt-1.5 flex items-center gap-2 overflow-x-auto">
+                  <span className="shrink-0 text-[11px]" style={{ color: WA.muted }}>
+                    תמונות:
+                  </span>
+                  {PHOTO_TOPICS.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      disabled={!activePhone || !!sendingTopic}
+                      onClick={() => sendTopicPhotos(t.id)}
+                      className="shrink-0 whitespace-nowrap h-8 px-3 rounded-full bg-white text-xs font-medium transition hover:brightness-95 disabled:opacity-50"
+                      style={{ color: WA.accentDark }}
+                      title={`שליחת התמונות של ״${t.label}״ כתמונות בשיחה הפתוחה (התמונות נקבעות ב״תמונות למחירונים״)`}
+                    >
+                      {sendingTopic === t.id ? "שולחת…" : t.label}
+                    </button>
+                  ))}
                 </div>
                 {recording && recordingSupport[recording] ? (
                   <WhatsAppRecorder kind={recording} mime={recordingSupport[recording]!} onSend={sendRecording} onClose={() => setRecording(null)} />

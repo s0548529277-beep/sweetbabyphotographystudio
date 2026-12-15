@@ -11,9 +11,9 @@
 //
 // What is deliberately NOT in the lists: the 750 ₪ studio-client MINI offer (Michal sends that by hand), the birth
 // basket (credit amounts are never quoted), hourly prices (removed on 2026-11-07).
-import { NEWBORN, OUTDOOR, type Pkg } from "./email-draft-design";
+import { LIFESTYLE, NEWBORN, OUTDOOR, type Pkg } from "./email-draft-design";
 
-export type PriceListKind = "newborn" | "outdoor";
+export type PriceListKind = "newborn" | "outdoor" | "lifestyle";
 
 /** Options-center switch (site-options.ts). */
 export const PRICE_LIST_OPTION = "whatsapp_bot_price_list";
@@ -44,6 +44,7 @@ function shortLine(line: string): string {
 
 const NEWBORN_ICONS = ["🤍", "🤎", "🤍"];
 const OUTDOOR_ICONS = ["✨", "🌿", "🌸"];
+const LIFESTYLE_ICONS = ["🌿", "☀️", "🌟"];
 
 function packageBlock(p: Pkg, icon: string): string {
   const star = p.featured ? "  ⭐ המומלצת" : "";
@@ -52,12 +53,12 @@ function packageBlock(p: Pkg, icon: string): string {
 
 /** The WhatsApp text of one price list (WhatsApp formatting: *bold*). Short on purpose: about 600-900 characters. */
 export function buildWhatsAppPriceList(kind: PriceListKind): string {
-  const list = kind === "newborn" ? NEWBORN : OUTDOOR;
-  const icons = kind === "newborn" ? NEWBORN_ICONS : OUTDOOR_ICONS;
+  const list = kind === "newborn" ? NEWBORN : kind === "lifestyle" ? LIFESTYLE : OUTDOOR;
+  const icons = kind === "newborn" ? NEWBORN_ICONS : kind === "lifestyle" ? LIFESTYLE_ICONS : OUTDOOR_ICONS;
   const head = [`💗 *${list.title}* · MICHAL SIBONI`];
-  // The newborn note is a long sentence about the atmosphere of the shoot; the outdoor one is a short line that tells
-  // which shoots the list covers, so only that one goes into the message.
-  if (kind === "outdoor") head.push(list.note);
+  // The newborn note is a long sentence about the atmosphere of the shoot; the outdoor and lifestyle ones are short lines
+  // (which shoots the list covers / the spirit of the session), so only those go into the message.
+  if (kind !== "newborn") head.push(list.note);
   const blocks = list.pkgs.map((p, i) => packageBlock(p, icons[i] ?? "✨"));
   const addons = `➕ ${list.addons}`;
   const close = "איזו חבילה מדברת אלייך? 💗\nרוצה שמיכל תחזור אלייך? כתבי ״לדבר עם מיכל״.";
@@ -84,6 +85,8 @@ const LIST_NOUN = /מחירון|מחירים/;
 const NEWBORN_TOPIC = /ניו ?בורן|ניובורן|newborn|יילוד|תינוק|תינוקת|שבועיים|נולד/;
 const FAMILY_TOPIC =
   /חלאקה|חאלקה|חלקה|אפסרין|גיל שנה|בן שנה|בת שנה|שנה ראשונה|שנתיים|סמאש|קייק|משפחה|משפחתי|משפחתית|ילדים|ילד|ילדה|בחוץ|חוץ|בטבע|טבע|לייף ?סטייל/;
+// "Lifestyle" has its own price list (three packages, galleries of 30 / 100 / 150 photos).
+const LIFESTYLE_TOPIC = /לייף ?סטייל|lifestyle/;
 // Questions about renting the studio or props are answered by the normal bot (it has the real studio prices and tools).
 const RENTAL = /השכר|שכיר|לשכור|שוכר|אביזר|קטלוג|עגלה|שעה בסטודיו|שעת סטודיו|לשעה|כל שעה|קאשבק|מקדמה|סטודיו להשכרה|קוד כניסה|קוד דלת/;
 // The birth basket has its own story (no amounts are quoted, see photography-options.ts).
@@ -114,7 +117,8 @@ export function planPriceList(text: string, lastBotText: string | null): PriceLi
   const newborn = NEWBORN_TOPIC.test(t);
   const family = FAMILY_TOPIC.test(t);
   const topic = newborn || family;
-  const lists = (): PriceListKind[] => (newborn && family ? ["newborn", "outdoor"] : newborn ? ["newborn"] : ["outdoor"]);
+  const lists = (): PriceListKind[] =>
+    LIFESTYLE_TOPIC.test(t) ? (newborn ? ["newborn", "lifestyle"] : ["lifestyle"]) : newborn && family ? ["newborn", "outdoor"] : newborn ? ["newborn"] : ["outdoor"];
 
   if (BASKET.test(t)) return null;
 

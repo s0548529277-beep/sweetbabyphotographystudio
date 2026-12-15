@@ -30,7 +30,7 @@ const SIG_CREAM = "#f7f3ee";
 const STUDIO_LOGO_URL = `https://sweetbabyphoto.shop${sweetbabyLogo}`;
 
 export type DraftBrand = "photographer" | "studio" | "general";
-export type PriceList = "newborn" | "outdoor" | "both" | "none";
+export type PriceList = "newborn" | "outdoor" | "lifestyle" | "both" | "none";
 
 type Theme = {
   pageBg: string;
@@ -174,9 +174,29 @@ export const OUTDOOR: { title: string; note: string; pkgs: Pkg[]; addons: string
   addons: "צילום שאינו בחבילה — בהתאמה אישית, בפנייה.",
 };
 
+/**
+ * The lifestyle price list (owner's third price-list image, 2026-12-05; the same three packages as in Frame, frame-studio/src/lib/content.ts).
+ * "Middle package featured" follows the other two lists: the owner's image was not available to check which one she marks.
+ */
+export const LIFESTYLE: typeof NEWBORN = {
+  title: "מחירון לייף סטייל",
+  note: "רגעים טבעיים בלי פוזות, כמו שזה קורה אצלכם.",
+  pkgs: [
+    { name: "חבילה א׳", price: "1,250₪", lines: ["גלריה של 30 תמונות", "2 לוקים"] },
+    { name: "חבילה ב׳", price: "1,900₪", lines: ["גלריה של 100 תמונות", "3 לוקים"], featured: true },
+    {
+      name: "חבילה ג׳",
+      price: "2,500₪",
+      lines: ["גלריה של 150 תמונות", "4 לוקים", "2 קולאזים", "קליפ מהצילומים", "הדפסה 50×70 ס״מ", "אלבום עם התמונות"],
+    },
+  ],
+  addons: "צילום שאינו בחבילה — בהתאמה אישית, בפנייה.",
+};
+
 const PKG_LABELS: Record<string, string[]> = {
   newborn: ["MINI", "PAMPER", "LUXURY"],
   outdoor: ["MAGIC", "POPULAR", "DREAM"],
+  lifestyle: ["PACKAGE A", "PACKAGE B", "PACKAGE C"],
 };
 
 /**
@@ -217,7 +237,7 @@ function priceBlock(list: typeof NEWBORN, t: Theme, kind: keyof typeof PKG_LABEL
   const phoneCss = `<style>@media only screen and (max-width:520px){.pc{width:100%!important;min-width:0!important}.pc img.cp{height:230px!important}}</style>`;
   const addons = list.addons.replace(/^תוספות:\s*/, "").split(" · ").join("  |  ");
   return `<div style="margin:26px 0 10px">${phoneCss}
-    <div dir="ltr" style="text-align:center;font-family:Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:5px;color:${t.soft}">${kind === "outdoor" ? "FAMILY &amp; KIDS" : "NEWBORN"}</div>
+    <div dir="ltr" style="text-align:center;font-family:Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:5px;color:${t.soft}">${kind === "outdoor" ? "FAMILY &amp; KIDS" : kind === "lifestyle" ? "LIFESTYLE" : "NEWBORN"}</div>
     <h3 style="color:${SIG_BROWN};font-size:24px;font-weight:normal;margin:6px 0 6px;text-align:center;font-family:${FONT}">${esc(list.title)}</h3>
     <p style="margin:0 auto 14px;max-width:520px;text-align:center;font-size:13px;line-height:1.7;color:${t.soft}">${esc(list.note)}</p>
     <div dir="rtl" style="text-align:center;font-size:0;line-height:0;-webkit-text-size-adjust:100%">${list.pkgs.map(card).join("")}</div>
@@ -355,6 +375,29 @@ export function buildStudioMailHtml(opts: { title: string; innerHtml: string; th
   return withEmailHearts(html, "bot", 14);
 }
 
+/** A child in a stream — the hero photo of the outdoor / family price-list mails (a photo the site already shows). */
+export const OUTDOOR_HERO_PHOTO = "https://sweetbabyphoto.shop/email/family-fish-water.jpg";
+
+/** A built-in outdoor photo (a child in a wheelbarrow, from the owner's own gallery) that completes a strip with fewer than four photos. */
+export const OUTDOOR_EXTRA_PHOTO = "https://sweetbabyphoto.shop/email/outdoor-photo-1.jpg";
+
+/**
+ * The photo strip above a family / outdoor price list: the owner's own photos first (up to four); when she has fewer than four, the
+ * child-in-a-stream photo and one more built-in photo complete it to four, like the newborn drafts (owner 2026-12-15: "יש גם 4 תמונות
+ * למעלה"). No photo at all -> only the single wide hero photo.
+ */
+export function outdoorStrip(family: string[]): { photos: string[]; heroPhoto: string | null } {
+  const own = family.filter((u) => typeof u === "string" && (u.startsWith("http") || u.startsWith("/")) && u !== OUTDOOR_HERO_PHOTO && u !== OUTDOOR_EXTRA_PHOTO);
+  if (!own.length) return { photos: [], heroPhoto: OUTDOOR_HERO_PHOTO };
+  return { photos: [...own, OUTDOOR_HERO_PHOTO, OUTDOOR_EXTRA_PHOTO].slice(0, 4), heroPhoto: null };
+}
+
+/**
+ * The registration form of the birth-basket course (the link inside the owner's own "פרוספקט מימוש סל לידה" PDF, under
+ * "רוצה להצטרף? לחצי כאן למילוי טופס הרשמה"). Verified from the PDF's link annotations on 2026-12-15.
+ */
+export const BIRTH_BASKET_FORM_URL = "https://forms.fillout.com/t/wLzp3NE7Asus";
+
 export function buildDraftHtml(opts: {
   brand: DraftBrand;
   body: string;
@@ -362,7 +405,7 @@ export function buildDraftHtml(opts: {
   photos?: string[];
   bigPhotos?: boolean;
   /** Photos for the arched price-list cards (newborn / outdoor lists); no photo -> text-only cards. */
-  cardPhotos?: { newborn?: string[]; outdoor?: string[] };
+  cardPhotos?: { newborn?: string[]; outdoor?: string[]; lifestyle?: string[] };
   cta?: { label: string; url: string } | null;
   /** More buttons next to the main one (e.g. gallery + details + chat in the automatic first reply). */
   extraCtas?: Array<{ label: string; url: string }>;
@@ -374,6 +417,8 @@ export function buildDraftHtml(opts: {
   siteSignature?: boolean;
   /** Raw HTML placed under the body / buttons, inside the card (e.g. the rotating-photos GIF). */
   extraHtml?: string;
+  /** One wide photo above the text (photographer brand only), e.g. the child-in-a-stream photo of the outdoor mails. */
+  heroPhoto?: string | null;
 }): string {
   // Personal replies ("general": suppliers, colleagues, everything else) look exactly like the photographer's
   // — soft contract-style frame, Michal's animated signature logo, her heart. Only the studio brand differs.
@@ -402,7 +447,8 @@ export function buildDraftHtml(opts: {
   const lists =
     opts.brand === "photographer" && opts.priceList && opts.priceList !== "none"
       ? (opts.priceList === "newborn" || opts.priceList === "both" ? priceBlock(NEWBORN, t, "newborn", opts.cardPhotos?.newborn) : "") +
-        (opts.priceList === "outdoor" || opts.priceList === "both" ? priceBlock(OUTDOOR, t, "outdoor", opts.cardPhotos?.outdoor) : "")
+        (opts.priceList === "outdoor" || opts.priceList === "both" ? priceBlock(OUTDOOR, t, "outdoor", opts.cardPhotos?.outdoor) : "") +
+        (opts.priceList === "lifestyle" ? priceBlock(LIFESTYLE, t, "lifestyle", opts.cardPhotos?.lifestyle) : "")
       : "";
   const ctaButtons = [...(opts.cta ? [opts.cta] : []), ...(opts.extraCtas ?? [])];
   const cta = ctaButtons.length
@@ -414,6 +460,10 @@ export function buildDraftHtml(opts: {
         .join("")}</div>`
     : "";
   const photos = opts.brand === "photographer" ? photoStrip(opts.photos ?? [], !!opts.bigPhotos) : "";
+  const hero =
+    opts.brand === "photographer" && opts.heroPhoto
+      ? `<div style="margin:0 0 16px"><img src="${esc(opts.heroPhoto)}" alt="" width="520" style="width:100%;max-width:100%;height:auto;max-height:300px;object-fit:cover;border-radius:12px;display:block;border:0"></div>`
+      : "";
   // Studio drafts use the same new studio shell as the order / booking mails (thick gradient frame, Sweetbaby
   // logo, animated studio signature + buttons).
   if (look === "studio") return buildStudioMailHtml({ title: "", innerHtml: `${bodyToHtml(opts.body, t)}${cta}`, thin: true });
@@ -424,6 +474,7 @@ export function buildDraftHtml(opts: {
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:${t.cardBg};border:1px solid #d8c9b6;border-radius:14px;overflow:hidden;font-family:${FONT};color:${t.text};direction:rtl;text-align:right">
     ${header}
     <tr><td style="padding:${opts.brand === "general" ? "30px 34px 10px" : "18px 34px 10px"};font-size:15px;line-height:1.8">
+      ${hero}
       ${photos}
       ${bodyToHtml(opts.body, t)}
       ${lists}
@@ -461,7 +512,8 @@ export function buildDraftText(opts: {
   const lists =
     opts.brand === "photographer" && opts.priceList && opts.priceList !== "none"
       ? (opts.priceList === "newborn" || opts.priceList === "both" ? listText(NEWBORN) : "") +
-        (opts.priceList === "outdoor" || opts.priceList === "both" ? listText(OUTDOOR) : "")
+        (opts.priceList === "outdoor" || opts.priceList === "both" ? listText(OUTDOOR) : "") +
+        (opts.priceList === "lifestyle" ? listText(LIFESTYLE) : "")
       : "";
   const body = opts.body.replace(/^##\s+/gm, "").replace(/^>\s?/gm, "").replace(/\*\*/g, "");
   return `${body}\n${lists}${[...(opts.cta ? [opts.cta] : []), ...(opts.extraCtas ?? [])].map((c) => `\n${c.label}: ${c.url}`).join("")}${opts.cta || opts.extraCtas?.length ? "\n" : ""}\n--\n${

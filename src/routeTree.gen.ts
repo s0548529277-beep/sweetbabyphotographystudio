@@ -54,6 +54,7 @@ import { Route as ApiLeadStatusRouteImport } from './routes/api.lead-status'
 import { Route as ApiPhotographerSyncRouteImport } from './routes/api.photographer-sync'
 import { Route as ApiRunEmailDraftsRouteImport } from './routes/api.run-email-drafts'
 import { Route as ApiSendBookingRemindersRouteImport } from './routes/api.send-booking-reminders'
+import { Route as ApiSendPriceListSamplesRouteImport } from './routes/api.send-price-list-samples'
 import { Route as ApiTrackDwellRouteImport } from './routes/api.track-dwell'
 import { Route as ApiVoiceAudioUploadRouteImport } from './routes/api.voice-audio-upload'
 import { Route as ApiWhatsappMirrorIncomingRouteImport } from './routes/api.whatsapp-mirror-incoming'
@@ -88,6 +89,7 @@ import { Route as AuthenticatedAdminContractTextRouteImport } from './routes/_au
 import { Route as AuthenticatedAdminCouponsRouteImport } from './routes/_authenticated/admin.coupons'
 import { Route as AuthenticatedAdminEmailAssistantRouteImport } from './routes/_authenticated/admin.email-assistant'
 import { Route as AuthenticatedAdminEmailDesignRouteImport } from './routes/_authenticated/admin.email-design'
+import { Route as AuthenticatedAdminEmailPhotosRouteImport } from './routes/_authenticated/admin.email-photos'
 import { Route as AuthenticatedAdminFeedbackRouteImport } from './routes/_authenticated/admin.feedback'
 import { Route as AuthenticatedAdminFinanceRouteImport } from './routes/_authenticated/admin.finance'
 import { Route as AuthenticatedAdminFrameRouteImport } from './routes/_authenticated/admin.frame'
@@ -362,6 +364,11 @@ const ApiSendBookingRemindersRoute = ApiSendBookingRemindersRouteImport.update({
   path: '/api/send-booking-reminders',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSendPriceListSamplesRoute = ApiSendPriceListSamplesRouteImport.update({
+  id: '/api/send-price-list-samples',
+  path: '/api/send-price-list-samples',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiTrackDwellRoute = ApiTrackDwellRouteImport.update({
   id: '/api/track-dwell',
   path: '/api/track-dwell',
@@ -550,6 +557,12 @@ const AuthenticatedAdminEmailDesignRoute =
   AuthenticatedAdminEmailDesignRouteImport.update({
     id: '/email-design',
     path: '/email-design',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminEmailPhotosRoute =
+  AuthenticatedAdminEmailPhotosRouteImport.update({
+    id: '/email-photos',
+    path: '/email-photos',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminFeedbackRoute =
@@ -879,6 +892,7 @@ export interface FileRoutesByFullPath {
   '/api/photographer-sync': typeof ApiPhotographerSyncRoute
   '/api/run-email-drafts': typeof ApiRunEmailDraftsRoute
   '/api/send-booking-reminders': typeof ApiSendBookingRemindersRoute
+  '/api/send-price-list-samples': typeof ApiSendPriceListSamplesRoute
   '/api/track-dwell': typeof ApiTrackDwellRoute
   '/api/voice-audio-upload': typeof ApiVoiceAudioUploadRoute
   '/api/whatsapp-mirror-incoming': typeof ApiWhatsappMirrorIncomingRoute
@@ -912,6 +926,7 @@ export interface FileRoutesByFullPath {
   '/admin/coupons': typeof AuthenticatedAdminCouponsRoute
   '/admin/email-assistant': typeof AuthenticatedAdminEmailAssistantRoute
   '/admin/email-design': typeof AuthenticatedAdminEmailDesignRoute
+  '/admin/email-photos': typeof AuthenticatedAdminEmailPhotosRoute
   '/admin/feedback': typeof AuthenticatedAdminFeedbackRoute
   '/admin/finance': typeof AuthenticatedAdminFinanceRoute
   '/admin/frame': typeof AuthenticatedAdminFrameRoute
@@ -1007,6 +1022,7 @@ export interface FileRoutesByTo {
   '/api/photographer-sync': typeof ApiPhotographerSyncRoute
   '/api/run-email-drafts': typeof ApiRunEmailDraftsRoute
   '/api/send-booking-reminders': typeof ApiSendBookingRemindersRoute
+  '/api/send-price-list-samples': typeof ApiSendPriceListSamplesRoute
   '/api/track-dwell': typeof ApiTrackDwellRoute
   '/api/voice-audio-upload': typeof ApiVoiceAudioUploadRoute
   '/api/whatsapp-mirror-incoming': typeof ApiWhatsappMirrorIncomingRoute
@@ -1040,6 +1056,7 @@ export interface FileRoutesByTo {
   '/admin/coupons': typeof AuthenticatedAdminCouponsRoute
   '/admin/email-assistant': typeof AuthenticatedAdminEmailAssistantRoute
   '/admin/email-design': typeof AuthenticatedAdminEmailDesignRoute
+  '/admin/email-photos': typeof AuthenticatedAdminEmailPhotosRoute
   '/admin/feedback': typeof AuthenticatedAdminFeedbackRoute
   '/admin/finance': typeof AuthenticatedAdminFinanceRoute
   '/admin/frame': typeof AuthenticatedAdminFrameRoute
@@ -1138,6 +1155,7 @@ export interface FileRoutesById {
   '/api/photographer-sync': typeof ApiPhotographerSyncRoute
   '/api/run-email-drafts': typeof ApiRunEmailDraftsRoute
   '/api/send-booking-reminders': typeof ApiSendBookingRemindersRoute
+  '/api/send-price-list-samples': typeof ApiSendPriceListSamplesRoute
   '/api/track-dwell': typeof ApiTrackDwellRoute
   '/api/voice-audio-upload': typeof ApiVoiceAudioUploadRoute
   '/api/whatsapp-mirror-incoming': typeof ApiWhatsappMirrorIncomingRoute
@@ -1171,6 +1189,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/coupons': typeof AuthenticatedAdminCouponsRoute
   '/_authenticated/admin/email-assistant': typeof AuthenticatedAdminEmailAssistantRoute
   '/_authenticated/admin/email-design': typeof AuthenticatedAdminEmailDesignRoute
+  '/_authenticated/admin/email-photos': typeof AuthenticatedAdminEmailPhotosRoute
   '/_authenticated/admin/feedback': typeof AuthenticatedAdminFeedbackRoute
   '/_authenticated/admin/finance': typeof AuthenticatedAdminFinanceRoute
   '/_authenticated/admin/frame': typeof AuthenticatedAdminFrameRoute
@@ -1269,6 +1288,7 @@ export interface FileRouteTypes {
     | '/api/photographer-sync'
     | '/api/run-email-drafts'
     | '/api/send-booking-reminders'
+    | '/api/send-price-list-samples'
     | '/api/track-dwell'
     | '/api/voice-audio-upload'
     | '/api/whatsapp-mirror-incoming'
@@ -1302,6 +1322,7 @@ export interface FileRouteTypes {
     | '/admin/coupons'
     | '/admin/email-assistant'
     | '/admin/email-design'
+    | '/admin/email-photos'
     | '/admin/feedback'
     | '/admin/finance'
     | '/admin/frame'
@@ -1397,6 +1418,7 @@ export interface FileRouteTypes {
     | '/api/photographer-sync'
     | '/api/run-email-drafts'
     | '/api/send-booking-reminders'
+    | '/api/send-price-list-samples'
     | '/api/track-dwell'
     | '/api/voice-audio-upload'
     | '/api/whatsapp-mirror-incoming'
@@ -1430,6 +1452,7 @@ export interface FileRouteTypes {
     | '/admin/coupons'
     | '/admin/email-assistant'
     | '/admin/email-design'
+    | '/admin/email-photos'
     | '/admin/feedback'
     | '/admin/finance'
     | '/admin/frame'
@@ -1527,6 +1550,7 @@ export interface FileRouteTypes {
     | '/api/photographer-sync'
     | '/api/run-email-drafts'
     | '/api/send-booking-reminders'
+    | '/api/send-price-list-samples'
     | '/api/track-dwell'
     | '/api/voice-audio-upload'
     | '/api/whatsapp-mirror-incoming'
@@ -1560,6 +1584,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/coupons'
     | '/_authenticated/admin/email-assistant'
     | '/_authenticated/admin/email-design'
+    | '/_authenticated/admin/email-photos'
     | '/_authenticated/admin/feedback'
     | '/_authenticated/admin/finance'
     | '/_authenticated/admin/frame'
@@ -1654,6 +1679,7 @@ export interface RootRouteChildren {
   ApiPhotographerSyncRoute: typeof ApiPhotographerSyncRoute
   ApiRunEmailDraftsRoute: typeof ApiRunEmailDraftsRoute
   ApiSendBookingRemindersRoute: typeof ApiSendBookingRemindersRoute
+  ApiSendPriceListSamplesRoute: typeof ApiSendPriceListSamplesRoute
   ApiTrackDwellRoute: typeof ApiTrackDwellRoute
   ApiVoiceAudioUploadRoute: typeof ApiVoiceAudioUploadRoute
   ApiWhatsappMirrorIncomingRoute: typeof ApiWhatsappMirrorIncomingRoute
@@ -2000,6 +2026,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSendBookingRemindersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/send-price-list-samples': {
+      id: '/api/send-price-list-samples'
+      path: '/api/send-price-list-samples'
+      fullPath: '/api/send-price-list-samples'
+      preLoaderRoute: typeof ApiSendPriceListSamplesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/track-dwell': {
       id: '/api/track-dwell'
       path: '/api/track-dwell'
@@ -2236,6 +2269,13 @@ declare module '@tanstack/react-router' {
       path: '/email-design'
       fullPath: '/admin/email-design'
       preLoaderRoute: typeof AuthenticatedAdminEmailDesignRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/email-photos': {
+      id: '/_authenticated/admin/email-photos'
+      path: '/email-photos'
+      fullPath: '/admin/email-photos'
+      preLoaderRoute: typeof AuthenticatedAdminEmailPhotosRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/feedback': {
@@ -2645,6 +2685,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminCouponsRoute: typeof AuthenticatedAdminCouponsRoute
   AuthenticatedAdminEmailAssistantRoute: typeof AuthenticatedAdminEmailAssistantRoute
   AuthenticatedAdminEmailDesignRoute: typeof AuthenticatedAdminEmailDesignRoute
+  AuthenticatedAdminEmailPhotosRoute: typeof AuthenticatedAdminEmailPhotosRoute
   AuthenticatedAdminFeedbackRoute: typeof AuthenticatedAdminFeedbackRoute
   AuthenticatedAdminFinanceRoute: typeof AuthenticatedAdminFinanceRoute
   AuthenticatedAdminFrameRoute: typeof AuthenticatedAdminFrameRoute
@@ -2700,6 +2741,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminCouponsRoute: AuthenticatedAdminCouponsRoute,
   AuthenticatedAdminEmailAssistantRoute: AuthenticatedAdminEmailAssistantRoute,
   AuthenticatedAdminEmailDesignRoute: AuthenticatedAdminEmailDesignRoute,
+  AuthenticatedAdminEmailPhotosRoute: AuthenticatedAdminEmailPhotosRoute,
   AuthenticatedAdminFeedbackRoute: AuthenticatedAdminFeedbackRoute,
   AuthenticatedAdminFinanceRoute: AuthenticatedAdminFinanceRoute,
   AuthenticatedAdminFrameRoute: AuthenticatedAdminFrameRoute,
@@ -2819,6 +2861,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPhotographerSyncRoute: ApiPhotographerSyncRoute,
   ApiRunEmailDraftsRoute: ApiRunEmailDraftsRoute,
   ApiSendBookingRemindersRoute: ApiSendBookingRemindersRoute,
+  ApiSendPriceListSamplesRoute: ApiSendPriceListSamplesRoute,
   ApiTrackDwellRoute: ApiTrackDwellRoute,
   ApiVoiceAudioUploadRoute: ApiVoiceAudioUploadRoute,
   ApiWhatsappMirrorIncomingRoute: ApiWhatsappMirrorIncomingRoute,

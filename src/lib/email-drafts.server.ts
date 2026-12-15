@@ -23,10 +23,10 @@
  * 2026-11-29, see migration 0052), never on Shabbat. Threads already looked at are
  * remembered in app_settings (email_drafts_seen) so nothing is re-judged.
  */
-import { emailThumbUrl } from "./media-url";
 import { readEmailDesign } from "./email-design.server";
 import { generateTextResilient } from "./ai-gateway.server";
 import { buildDraftHtml, buildDraftText, type DraftBrand, type PriceList } from "./email-draft-design";
+import { CTA_URLS, buildDraftLook } from "./draft-look";
 import { chatLinkUrl } from "./orderSummary";
 import { parseFamilyRoomReply, hourlySlots } from "./family-room-reply";
 import { SITE_INQUIRY_QUERY, SITE_INQUIRY_SUBJECT, customerEmailInNotice } from "./site-inquiry";
@@ -89,7 +89,6 @@ const LAST_RUN_KEY = "email_drafts_last_run";
 const NEWBORN_CARD_PHOTOS = ["mini", "pamper", "luxury"].map((n) => `https://sweetbabyphoto.shop/email/newborn-card-${n}.jpg`);
 /** Outdoor price-list photos (cut from the owner's outdoor price-list image, already arched): dream, popular, magic. */
 const OUTDOOR_CARD_PHOTOS = ["dream", "popular", "magic"].map((n) => `https://sweetbabyphoto.shop/email/outdoor-card-${n}.jpg`);
-const PHOTOS_KEY = "email_drafts_sample_photos";
 const OWNER_ADDRESSES = ["m0548529277@gmail.com"];
 const OWNER_NOTIFY = "m0548529277@gmail.com";
 const LABEL_READY = "טיוטה מוכנה ✍️";
@@ -106,7 +105,7 @@ const LABEL_AUTO = "מענה ראשוני אוטומטי 🤖";
 const AUTO_FIRST_REPLY_ENABLED = false;
 const AUTO_MAX_PER_RUN = 3;
 const AUTO_MAX_PER_DAY = 15;
-const PHOTO_TOPICS = ["newborn", "birth_basket", "upsherin", "family", "outdoor"];
+const PHOTO_TOPICS = ["newborn", "birth_basket", "upsherin", "family", "outdoor", "smash", "lifestyle"];
 const AUTO_DAY_KEY = "email_auto_replies_day";
 export const AUTO_REPLY_NOTE = "🤖 נשלח מענה ראשוני אוטומטי — ממתין למענה אנושי ממיכל";
 /** Shown as a highlighted box at the top of every automatic first reply. */
@@ -121,22 +120,14 @@ const SITE_FORM_SENDER = "sitemailerservice.com";
 export const DRAFT_READY_NOTE = "✍️ הוכנה טיוטה (לא נשלחה)";
 export const FOLLOWUP_DRAFT_NOTE = "🔁 הוכנה טיוטת מעקב (לא נשלחה)";
 
-const CTA_URLS: Record<string, string> = {
-  gallery: "https://michalsiboni.co.il",
-  photography: "https://sweetbabyphoto.shop/studio-photography",
-  studio: "https://sweetbabyphoto.shop/studio-rental",
-  booking: "https://sweetbabyphoto.shop/booking",
-  props: "https://sweetbabyphoto.shop/rental-catalog",
-  collage: "https://sweetbabyphoto.shop/collage-maker",
-};
 
 const KNOWLEDGE = `
 === מיכל — צלמת (המותג PHOTOGRAPHER) ===
 - צילומי ניו בורן, משפחה, חלאקה, גיל שנה וילדים — בסטודיו (תלמוד ירושלמי 24, בית שמש) או בחוץ.
 - צילום בבית הלקוחה: מיכל מגיעה גם לבית הלקוחה, בתוספת תשלום (הגעה עד בית הלקוחה, 200₪ בניו בורן). ממליצים בחום על הסטודיו — שם רמת הצילום גבוהה יותר (תאורה, אביזרים וציוד מסודרים). לענות על כך רק למי ששואלת, לא להציע ביוזמתנו.
 - גיל מומלץ לניו בורן: עד שבועיים (בנים לפני הברית, בנות עד שבועיים) — סטים מסודרים בעיניים עצומות. אפשר עד חודש, אבל אז אין התחייבות לסטים בעיניים עצומות — לעודד להגיע עד שבועיים. תינוק גדול יותר — אפשר לנצל את הזיכוי לצילום אחר (משפחה, חלאקה).
-- מחירונים: אל תכתבי מחירים בטקסט — אם שואלים על מחירים/חבילות, בחרי priceList והמחירון המעוצב יתווסף אוטומטית (newborn לניו בורן; outdoor לכל השאר; both אם לא ברור). דוגמה: זיכוי סל לידה של כ-1,200₪ מכסה את החבילה המפנקת.
-- סל לידה: קופות מכבי, כללית, לאומית בלבד מחזירות על ייעוץ שינה לתינוק מסל הלידה. מאוחדת לא מחזירה על ייעוץ שינה מהסל — למבוטחת מאוחדת שמתעניינת בסל, להציע במקום זאת הנחה של 10% על החבילות הרגילות. מיכל עובדת עם יועצת השינה שולמית בן נאים (052-712-6888). הלקוחה מממשת את הסל על ייעוץ שינה אצל שולמית, ובמתנה מקבלת זיכוי של חצי מהסכום שמומש לצילום אצל מיכל. אל תכתבי ללקוחה סכום זיכוי מדויק (יש אי-התאמה בין תשובות קודמות של מיכל, 1,175₪ מול 1,200₪) — רק שסל מלא מכסה את החבילה המפנקת (1,300₪) במלואה, ושאת המספרים המדויקים לקופה שלה שולמית תיתן לה בשיחה קצרה. חשבון פנימי להבנה (לא לציטוט ללקוחה): סל מלא ≈2,350₪; קבלות על כ-3,150₪; הקופה מחזירה כ-2,350₪; הפרש כ-800₪ מוחזר בהעברה בנקאית → העלות מכוסה. אפשר סל חלקי אם נשארו לפחות 1,000₪. כלל הזיכוי: בניצול מלא של הסל — הצילום בחינם ללקוחה (הזיכוי הוא בערך 1,175–1,200₪ ומיכל משלימה בעצמה עד מחיר החבילה המפנקת, 1,300₪; לא לכתוב ללקוחה את הסכום הזה). בניצול חלקי — הזיכוי הוא חצי מהסכום שמומש; אם הוא לא מכסה את החבילה המפנקת, אפשר להתאים חבילה לפי גובה הזיכוי, או לבחור חבילה קטנה יותר, או שהלקוחה משלימה את ההפרש בכסף. הקבלה היא על ייעוץ השינה. הזכאות תלויה בקופה ובביטוח → להמליץ לבדוק מול הקופה; מיכל יכולה לבקש משולמית להתקשר. חבילת ניו בורן של סל לידה (סל מלא): 3 סטים, 12 תמונות ערוכות, קולאז׳ מעוצב למייל, אלבום מודפס ומעוצב 20/40, 'אונקי' עם כל התמונות; אפשר גם כצילום משפחה, ומי שבוחרת ניו בורן מקבלת גם סט משפחתי אחד. אל תכתבי ללקוחה כמה זמן נמשך ייעוץ השינה ואיפה הוא מתקיים (לא "כשעתיים וחצי" ולא "בביתך") — את הפרטים האלה שולמית מוסרת בעצמה בשיחה. הצעד הבא ללקוחה: למלא טופס פרטים קצר → להתקשר לשולמית לתיאום הקורס → מיד אחר כך למיכל לקביעת מועד צילומים; לבקש ממנה לעדכן כשדיברה עם שולמית. שאלה הלכתית על המימוש — אל תנסחי תשובה הלכתית בעצמך: השאירי בטקסט placeholder בדיוק כך: '[[מיכל: שאלה הלכתית על מימוש הסל — להשלים תשובה]]' והוסיפי flag.
+- מחירונים: אל תכתבי מחירים בטקסט — אם שואלים על מחירים/חבילות, בחרי priceList והמחירון המעוצב יתווסף אוטומטית (newborn לניו בורן; lifestyle ללייף סטייל; outdoor לכל השאר — חלאקה, סמאש קייק, גיל שנה, חוץ ומשפחה; both אם לא ברור). התמונות שבראש המייל נבחרות אוטומטית לפי הנושא (topic). דוגמה: זיכוי סל לידה של כ-1,200₪ מכסה את החבילה המפנקת.
+- סל לידה: קופות מכבי, כללית, לאומית בלבד מחזירות על ייעוץ שינה לתינוק מסל הלידה. מאוחדת לא מחזירה על ייעוץ שינה מהסל — למבוטחת מאוחדת שמתעניינת בסל, להציע במקום זאת הנחה של 10% על החבילות הרגילות. מיכל עובדת עם יועצת השינה שולמית בן נאים (052-712-6888). הלקוחה מממשת את הסל על ייעוץ שינה אצל שולמית, ובמתנה מקבלת זיכוי של חצי מהסכום שמומש לצילום אצל מיכל. אל תכתבי ללקוחה סכום זיכוי מדויק (יש אי-התאמה בין תשובות קודמות של מיכל, 1,175₪ מול 1,200₪) — רק שסל מלא מכסה את החבילה המפנקת (1,300₪) במלואה, ושאת המספרים המדויקים לקופה שלה שולמית תיתן לה בשיחה קצרה. חשבון פנימי להבנה (לא לציטוט ללקוחה): סל מלא ≈2,350₪; קבלות על כ-3,150₪; הקופה מחזירה כ-2,350₪; הפרש כ-800₪ מוחזר בהעברה בנקאית → העלות מכוסה. אפשר סל חלקי אם נשארו לפחות 1,000₪. כלל הזיכוי: בניצול מלא של הסל — הצילום בחינם ללקוחה (הזיכוי הוא בערך 1,175–1,200₪ ומיכל משלימה בעצמה עד מחיר החבילה המפנקת, 1,300₪; לא לכתוב ללקוחה את הסכום הזה). בניצול חלקי — הזיכוי הוא חצי מהסכום שמומש; אם הוא לא מכסה את החבילה המפנקת, אפשר להתאים חבילה לפי גובה הזיכוי, או לבחור חבילה קטנה יותר, או שהלקוחה משלימה את ההפרש בכסף. הקבלה היא על ייעוץ השינה. הזכאות תלויה בקופה ובביטוח → להמליץ לבדוק מול הקופה; מיכל יכולה לבקש משולמית להתקשר. חבילת ניו בורן של סל לידה (סל מלא): 3 סטים, 12 תמונות ערוכות, קולאז׳ מעוצב למייל, אלבום מודפס ומעוצב 20/40, 'אונקי' עם כל התמונות; אפשר גם כצילום משפחה, ומי שבוחרת ניו בורן מקבלת גם סט משפחתי אחד. אל תכתבי ללקוחה כמה זמן נמשך ייעוץ השינה ואיפה הוא מתקיים (לא "כשעתיים וחצי" ולא "בביתך") — את הפרטים האלה שולמית מוסרת בעצמה בשיחה. הצעד הבא ללקוחה: למלא את טופס ההרשמה (כפתור "לטופס הרשמה לסל לידה" נוסף אוטומטית מתחת לטיוטה בנושא סל לידה — לא להדביק את הקישור בגוף הטקסט) → להתקשר לשולמית לתיאום הקורס → מיד אחר כך למיכל לקביעת מועד צילומים; לבקש ממנה לעדכן כשדיברה עם שולמית. שאלה הלכתית על המימוש — אל תנסחי תשובה הלכתית בעצמך: השאירי בטקסט placeholder בדיוק כך: '[[מיכל: שאלה הלכתית על מימוש הסל — להשלים תשובה]]' והוסיפי flag.
 - גלריה: michalsiboni.co.il · עמוד הצילומים באתר הסטודיו: sweetbabyphoto.shop/studio-photography.
 
 === סטודיו Sweetbaby (המותג STUDIO) — לצלמות ששוכרות ===
@@ -630,14 +621,14 @@ async function analyze(subject: string, text: string, past: string, isSiteForm: 
       prompt: `${siteInquiry ? "זו התראה אוטומטית שהאתר (של מיכל או של הסטודיו) שלח למיכל על פנייה חדשה של לקוחה (טופס, צ'אט, שאלון התאמה או ליד). פרטי הלקוחה (שם/טלפון/אימייל/מה ביקשה) בגוף ההודעה — המייל עצמו לא נכתב על ידי הלקוחה. זו כן פנייה שמחכה למענה: needsReply=true (אלא אם זה ספאם ברור), isClient=true, clientEmail = האימייל של הלקוחה (לא של מיכל ולא של האתר). התשובה תישלח כמייל חדש לכתובת של הלקוחה: טיוטה חמה, קצרה וממוקדת במה שביקשה, בלי להבטיח מועד או מחיר שאינם בידע; אם יש רק שם ואימייל — 'תודה, איך אפשר לעזור' + מידע עיקרי, במותג המתאים.\n\n" : ""}${isSiteForm ? "זו הודעה מטופס יצירת הקשר באתר של מיכל — פרטי הלקוחה (שם/טלפון/אימייל/שאלה) בגוף ההודעה. התשובה תישלח כמייל חדש לכתובת של הלקוחה. אם יש רק שם ואימייל בלי שאלה — טיוטה קצרה וחמה של 'תודה, איך אפשר לעזור' + מידע עיקרי, במותג photographer.\n\n" : ""}נושא: ${subject}\n\nהשרשור (ההודעה האחרונה בסוף):\n${text}\n\n${past ? `תשובות קודמות של מיכל בנושא דומה (להעדיף את הניסוח והעובדות שלה):\n${past}\n\n` : ""}${freeDates ? `מועדים פנויים אמיתיים בסטודיו כרגע (מהיומן): \n${freeDates}\nכשהפונה שואלת על השכרת הסטודיו / תאריך / זמינות ואין לה תאריך מדויק, או שהתאריך שביקשה לא מתאים — הציעי בגוף המייל 2–3 מהמועדים האלה (בניסוח "נכון לעכשיו פנוי", בלי להבטיח — השריון נקבע בהזמנה) והציבי cta="booking" כדי שיופיע קישור לשריון. אם היא ביקשה תאריך מסוים — ענו על התאריך שלה קודם. אל תציעי מועדים כשהשאלה לא קשורה לסטודיו.\n\n` : ""}החזירי JSON בלבד (בלי טקסט נוסף):
 {"needsReply": true/false — false לניוזלטר/פרסומת/קבוצה/הודעה אוטומטית/קבלה/משהו שלא מחכה לתשובה של מיכל. false גם כשההודעה האחרונה סוגרת את השיחה ולא שואלת כלום (\"תודה\", \"לא רלוונטי לי, תודה בכל אופן\", \"אוקיי\", \"מעולה\", 👍),
 "brand": "photographer" (צילומים של מיכל, סל לידה, חבילות, גלריה, אלבומים) | "studio" (השכרת סטודיו, אביזרים, קולאז׳, חוקי הסטודיו) | "general" (ספקים, שותפים, כל השאר),
-"topic": "newborn"|"birth_basket"|"upsherin"|"family"|"outdoor"|"studio"|"props"|"other",
+"topic": "newborn"|"birth_basket"|"upsherin" (חלאקה)|"smash" (סמאש קייק / גיל שנה)|"lifestyle" (לייף סטייל)|"family"|"outdoor"|"studio"|"props"|"other",
 "isClient": true/false,
 "clientName": "שם פרטי", "clientEmail": "", "clientPhone": "",
 "question": "שורה קצרה: מה היא שאלה",
-"priceList": "newborn"|"outdoor"|"both"|"none" — רק אם שאלו על מחירים/חבילות ובמותג photographer,
+"priceList": "newborn"|"outdoor"|"lifestyle"|"both"|"none" — רק אם שאלו על מחירים/חבילות ובמותג photographer (lifestyle = מחירון לייף סטייל; חלאקה / סמאש קייק / גיל שנה / חוץ / משפחה = outdoor),
 "photos": "newborn"|"family"|"none" — תמונות לדוגמה בראש המייל (רק photographer ורק ללקוחה ששואלת על צילומים). "newborn" = תינוקות; "family" = ילדים גדולים ומשפחות — לשאלה על ניו בורן / סל לידה תמיד "newborn", לעולם לא "family",
 "bigPhotos": true אם היא אמרה שהאתר חסום / ביקשה לראות תמונות,
-"cta": "gallery"|"photography"|"studio"|"booking"|"props"|"collage"|null — כפתור רק אם הוא הצעד הבא הטבעי בדיוק למה שנשאלה, ורק ללקוחה; אחרת null (ברירת מחדל null),
+"cta": "gallery"|"photography"|"studio"|"booking"|"props"|"collage"|"basket_form"|null — כפתור רק אם הוא הצעד הבא הטבעי בדיוק למה שנשאלה, ורק ללקוחה; אחרת null (ברירת מחדל null). בפנייה על סל לידה (topic birth_basket) כפתור "לטופס הרשמה לסל לידה" ו"לגלריה" מתווספים אוטומטית — אין צורך לבחור וחבל להדביק את הקישור בגוף הטקסט,
 "subject": "נושא למייל חדש (רק לטופס מהאתר)",
 "body": "גוף הטיוטה לפי כללי העיצוב",
 "summary": "שורה אחת למיכל: מי ומה",
@@ -652,15 +643,34 @@ async function analyze(subject: string, text: string, past: string, isSiteForm: 
   return parseJson<Analysis>(out);
 }
 
-async function writeFollowUp(text: string): Promise<{ isClientInquiry: boolean; brand: DraftBrand; clientName?: string; body: string; summary: string } | null> {
+type FollowUp = {
+  isClientInquiry: boolean;
+  brand: DraftBrand;
+  topic?: string;
+  clientName?: string;
+  priceList?: PriceList;
+  photos?: "newborn" | "family" | "none";
+  body: string;
+  summary: string;
+};
+
+/**
+ * The NUDGE draft ("נדנוד") for a client who got an answer a few days ago and went quiet. Owner request 2026-12-15: it gets
+ * the same improved design as a reply — when Michal's earlier answer carried a price list, the designed list comes again
+ * ("המחירון שוב, למקרה שהלך לאיבוד"), with a photo in every package, a few sample photos and the works button.
+ */
+async function writeFollowUp(text: string): Promise<FollowUp | null> {
   const { text: out } = await generateTextResilient(
     {
       system: await draftRules(),
       prompt: `זה שרשור שבו מיכל ענתה ללקוחה לפני כמה ימים והלקוחה לא חזרה. ההודעה האחרונה היא של מיכל.\n\n${text}\n\nהחזירי JSON בלבד:
 {"isClientInquiry": true/false — true רק אם זו פנייה של לקוחה (צילומים, סל לידה, השכרת סטודיו/אביזרים), false לספקים/קבוצות/שולמית/משהו שנסגר או שהלקוחה אמרה שלא רלוונטי,
 "brand": "photographer"|"studio"|"general" כמו בנושא המקורי,
+"topic": "newborn"|"birth_basket"|"upsherin"|"smash"|"lifestyle"|"family"|"outdoor"|"studio"|"props"|"other",
 "clientName": "שם פרטי",
-"body": "מייל מעקב קצר של 3–4 שורות, חם ולא לוחץ, למשל: היי [שם], רציתי לבדוק אם הספקת לעבור על הפרטים 💗 אם יש שאלה או שתרצי לשריין מועד – אני כאן בשמחה. לניו בורן — להזכיר בעדינות שהגיל המומלץ עד שבועיים ולכן כדאי לשריין מוקדם.",
+"priceList": "newborn"|"outdoor"|"lifestyle"|"both"|"none" — "none" כברירת מחדל. רק אם התשובה הקודמת של מיכל בשרשור כללה מחירון / חבילות (או שהלקוחה שאלה על מחירים ועוד לא קיבלה): הציבי newborn / outdoor / both והמחירון המעוצב יצורף שוב אוטומטית — ואז בגוף המייל כתבי משפט אחד כמו "מצרפת לך שוב את המחירון, למקרה שהלך לאיבוד". אל תכתבי מחירים בטקסט. רק במותג photographer,
+"photos": "newborn"|"family"|"none" — כמה תמונות לדוגמה בראש המייל, כמו בתשובה הראשונה (לניו בורן / סל לידה תמיד "newborn"); "none" אם זה לא צילומים של מיכל,
+"body": "מייל מעקב קצר של 3–4 שורות, חם ולא לוחץ, למשל: היי [שם], רציתי לבדוק אם הספקת לעבור על הפרטים 💗 אם יש שאלה או שתרצי לשריין מועד – אני כאן בשמחה. לניו בורן — להזכיר בעדינות שהגיל המומלץ עד שבועיים ולכן כדאי לשריין מוקדם. בסל לידה — להזכיר שהצעד הבא הוא טופס ההרשמה בכפתור למטה (בלי להדביק קישור בטקסט).",
 "summary": "שורה אחת למיכל"}`,
     },
     30_000,
@@ -758,19 +768,24 @@ export async function runEmailDraftAssistant(
   const note = (threadId: string, outcome: string) => addTrace(trace, threadId, outcome);
   const stats = { visited: 0, analysed: 0, budgetHit: false, aiDown: false };
 
-  let photos: { newborn: string[]; family: string[] } = { newborn: [], family: [] };
+  // The photo strip of every topic (saved in /admin/email-photos, else the sample photos / the photos shipped with the site).
+  const { resolvePhotoSets } = await import("./price-list-photos");
+  let photoSets = resolvePhotoSets(null, { newborn: [], family: [] });
   try {
-    photos = { ...photos, ...JSON.parse((await getSetting(db, PHOTOS_KEY)) || "{}") };
-    // Signed storage URLs sit on a host that filtered networks block -> send them through the site's /media proxy.
-    photos = {
-      newborn: (photos.newborn ?? []).map((u) => emailThumbUrl(u, 600)),
-      family: (photos.family ?? []).map((u) => emailThumbUrl(u, 600)),
-    };
-  } catch {
-    /* no sample photos */
+    photoSets = await (await import("./price-list-photos.server")).loadPhotoSets();
+  } catch (e) {
+    console.error("[SWEETBABY] email-drafts photo sets failed", e);
   }
 
   const design = await readEmailDesign();
+  const draftLookSets = () => ({
+    strips: photoSets.strips,
+    cardPhotos: {
+      newborn: design.cardPhotos.newborn.length ? design.cardPhotos.newborn : NEWBORN_CARD_PHOTOS,
+      outdoor: design.cardPhotos.outdoor.length ? design.cardPhotos.outdoor : OUTDOOR_CARD_PHOTOS,
+      lifestyle: photoSets.lifestyleCards,
+    },
+  });
   try {
     const labels = await ensureLabels(g, k);
     const readyId = labels.get(LABEL_READY);
@@ -1301,40 +1316,24 @@ export async function runEmailDraftAssistant(
         }
       }
       const collagesOn = await (await import("./site-options.server")).isSiteOptionOn("site_collages");
-      const ctaKey = a.cta && CTA_URLS[a.cta] && (a.cta !== "collage" || collagesOn) ? a.cta : null;
-      const cta = ctaKey
-        ? {
-            label:
-              ({
-                gallery: "לגלריה של מיכל",
-                photography: "לפרטים על הצילומים",
-                studio: "להשכרת הסטודיו",
-                booking: "לבחירת מועד",
-                props: "לקטלוג האביזרים",
-                collage: "ליוצר הקולאז׳ים",
-              } as Record<string, string>)[ctaKey],
-            url: CTA_URLS[ctaKey],
-          }
-        : null;
-      /* Newborn / birth-basket inquirers always get BABY photos, whatever the model picked (the "family" set is older children). */
-      const babyTopic = a.topic === "newborn" || a.topic === "birth_basket";
-      const photoKind = babyTopic && a.photos !== "none" ? "newborn" : a.photos;
-      const photoSet = photoKind === "newborn" ? photos.newborn : photoKind === "family" ? photos.family : [];
+      // The designed look (owner 2026-12-15): photo in every price card, hero / baby photos, the right buttons — shared with the nudge draft.
+      const look = buildDraftLook(
+        { brand, topic: a.topic, priceList: a.priceList, photos: a.photos, bigPhotos: a.bigPhotos, cta: a.cta, collagesOn },
+        draftLookSets(),
+      );
+      const cta = look.cta;
       const html = buildDraftHtml({
         brand,
         body: a.body,
-        priceList: a.priceList,
-        photos: a.bigPhotos ? photoSet : photoSet.slice(0, 4),
-        bigPhotos: !!a.bigPhotos,
-        cardPhotos: {
-          newborn: design.cardPhotos.newborn.length
-            ? design.cardPhotos.newborn
-            : NEWBORN_CARD_PHOTOS,
-          outdoor: design.cardPhotos.outdoor.length ? design.cardPhotos.outdoor : OUTDOOR_CARD_PHOTOS,
-        },
+        priceList: look.priceList,
+        photos: look.photos,
+        bigPhotos: look.bigPhotos,
+        cardPhotos: look.cardPhotos,
+        heroPhoto: look.heroPhoto,
         cta,
+        extraCtas: look.extraCtas,
       });
-      const plain = buildDraftText({ brand, body: a.body, priceList: a.priceList, cta });
+      const plain = buildDraftText({ brand, body: a.body, priceList: look.priceList, cta, extraCtas: look.extraCtas });
       // Never prepare a draft addressed to the studio's own mailbox (it would only echo back to us).
       if (!to || isOwnStudioAddress(addrOf(to))) {
         remember(seenId);
@@ -1474,14 +1473,28 @@ export async function runEmailDraftAssistant(
         const subj = g.gmailHeaderValue(lh, "Subject") || "";
         const brand: DraftBrand = ["photographer", "studio", "general"].includes(w.brand) ? w.brand : "general";
         if (!clientAddr || isOwnStudioAddress(clientAddr)) continue;
+        // Same improved design as a reply: price list again (with a photo in every package) when the earlier answer had one, a few
+        // sample photos, the works button — a nudge is shorter, so at most 3 photos and no hero photo.
+        const look = buildDraftLook(
+          { brand, topic: w.topic, priceList: w.priceList, photos: w.photos, cta: null, maxPhotos: 3 },
+          draftLookSets(),
+        );
         const draftId = await g.createGmailHtmlDraft({
           connKey: k,
           fromEmail: acc.email,
           fromName: brand === "studio" ? "סטודיו Sweetbaby" : "מיכל סיבוני",
           to: clientAddr,
           subject: /^re:/i.test(subj) ? subj : `Re: ${subj}`,
-          html: buildDraftHtml({ brand, body: w.body }),
-          text: buildDraftText({ brand, body: w.body }),
+          html: buildDraftHtml({
+            brand,
+            body: w.body,
+            priceList: look.priceList,
+            photos: look.photos,
+            cardPhotos: look.cardPhotos,
+            cta: look.cta,
+            extraCtas: look.extraCtas,
+          }),
+          text: buildDraftText({ brand, body: w.body, priceList: look.priceList, cta: look.cta, extraCtas: look.extraCtas }),
           threadId,
           inReplyTo: g.gmailHeaderValue(lh, "Message-ID") || g.gmailHeaderValue(lh, "Message-Id"),
           references: [g.gmailHeaderValue(lh, "References"), g.gmailHeaderValue(lh, "Message-ID")].filter(Boolean).join(" "),

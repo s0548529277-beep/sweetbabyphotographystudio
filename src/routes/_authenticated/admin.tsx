@@ -110,6 +110,7 @@ const links: NavEntry[] = [
     items: [
       { to: "/admin/mail-chat", label: "מייל עסקי", icon: Mail },
       { to: "/admin/email-design", label: "עיצוב מיילים", icon: Sparkles },
+      { to: "/admin/email-photos", label: "תמונות למחירונים", icon: Images },
       { to: "/admin/status-designer", label: "עיצוב סטטוסים", icon: Smartphone, optionKey: "admin_status_designer" },
       { to: "/admin/coupons", label: "קופונים", icon: Ticket, optionKey: "admin_club" },
       { to: "/admin/subscriptions", label: "מנויים (כרטיסיות)", icon: CreditCard, optionKey: "admin_club" },
