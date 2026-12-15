@@ -60,6 +60,15 @@ describe("WhatsApp text", () => {
     expect(t).not.toContain("4 סטים");
   });
 
+  test("birth basket: the form comes first, then Michal is told, then Michal asks Shulamit to call back (owner, 2026-12-15)", () => {
+    const t = buildWhatsAppReply("newborn_basket");
+    expect(t).toContain("קודם כול ממלאים את טופס ההרשמה");
+    expect(t).toContain("מעדכנים את מיכל");
+    expect(t).toContain("מיכל מבקשת משולמית לחזור");
+    expect(t).not.toContain("052-712-6888"); // the customer does not call Shulamit herself
+    expect(t).not.toMatch(/מתקשרים לשולמית/);
+  });
+
   test("the studio reply points to the studio page", () => {
     expect(buildWhatsAppReply("studio")).toContain("https://sweetbabyphoto.shop/studio-photography");
   });
@@ -133,6 +142,12 @@ describe("designed mail", () => {
     expect(m.html).toContain("12 תמונות מעובדות");
     expect(m.html).toContain("קולאז׳ מעוצב");
     expect(m.html).not.toContain("4 סטים");
+    // next steps: the form first, then the customer tells Michal, then Michal asks Shulamit to call back
+    expect(m.html).toContain("קודם כול ממלאים את טופס ההרשמה");
+    expect(m.html).toContain("מעדכנות אותי שמילאת");
+    expect(m.html).toContain("אני מבקשת משולמית שתחזור אלייך");
+    expect(m.html).not.toContain("052-712-6888");
+    expect(m.html).not.toContain("מתקשרים לשולמית");
     expect(m.text).toContain("12 תמונות מעובדות");
   });
 
