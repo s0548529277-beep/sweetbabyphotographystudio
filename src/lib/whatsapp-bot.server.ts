@@ -376,7 +376,7 @@ async function runPriceListReply(
   incomingText: string,
   plan: PriceListPlan,
 ): Promise<void> {
-  const texts = plan.kind === "ask" ? [PRICE_LIST_ASK_TEXT] : plan.lists.map(buildWhatsAppPriceList);
+  const texts = plan.kind === "ask" ? [PRICE_LIST_ASK_TEXT] : plan.lists.map((k) => buildWhatsAppPriceList(k));
   const delivered: string[] = [];
   try {
     for (const text of texts) {

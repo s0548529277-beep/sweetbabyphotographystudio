@@ -51,8 +51,11 @@ function packageBlock(p: Pkg, icon: string): string {
   return `${icon} *${p.name}* · ${p.price}${star}\n${p.lines.map(shortLine).join(" · ")}`;
 }
 
-/** The WhatsApp text of one price list (WhatsApp formatting: *bold*). Short on purpose: about 600-900 characters. */
-export function buildWhatsAppPriceList(kind: PriceListKind): string {
+/**
+ * The WhatsApp text of one price list (WhatsApp formatting: *bold*). Short on purpose: about 600-900 characters.
+ * `closing: false` drops the bot's closing question (the one-click chips of /admin/whatsapp send the list as it is).
+ */
+export function buildWhatsAppPriceList(kind: PriceListKind, opts: { closing?: boolean } = {}): string {
   const list = kind === "newborn" ? NEWBORN : kind === "lifestyle" ? LIFESTYLE : OUTDOOR;
   const icons = kind === "newborn" ? NEWBORN_ICONS : kind === "lifestyle" ? LIFESTYLE_ICONS : OUTDOOR_ICONS;
   const head = [`💗 *${list.title}* · MICHAL SIBONI`];
@@ -62,7 +65,7 @@ export function buildWhatsAppPriceList(kind: PriceListKind): string {
   const blocks = list.pkgs.map((p, i) => packageBlock(p, icons[i] ?? "✨"));
   const addons = `➕ ${list.addons}`;
   const close = "איזו חבילה מדברת אלייך? 💗\nרוצה שמיכל תחזור אלייך? כתבי ״לדבר עם מיכל״.";
-  return [head.join("\n"), ...blocks, addons, close].join("\n\n");
+  return [head.join("\n"), ...blocks, addons, ...(opts.closing === false ? [] : [close])].join("\n\n");
 }
 
 // ---- recognising the request -------------------------------------------------------------------------------------------

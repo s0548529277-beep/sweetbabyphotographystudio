@@ -26,6 +26,6 @@ test("mini and dreamy prices appear in the price card", () => {
 });
 
 test("birth-basket text says 3 sets and 12 photos, not the old numbers", () => {
-  assert.ok(knowledge.includes("3 סטים, 12 תמונות ערוכות"));
+  assert.ok(knowledge.includes("3 סטים, 12 תמונות מעובדות"));
   assert.ok(!/4 סטים, 12 תמונות/.test(knowledge));
 });

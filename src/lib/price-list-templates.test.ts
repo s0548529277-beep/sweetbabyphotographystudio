@@ -23,13 +23,13 @@ describe("labels", () => {
 
 describe("WhatsApp text", () => {
   test("price lists carry every package name and price of the e-mail cards", () => {
-    const newborn = buildWhatsAppReply("newborn", "נועה");
+    const newborn = buildWhatsAppReply("newborn");
     for (const p of NEWBORN.pkgs) {
       expect(newborn).toContain(`*${p.name}*`);
       expect(newborn).toContain(p.price);
     }
     for (const id of ["outdoor", "studio", "halaka", "smash"] as const) {
-      const t = buildWhatsAppReply(id, "נועה");
+      const t = buildWhatsAppReply(id);
       for (const p of OUTDOOR.pkgs) {
         expect(t).toContain(`*${p.name}*`);
         expect(t).toContain(p.price);
@@ -37,20 +37,27 @@ describe("WhatsApp text", () => {
     }
   });
 
-  test("the greeting uses the known name, and never leaves a placeholder when there is none", () => {
-    expect(buildWhatsAppReply("outdoor", "נועה").startsWith("היי נועה 💗")).toBe(true);
+  test("the WhatsApp reply is fixed: the price list and a short explanation, nothing personal", () => {
     for (const id of PRICE_LIST_TEMPLATE_IDS) {
-      const t = buildWhatsAppReply(id, null);
-      expect(t.startsWith("היי 💗")).toBe(true);
+      const t = buildWhatsAppReply(id);
+      // no greeting, no thanks, no congratulations, no question to the customer, no bot closing line, no placeholder
+      expect(t).not.toMatch(/^היי/);
+      expect(t).not.toMatch(/תודה שפנית|מזל טוב|כיף לשמוע|אבדוק לך|ספרי לי|עדכני אותי|באיזו קופה את|רוצה שמיכל תחזור|איזו חבילה מדברת/);
       expect(hasUnfilledPlaceholder(t)).toBe(false);
+      expect(t).toContain("*"); // still the designed list / explanation (WhatsApp bold)
     }
+    // the same text every time (it does not depend on who is in the conversation)
+    expect(buildWhatsAppReply("outdoor")).toBe(buildWhatsAppReply("outdoor"));
   });
 
   test("the birth-basket text never quotes an amount", () => {
-    const t = buildWhatsAppReply("newborn_basket", "נועה");
+    const t = buildWhatsAppReply("newborn_basket");
     expect(t).not.toMatch(PRICE_RE);
     expect(t).toContain("שולמית בן נאים");
-    expect(t).toContain("4 סטים");
+    expect(t).toContain("3 סטים");
+    expect(t).toContain("12 תמונות מעובדות");
+    expect(t).toContain("קולאז׳ מעוצב");
+    expect(t).not.toContain("4 סטים");
   });
 
   test("the studio reply points to the studio page", () => {
@@ -121,14 +128,19 @@ describe("designed mail", () => {
     expect(m.html).not.toContain("&gt;");
     expect(m.text).not.toMatch(/^>/m);
     expect(m.text).not.toMatch(PRICE_RE);
-    expect(m.text).not.toContain("12 תמונות");
+    // the package: 3 sets, 12 processed photos and a designed collage (owner, 2026-12-15)
+    expect(m.html).toContain("3 סטים");
+    expect(m.html).toContain("12 תמונות מעובדות");
+    expect(m.html).toContain("קולאז׳ מעוצב");
+    expect(m.html).not.toContain("4 סטים");
+    expect(m.text).toContain("12 תמונות מעובדות");
   });
 
   test("the newborn photo strip uses the photos it is given (max 4), the studio mail uses site photos", () => {
     const photos = ["https://sweetbabyphoto.shop/media/sign/a.jpg", "https://sweetbabyphoto.shop/media/sign/b.jpg"];
     const m = buildPriceListMail("newborn", { photos });
     for (const u of photos) expect(m.html).toContain(u);
-    expect(buildPriceListMail("studio", {}).html).toContain("/email/studio-photo-1.jpg");
+    expect(buildPriceListMail("studio", {}).html).toContain("/email/studio-house-1.jpg");
   });
 
   test("a name with markup or placeholder brackets is cleaned and escaped", () => {
@@ -142,7 +154,7 @@ describe("designed mail", () => {
 describe("birth-basket registration form", () => {
   test("the basket mail and the WhatsApp text both carry the registration form link", () => {
     expect(BIRTH_BASKET_FORM_URL).toBe("https://forms.fillout.com/t/wLzp3NE7Asus");
-    const wa = buildWhatsAppReply("newborn_basket", "נועה");
+    const wa = buildWhatsAppReply("newborn_basket");
     expect(wa).toContain(BIRTH_BASKET_FORM_URL);
     expect(wa).not.toMatch(PRICE_RE);
     const mail = buildPriceListMail("newborn_basket", { name: "נועה" });
@@ -164,7 +176,10 @@ describe("birth-basket registration form", () => {
 
   test("the studio mail has four studio photos on top", () => {
     const html = buildPriceListMail("studio", {}).html;
-    for (const n of [1, 2, 3, 4]) expect(html).toContain(`studio-photo-${n}.jpg`);
+    // the empty-room photo is gone: a house photo with a child leads, the three studio photos with a child follow
+    expect(html).toContain("studio-house-1.jpg");
+    expect(html).not.toContain("studio-photo-1.jpg");
+    for (const n of [2, 3, 4]) expect(html).toContain(`studio-photo-${n}.jpg`);
   });
 });
 
@@ -200,14 +215,15 @@ describe("halaka, smash cake and lifestyle", () => {
     expect(life.html).not.toContain("חבילה מפנקת");
   });
 
-  test("WhatsApp: lifestyle carries its three packages, halaka and smash ask for the date", () => {
-    const life = buildWhatsAppReply("lifestyle", "נועה");
+  test("WhatsApp: lifestyle carries its three packages, halaka and smash carry their own title and a short explanation", () => {
+    const life = buildWhatsAppReply("lifestyle");
     for (const p of LIFESTYLE.pkgs) {
       expect(life).toContain(`*${p.name}*`);
       expect(life).toContain(p.price);
     }
-    expect(buildWhatsAppReply("halaka")).toContain("באיזה תאריך החלאקה");
-    expect(buildWhatsAppReply("smash")).toContain("מתי יום ההולדת");
+    expect(buildWhatsAppReply("halaka")).toContain("מחירון צילומי חלאקה");
+    expect(buildWhatsAppReply("halaka")).toContain("בסטודיו או בחוץ");
+    expect(buildWhatsAppReply("smash")).toContain("מחירון סמאש קייק וגיל שנה");
     for (const id of PRICE_LIST_TEMPLATE_IDS) expect(hasUnfilledPlaceholder(buildWhatsAppReply(id))).toBe(false);
   });
 });

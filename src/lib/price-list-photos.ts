@@ -31,7 +31,8 @@ export const DEFAULT_STRIPS: Record<PhotoTopic, string[]> = {
   halaka: emailPhoto("halaka-photo", 4),
   smash: emailPhoto("smash-photo", 4),
   lifestyle: emailPhoto("lifestyle-photo", 4),
-  studio: emailPhoto("studio-photo", 4),
+  // The empty-room photo (studio-photo-1) was replaced by a house photo with a child (owner, 2026-12-15): children only.
+  studio: [`${SITE}/email/studio-house-1.jpg`, ...emailPhoto("studio-photo", 4).slice(1)],
 };
 
 export type PhotoSetsSetting = {

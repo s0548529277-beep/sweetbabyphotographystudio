@@ -1180,7 +1180,7 @@ function WhatsAppAdmin() {
                     <button
                       key={id}
                       type="button"
-                      onClick={() => setDraft(buildWhatsAppReply(id, firstName(activeRealName)))}
+                      onClick={() => setDraft(buildWhatsAppReply(id))}
                       className="shrink-0 whitespace-nowrap h-8 px-3 rounded-full bg-white text-xs font-medium transition hover:brightness-95"
                       style={{ color: WA.accentDark }}
                     >

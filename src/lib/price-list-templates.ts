@@ -46,56 +46,40 @@ const NEWBORN_TIMING = "מצלמים עד גיל שבועיים, ולבנים מ
 
 // ---- WhatsApp -----------------------------------------------------------------------------------------------------------
 
-/** Greeting line: "היי נועה 💗" when the name is known, otherwise "היי 💗" (never a raw placeholder). */
-function waGreeting(name?: string | null): string {
-  const n = (name ?? "").trim();
-  return n ? `היי ${n} 💗` : "היי 💗";
-}
-
 /** The shared outdoor list with another title (halaka / smash cake / studio share the same three packages). */
 function retitled(text: string, title: string): string {
   return text.replace(OUTDOOR.title, title);
 }
 
-/** The WhatsApp text of a price-list reply. Goes into the composer for a last edit before sending (a free reply inside the 24h window). */
-export function buildWhatsAppReply(id: PriceListTemplateId, name?: string | null): string {
-  const hello = waGreeting(name);
-  if (id === "newborn") {
-    return [hello, "תודה שפנית אליי, מזל טוב! 🤍", buildWhatsAppPriceList("newborn"), NEWBORN_TIMING].join("\n\n");
-  }
-  if (id === "outdoor") {
-    return [hello, "תודה שפנית אליי! 🌿", buildWhatsAppPriceList("outdoor")].join("\n\n");
-  }
+/**
+ * The WhatsApp text of a price-list reply: FIXED text, the price list and a short explanation of the topic, nothing personal
+ * (no greeting, no name, no thanks, no questions). Owner request 2026-12-15: "בוואצפ תעשה קבוע מחירון צירוף וזהו, בלי טקסט
+ * אישי, רק טקסט מחירון והסבר לפי העניין". Goes into the composer for a last edit (a free reply inside the 24h window).
+ * The mails are different: the draft assistant writes their text itself, per inquiry.
+ */
+export function buildWhatsAppReply(id: PriceListTemplateId): string {
+  const list = (kind: "newborn" | "outdoor" | "lifestyle") => buildWhatsAppPriceList(kind, { closing: false });
+  if (id === "newborn") return [list("newborn"), NEWBORN_TIMING].join("\n\n");
+  if (id === "outdoor") return list("outdoor");
   if (id === "halaka") {
-    return [hello, "תודה שפנית אליי! 🌿", retitled(buildWhatsAppPriceList("outdoor"), "מחירון צילומי חלאקה"), "באיזה תאריך החלאקה? אבדוק לך זמינות 💗"].join("\n\n");
+    return [retitled(list("outdoor"), "מחירון צילומי חלאקה"), "את צילומי החלאקה אפשר לעשות בסטודיו או בחוץ, לפי מה שמתאים לכם."].join("\n\n");
   }
   if (id === "smash") {
-    return [hello, "תודה שפנית אליי! 🎂", retitled(buildWhatsAppPriceList("outdoor"), "מחירון סמאש קייק וגיל שנה"), "מתי יום ההולדת? אבדוק לך זמינות 💗"].join("\n\n");
+    return [retitled(list("outdoor"), "מחירון סמאש קייק וגיל שנה"), "סמאש קייק, גיל שנה וילדים: בסטודיו או בחוץ, לפי מה שמתאים לכם."].join("\n\n");
   }
   if (id === "lifestyle") {
-    return [hello, "תודה שפנית אליי! 🌿", buildWhatsAppPriceList("lifestyle"), "כמה אתם במשפחה, ואיפה בא לכם לצלם? אבדוק לך זמינות 💗"].join("\n\n");
+    return [list("lifestyle"), "צילומי לייף סטייל הם רגעים טבעיים בלי פוזות, כמו שזה קורה אצלכם: בבית, בטבע או בסטודיו."].join("\n\n");
   }
   if (id === "studio") {
-    // The same three packages as the outdoor list, introduced as a studio shoot (the list itself says "בסטודיו או בחוץ").
-    return [
-      hello,
-      "תודה שפנית אליי! צילומי הסטודיו שלי מתקיימים בבית שמש 📸",
-      buildWhatsAppPriceList("outdoor"),
-      `לפרטים על הסטודיו: ${STUDIO_PAGE_URL}`,
-    ].join("\n\n");
+    // The same three packages as the outdoor list (the list itself says "בסטודיו או בחוץ").
+    return [list("outdoor"), "צילומי הסטודיו מתקיימים בבית שמש.", `לפרטים על הסטודיו: ${STUDIO_PAGE_URL}`].join("\n\n");
   }
   // Birth basket: the process and what the package holds, never an amount.
   return [
-    hello,
-    "מזל טוב! 🤍",
-    [
-      "💗 *מימוש סל לידה*",
-      "לוקחים קורס ייעוץ שינה אצל *שולמית בן נאים*, ומקבלים במתנה סשן צילומים אצלי, במימוש מלא של הסל. שולמית מטפלת מול הקופה ובקבלות, ואני אחראית על הצילום.",
-    ].join("\n"),
-    ["🎁 *מה כוללת החבילה:*", "4 סטים · קולאז׳ למייל · אלבום מעוצב ומודפס 20/40 · דיסק און קי עם כל התמונות"].join("\n"),
+    ["💗 *מימוש סל לידה*", "לוקחים קורס ייעוץ שינה אצל *שולמית בן נאים*, ומקבלים במתנה סשן צילומים אצל מיכל סיבוני, במימוש מלא של הסל. שולמית מטפלת מול הקופה ובקבלות, ומיכל אחראית על הצילום."].join("\n"),
+    ["🎁 *מה כוללת החבילה:*", "3 סטים · 12 תמונות מעובדות · קולאז׳ מעוצב · אלבום מעוצב ומודפס 20/40 · דיסק און קי עם כל התמונות"].join("\n"),
     NEWBORN_TIMING,
-    ["📝 *הצעד הבא:*", `ממלאים את טופס ההרשמה: ${BIRTH_BASKET_FORM_URL}`, "אחרי שמילאת, מתקשרים לשולמית (052-712-6888) לתיאום הקורס, ומיד אחר כך אליי (053-418-1051) ונקבע מועד צילומים. עדכני אותי כשדיברת איתה 💗"].join("\n"),
-    "באיזו קופה את? מכבי, כללית, מאוחדת או לאומית? ספרי לי כדי שאוכל לכוון אותך.",
+    ["📝 *הצעד הבא:*", `ממלאים את טופס ההרשמה: ${BIRTH_BASKET_FORM_URL}`, "אחרי המילוי מתקשרים לשולמית (052-712-6888) לתיאום הקורס, ומיד אחר כך למיכל (053-418-1051) ונקבע מועד צילומים."].join("\n"),
   ].join("\n\n");
 }
 
@@ -130,7 +114,7 @@ const BASKET_BODY = [
   "> לוקחים קורס ייעוץ שינה אצל **שולמית בן נאים**, ומקבלים במתנה סשן צילומים אצלי, במימוש מלא של הסל.\n> שולמית עובדת מול הקופה ומטפלת בכל הבירוקרטיה והקבלות. אני אחראית על הצילום והאמנות.",
   "לפי הפרוספקט של שולמית: משלמים לפי הקבלה, מקבלים החזר מהקופה, ואת ההפרש מקבלים בחזרה בהעברה, כך שכל ההוצאה מכוסה. את המספרים המדויקים לקופה שלך שולמית תעשה איתך בשיחה של כמה דקות.",
   "## מה כוללת החבילה שאת מקבלת ממני",
-  "- 4 סטים\n- קולאז׳ למייל\n- אלבום מעוצב ומודפס 20/40\n- דיסק און קי עם כל התמונות",
+  "- 3 סטים\n- 12 תמונות מעובדות\n- קולאז׳ מעוצב שנשלח במייל\n- אלבום מעוצב ומודפס 20/40\n- דיסק און קי עם כל התמונות",
   "אפשר לממש כסשן ניו בורן או כסשן משפחתי. מי שבוחרת ניו בורן יכולה לקבל גם סט משפחתי אחד.",
   NEWBORN_TIMING,
   "## הצעד הבא",
