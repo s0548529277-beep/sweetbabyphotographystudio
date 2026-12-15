@@ -167,7 +167,7 @@ function BirthBasketCalcAdmin() {
       <p className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900">
         {data?.saved
           ? "המספרים שמורים. אפשר לעדכן אותם אחרי שיחה עם שולמית."
-          : "עדיין לא נשמר דבר: המחשבון משתמש במספרים של הפרוספקט. הנחות שעוד לא אושרו מול שולמית: שירות שכבר מומש מוריד מהסל את הסכום שהקופה החזירה עליו, והקבלות של סל חלקי נגזרות באותו יחס."}
+          : "עדיין לא נשמר דבר: המחשבון משתמש במספרים של הפרוספקט. הנחות שעוד לא אושרו מול שולמית: שירות שכבר מומש מוריד מהסל את הסכום שהקופה החזירה עליו (במכבי זה מאומת באתר הקופה), והקבלות של סל חלקי נגזרות באותו יחס."}
       </p>
 
       <AdminCard title="המספרים של שולמית" icon={Calculator}>
@@ -196,12 +196,21 @@ function BirthBasketCalcAdmin() {
             );
           })}
 
-          <NumberField
-            label="מינימום למימוש חלקי"
-            hint="פחות מזה בסל, אי אפשר לממש"
-            value={cfg.minPartial}
-            onChange={(n) => update((c) => ({ ...c, minPartial: n }))}
-          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <NumberField
+              label="מינימום למימוש חלקי"
+              hint="פחות מזה בסל, אי אפשר לממש"
+              value={cfg.minPartial}
+              onChange={(n) => update((c) => ({ ...c, minPartial: n }))}
+            />
+            <NumberField
+              label="כמה הריונות החבילה מכסה"
+              hint="הקופות נותנות את החבילה עד 4 הריונות. מי שכבר מימשה בכל אלה, לא זכאית"
+              suffix="הריונות"
+              value={cfg.maxPregnancies}
+              onChange={(n) => update((c) => ({ ...c, maxPregnancies: n }))}
+            />
+          </div>
 
           <div>
             <div className="mb-1 text-sm font-medium text-primary">שירותים שכבר ירדו מהסל</div>
@@ -241,6 +250,30 @@ function BirthBasketCalcAdmin() {
                   >
                     <Trash2 className="size-4" />
                   </button>
+                  <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                    <span>לא יורד מהסל ב:</span>
+                    {KUPA_IDS.map((kid) => (
+                      <label key={kid} className="flex cursor-pointer items-center gap-1.5">
+                        <input
+                          type="checkbox"
+                          checked={!!s.exemptKupot?.includes(kid)}
+                          onChange={(e) =>
+                            update((c) => ({
+                              ...c,
+                              services: c.services.map((x, j) => {
+                                if (j !== i) return x;
+                                const cur = x.exemptKupot ?? [];
+                                const next = e.target.checked ? [...cur.filter((k) => k !== kid), kid] : cur.filter((k) => k !== kid);
+                                return { ...x, exemptKupot: next };
+                              }),
+                            }))
+                          }
+                          className="size-4 accent-[var(--ink)]"
+                        />
+                        {KUPOT.find((k) => k.id === kid)?.label}
+                      </label>
+                    ))}
+                  </div>
                 </div>
               ))}
             </div>
@@ -277,11 +310,11 @@ function BirthBasketCalcAdmin() {
             onChange={(n) => update((c) => ({ ...c, packagePrice: n }))}
           />
           <NumberField
-            label="הנחה למבוטחות מאוחדת"
-            hint="מאוחדת לא מחזירה על ייעוץ שינה"
+            label="הנחה מהמחירון למי שלא זכאית"
+            hint="מאוחדת, סל שכבר מומש, או הריונות שכבר מומשו. 0 = בלי הנחה"
             suffix="%"
-            value={cfg.meuhedetDiscountPercent}
-            onChange={(n) => update((c) => ({ ...c, meuhedetDiscountPercent: n }))}
+            value={cfg.noBasketDiscountPercent}
+            onChange={(n) => update((c) => ({ ...c, noBasketDiscountPercent: n }))}
           />
           <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-primary/10 p-4">
             <input
@@ -322,8 +355,10 @@ function BirthBasketCalcAdmin() {
                     נשאר {shekel(preview.partial.remaining)} · קבלות {shekel(preview.partial.receipts)} · הפרש בהעברה {shekel(preview.partial.difference)} · זיכוי{" "}
                     {shekel(preview.partial.credit)} · משלימה {shekel(preview.partial.toPay)}
                   </p>
-                ) : preview.partial.status === "too_little" ? (
-                  <p className="text-muted-foreground">נשאר {shekel(preview.partial.remaining)}, מתחת למינימום</p>
+                ) : preview.partial.status === "not_eligible" && preview.partial.reason === "too_little" ? (
+                  <p className="text-muted-foreground">
+                    נשאר {shekel(preview.partial.remaining)}, מתחת למינימום · הצעת {preview.partial.discountPercent}% הנחה מהמחירון
+                  </p>
                 ) : (
                   <p className="text-muted-foreground">אין חישוב</p>
                 )}

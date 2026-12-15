@@ -1,10 +1,12 @@
-// מחשבון מימוש סל לידה: the customer picks her kupat holim and says whether part of her basket was already used (a doula, a
-// childbirth-prep course, ...); the page shows what is left, the receipts, the refund, the transfer difference and Michal's photo
-// credit. Every number comes from the settings (birth-basket-calculator.ts; edited in /admin/birth-basket-calc), never from here.
+// מחשבון מימוש סל לידה: the customer picks her kupat holim, says how many earlier pregnancies she already redeemed the package in, and
+// whether part of this basket was already used (a doula, a prep course, recovery nights, ...); the page shows what is left, the
+// receipts, the refund, the transfer difference and Michal's photo credit. Whoever cannot redeem (Meuhedet, a basket already used up,
+// all pregnancies already redeemed) is offered a discount on the price list instead. Every number comes from the settings
+// (birth-basket-calculator.ts; edited in /admin/birth-basket-calc), never from here.
 // Linked from the birth-basket mail and the WhatsApp text. Not for search engines (it is a tool for people who got the link).
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { Calculator, CheckCircle2, ClipboardList, MessageCircle, Phone } from "lucide-react";
+import { Calculator, CheckCircle2, ClipboardList, Gift, MessageCircle } from "lucide-react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { getBirthBasketCalc } from "@/lib/birth-basket-calculator.functions";
@@ -12,11 +14,15 @@ import {
   KUPOT,
   buildCalcSummary,
   calculate,
+  countsAgainstBasket,
+  discountedPrice,
+  priceNumber,
   shekel,
   type CalcInput,
+  type CalcResult,
   type KupaChoice,
 } from "@/lib/birth-basket-calculator";
-import { BIRTH_BASKET_FORM_URL } from "@/lib/email-draft-design";
+import { BIRTH_BASKET_FORM_URL, NEWBORN } from "@/lib/email-draft-design";
 
 const WHATSAPP_LINE = "972534181051";
 
@@ -49,16 +55,74 @@ function Row({ label, value, strong, note }: { label: string; value: string; str
   );
 }
 
+function StepNumber({ n }: { n: number }) {
+  return <span className="grid size-7 place-items-center rounded-full bg-primary text-sm text-primary-foreground">{n}</span>;
+}
+
+type NotEligible = Extract<CalcResult, { status: "not_eligible" }>;
+
+/** The title and text for a customer who cannot redeem; the discount offer closes every one of them. */
+function notEligibleCopy(r: NotEligible): { title: string; text: string } {
+  const offer = r.discountPercent > 0 ? ` מיכל מציעה לך ${r.discountPercent}% הנחה מהמחירון.` : " מיכל תשמח לעזור לך לבחור חבילה.";
+  if (r.reason === "meuhedet") {
+    return { title: "מאוחדת", text: `מימוש סל הלידה דרך שולמית לא מתאים למבוטחות מאוחדת.${offer}` };
+  }
+  if (r.reason === "pregnancies") {
+    return {
+      title: "הזכאות כבר מומשה",
+      text: `חבילת הריון ולידה של הקופה ניתנת עד ${r.maxPregnancies} הריונות, ולפי מה שסימנת היא כבר מומשה. כדאי לוודא מול הקופה.${offer}`,
+    };
+  }
+  return r.remaining > 0
+    ? { title: `נשאר בסל ${shekel(r.remaining)}`, text: `זה פחות מהמינימום למימוש (${shekel(r.minPartial)} בסל).${offer}` }
+    : { title: "הסל כבר מומש", text: `לפי מה שסימנת, לא נשאר בסל כלום.${offer}` };
+}
+
+/** The regular newborn packages with the discount taken off (the prices come from the price list itself). */
+function DiscountCard({ percent }: { percent: number }) {
+  return (
+    <div className="mt-5 rounded-2xl bg-[var(--sand)]/50 p-4">
+      <div className="flex items-center gap-2 font-display text-lg text-primary">
+        <Gift className="size-5 text-forest" />
+        {percent}% הנחה מהמחירון
+      </div>
+      <p className="mt-1 text-sm text-foreground">על כל חבילות הניו בורן:</p>
+      <ul className="mt-2 divide-y divide-primary/5">
+        {NEWBORN.pkgs.map((p) => {
+          const base = priceNumber(p.price);
+          return (
+            <li key={p.name} className="flex items-baseline justify-between gap-4 py-2">
+              <span className="text-sm text-primary">{p.name}</span>
+              <span className="tabular-nums text-base text-primary" dir="ltr">
+                <s className="mr-2 text-sm text-muted-foreground">{shekel(base)}</s>
+                {shekel(discountedPrice(base, percent))}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 function BirthBasketCalculator() {
   const config = Route.useLoaderData();
   const [kupa, setKupa] = useState<KupaChoice | null>(null);
+  const [previous, setPrevious] = useState(0);
+  const [multiple, setMultiple] = useState(false);
   const [used, setUsed] = useState<CalcInput["used"]>({});
 
-  const input: CalcInput = useMemo(() => ({ kupa, used }), [kupa, used]);
+  const input: CalcInput = useMemo(() => ({ kupa, used, previousRedeemed: previous, multiple }), [kupa, used, previous, multiple]);
   const result = useMemo(() => calculate(config, input), [config, input]);
   const summary = useMemo(() => buildCalcSummary(config, input, result), [config, input, result]);
   const whatsappHref = `https://wa.me/${WHATSAPP_LINE}?text=${encodeURIComponent(summary)}`;
-  const showKupaDetail = kupa && kupa !== "meuhedet" && kupa !== "unknown";
+  const showKupaDetail = !!kupa && kupa !== "meuhedet" && kupa !== "unknown";
+  const kupaLabel = KUPOT.find((k) => k.id === kupa)?.label ?? "";
+  // when the answer is already clear from the pregnancies or a multiple birth, the list of services would only confuse
+  const showServices =
+    showKupaDetail && config.services.length > 0 && result.status !== "multiple" && !(result.status === "not_eligible" && result.reason === "pregnancies");
+  const pregnancyOptions = Array.from({ length: config.maxPregnancies + 1 }, (_, i) => i);
+  const pregnancyLabel = (i: number) => (i === 0 ? "אף אחד" : i === config.maxPregnancies ? `${i} ומעלה` : String(i));
 
   const setService = (id: string, patch: Partial<CalcInput["used"][string]>) =>
     setUsed((o) => ({ ...o, [id]: { ...o[id], used: o[id]?.used ?? false, ...patch } }));
@@ -77,7 +141,7 @@ function BirthBasketCalculator() {
           {/* 1. kupa */}
           <fieldset className="mt-10">
             <legend className="mb-3 flex items-center gap-2 font-display text-xl text-primary">
-              <span className="grid size-7 place-items-center rounded-full bg-primary text-sm text-primary-foreground">1</span>
+              <StepNumber n={1} />
               באיזו קופה את?
             </legend>
             <div className="flex flex-wrap gap-2">
@@ -100,16 +164,60 @@ function BirthBasketCalculator() {
             </div>
           </fieldset>
 
-          {/* 2. what was already used */}
-          {showKupaDetail && config.services.length > 0 && (
+          {/* 2. this pregnancy */}
+          {showKupaDetail && (
             <fieldset className="mt-10">
               <legend className="mb-1 flex items-center gap-2 font-display text-xl text-primary">
-                <span className="grid size-7 place-items-center rounded-full bg-primary text-sm text-primary-foreground">2</span>
+                <StepNumber n={2} />
+                על ההריון הזה
+              </legend>
+              <p className="mb-3 text-sm text-muted-foreground">
+                בכמה הריונות קודמים כבר קיבלת החזר מחבילת הריון ולידה של הקופה (דולה, קורס הכנה, הבראה, ייעוץ)? אם זה ההריון הראשון, או שאת לא בטוחה, בחרי &quot;אף אחד&quot;.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {pregnancyOptions.map((i) => {
+                  const on = previous === i;
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => setPrevious(i)}
+                      aria-pressed={on}
+                      className={`min-h-11 rounded-full border px-5 text-base transition-colors ${
+                        on ? "border-primary bg-primary text-primary-foreground" : "border-primary/15 bg-card text-primary hover:border-primary/40"
+                      }`}
+                    >
+                      {pregnancyLabel(i)}
+                    </button>
+                  );
+                })}
+              </div>
+              <label className="mt-4 flex cursor-pointer items-center gap-3 rounded-2xl border border-primary/10 bg-card p-4">
+                <input type="checkbox" checked={multiple} onChange={(ev) => setMultiple(ev.target.checked)} className="size-5 accent-[var(--ink)]" />
+                <span className="text-base text-primary">זה הריון מרובה עוברים (תאומים ומעלה)</span>
+              </label>
+            </fieldset>
+          )}
+
+          {/* 3. what was already used */}
+          {showServices && (
+            <fieldset className="mt-10">
+              <legend className="mb-1 flex items-center gap-2 font-display text-xl text-primary">
+                <StepNumber n={3} />
                 האם כבר מימשת חלק מהסל?
               </legend>
-              <p className="mb-4 text-sm text-muted-foreground">סמני מה מימשת. אם הסכום לא קבוע, כתבי כמה הקופה החזירה לך על זה.</p>
+              <p className="mb-4 text-sm text-muted-foreground">
+                סמני מה מימשת בהריון הזה. אם הסכום לא קבוע, כתבי כמה הקופה החזירה לך על זה.
+              </p>
               <div className="space-y-3">
                 {config.services.map((s) => {
+                  if (!countsAgainstBasket(s, kupa)) {
+                    return (
+                      <div key={s.id} className="rounded-2xl border border-dashed border-primary/15 p-4 text-sm text-muted-foreground">
+                        {s.label}: ב{kupaLabel} ההחזר על זה לא יורד מהסל, אין צורך לסמן.
+                      </div>
+                    );
+                  }
                   const e = used[s.id];
                   const on = !!e?.used;
                   return (
@@ -152,15 +260,6 @@ function BirthBasketCalculator() {
               <div className="rounded-3xl border border-dashed border-primary/20 p-6 text-sm text-muted-foreground">בחרי קופה כדי לראות את החישוב.</div>
             )}
 
-            {result.status === "meuhedet" && (
-              <div className="rounded-3xl border border-primary/10 bg-card p-6">
-                <h2 className="mb-2 font-display text-xl text-primary">מאוחדת</h2>
-                <p className="text-sm leading-relaxed text-foreground">
-                  מאוחדת לא מחזירה על ייעוץ שינה מסל הלידה, ולכן אי אפשר לממש אצלה את הסל. למבוטחות מאוחדת מיכל מציעה {result.discountPercent}% הנחה על החבילות הרגילות.
-                </p>
-              </div>
-            )}
-
             {result.status === "unknown_kupa" && (
               <div className="rounded-3xl border border-primary/10 bg-card p-6">
                 <p className="text-sm leading-relaxed text-foreground">
@@ -169,12 +268,29 @@ function BirthBasketCalculator() {
               </div>
             )}
 
-            {result.status === "too_little" && (
+            {result.status === "multiple" && (
               <div className="rounded-3xl border border-primary/10 bg-card p-6">
-                <h2 className="mb-2 font-display text-xl text-primary">נשאר בסל {shekel(result.remaining)}</h2>
+                <h2 className="mb-2 font-display text-xl text-primary">הריון מרובה עוברים</h2>
                 <p className="text-sm leading-relaxed text-foreground">
-                  זה פחות מהמינימום למימוש ({shekel(result.minPartial)} בסל). אפשר עדיין לצלם בחבילה רגילה, ומיכל תשמח לעזור לבחור.
+                  בהריון מרובה עוברים הסל של הקופה גדול יותר, ולכן החישוב נעשה אישית. ממלאים את טופס ההרשמה, ומיכל מבקשת משולמית לחזור אלייך עם המספרים.
                 </p>
+              </div>
+            )}
+
+            {result.status === "not_eligible" && (
+              <div className="rounded-3xl border border-primary/10 bg-card p-6 md:p-8">
+                <h2 className="mb-2 font-display text-xl text-primary">{notEligibleCopy(result).title}</h2>
+                <p className="text-sm leading-relaxed text-foreground">{notEligibleCopy(result).text}</p>
+                {result.discountPercent > 0 && <DiscountCard percent={result.discountPercent} />}
+                <a
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-6 text-base text-primary-foreground"
+                >
+                  <MessageCircle className="size-5" />
+                  שליחה למיכל בוואטסאפ
+                </a>
               </div>
             )}
 
@@ -211,8 +327,8 @@ function BirthBasketCalculator() {
             )}
           </section>
 
-          {/* next steps */}
-          {(result.status === "ok" || result.status === "too_little") && (
+          {/* next steps (only for whoever can redeem) */}
+          {(result.status === "ok" || result.status === "multiple") && (
             <section className="mt-10">
               <h2 className="mb-4 flex items-center gap-2 font-display text-xl text-primary">
                 <ClipboardList className="size-5 text-forest" />
@@ -256,22 +372,10 @@ function BirthBasketCalculator() {
             </section>
           )}
 
-          {result.status === "meuhedet" && (
-            <a
-              href={whatsappHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-6 text-base text-primary-foreground"
-            >
-              <Phone className="size-5" />
-              לשאול את מיכל
-            </a>
-          )}
-
           <p className="mt-10 flex gap-2 text-xs leading-relaxed text-muted-foreground">
             <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
             <span>
-              החישוב הוא הערכה לפי הנתונים הנוכחיים. הסכומים הסופיים נקבעים מול שולמית והקופה, והזכאות תלויה בקופה ובביטוח. כדאי לבדוק מול הקופה שלך.
+              החישוב הוא הערכה לפי הנתונים הנוכחיים. הסכומים הסופיים נקבעים מול שולמית והקופה. הזכאות תלויה בקופה, בתוכנית הביטוח (הסל קיים בתוכנית המורחבת) ובתקופת המתנה, בדרך כלל 6 חודשים מההצטרפות. כדאי לבדוק מול הקופה שלך.
             </span>
           </p>
         </div>
