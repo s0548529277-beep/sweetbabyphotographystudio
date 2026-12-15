@@ -176,10 +176,9 @@ describe("birth-basket registration form", () => {
 
   test("the studio mail has four studio photos on top", () => {
     const html = buildPriceListMail("studio", {}).html;
-    // the empty-room photo is gone: a house photo with a child leads, the three studio photos with a child follow
-    expect(html).toContain("studio-house-1.jpg");
-    expect(html).not.toContain("studio-photo-1.jpg");
-    for (const n of [2, 3, 4]) expect(html).toContain(`studio-photo-${n}.jpg`);
+    // the two photos without a child (empty room, window room) are gone: two house photos with a child, two studio photos with a child
+    for (const f of ["studio-house-1.jpg", "studio-house-2.jpg", "studio-photo-2.jpg", "studio-photo-4.jpg"]) expect(html).toContain(f);
+    for (const f of ["studio-photo-1.jpg", "studio-photo-3.jpg"]) expect(html).not.toContain(f);
   });
 });
 
