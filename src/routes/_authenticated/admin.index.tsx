@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { isBookingDone, isPackageDone, isPropsOrderDone } from "@/lib/income-done";
+import { isPropsOrderDone } from "@/lib/income-done";
+import { buildIncome, sumIncome, INCOME_LINE_LABELS, type IncomeLine, type IncomePeriod } from "@/lib/income-summary";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,7 +12,8 @@ import { DraftsStatusTile } from "@/components/DraftsStatusTile";
 import { SevereIssuesTile } from "@/components/SevereIssuesTile";
 import { SchedulerStatusTile } from "@/components/SchedulerStatusTile";
 import { AdminCard, AdminChips, EmptyState } from "@/components/admin/AdminUI";
-import { Package, ShoppingBag, CalendarDays, TrendingUp, Bell, Sun, PackageOpen, PackageCheck, Wallet, Baby, Home } from "lucide-react";
+import { IncomeBreakdownDialog } from "@/components/admin/IncomeBreakdownDialog";
+import { Package, ShoppingBag, CalendarDays, CalendarClock, ChevronLeft, TrendingUp, Bell, Sun, PackageOpen, PackageCheck, Wallet, Baby, Home } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin/")({
   component: Overview,
@@ -216,35 +218,44 @@ function Overview() {
 // orders (total_price, by session date) and manual income. The big total is
 // everything; the three small ones are the business lines she asked to see.
 // Since 2026-11-26 only work that was already DONE is counted (see src/lib/income-done.ts).
-type Period = "month" | "year" | "all";
+// Since 2026-12-15 the figures are summed from ROWS (src/lib/income-summary.ts): tapping a figure opens the list of clients that
+// make it up, and a line under the big number shows what is reserved but did not happen yet ("צפוי עד סוף החודש").
+type Period = IncomePeriod;
 
 const ils = (n: number) => `₪${Math.round(n).toLocaleString("he-IL")}`;
 
-function inPeriod(dateStr: string | null | undefined, period: Period): boolean {
-  if (period === "all") return true;
-  if (!dateStr) return false;
-  const d = String(dateStr).slice(0, 10);
-  const now = new Date();
-  const y = String(now.getFullYear());
-  if (period === "year") return d.startsWith(y);
-  const m = `${y}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-  return d.startsWith(m);
-}
+type IncomeView = { kind: "line"; line: IncomeLine } | { kind: "upcoming" };
+
+/** The page behind each line, offered at the bottom of its client list. */
+const LINE_PAGES: Record<IncomeLine, { to: string; label: string }> = {
+  packages: { to: "/admin/newborn-packages", label: "לעמוד חבילות הצילום" },
+  props: { to: "/admin/orders", label: "לעמוד ההזמנות" },
+  studio: { to: "/admin/calendar", label: "ליומן הסטודיו" },
+  other: { to: "/admin/finance", label: "לעמוד ההכנסות וההוצאות" },
+};
 
 function IncomeSummary() {
   const [period, setPeriod] = useState<Period>("month");
+  // The open list is kept apart from "is it open", so the content does not blink empty while the window closes.
+  const [view, setView] = useState<IncomeView>({ kind: "upcoming" });
+  const [viewOpen, setViewOpen] = useState(false);
+  const openView = (v: IncomeView) => {
+    setView(v);
+    setViewOpen(true);
+  };
+
   const q = useQuery({
     queryKey: ["admin-income-summary"],
     queryFn: async () => {
       const [ordersRes, bookingsRes, newbornRes, manualRes, outdoorRes, studioCustomRes] = await Promise.all([
-        supabase.from("orders").select("total,status,created_at,scheduled_date,session_date,return_date,return_at"),
-        supabase.from("bookings").select("price,status,package,session_date,end_time,created_at"),
-        (supabase as any).from("newborn_package_orders").select("total_price,session_date,session_time,shoot_done_at,created_at"),
-        supabase.from("manual_income").select("amount,received_on"),
+        supabase.from("orders").select("id,contact_name,total,status,created_at,scheduled_date,session_date,return_date,return_at"),
+        supabase.from("bookings").select("id,contact_name,price,status,package,session_date,end_time,created_at"),
+        (supabase as any).from("newborn_package_orders").select("id,contact_name,total_price,session_date,session_time,shoot_done_at,created_at"),
+        supabase.from("manual_income").select("id,title,notes,amount,received_on"),
         // Outdoor shoots + custom-studio packages share the clients page with
         // newborn orders, so they count in the same "חבילות צילום" tile.
-        (supabase as any).from("outdoor_package_orders").select("total_price,session_date,session_time,shoot_done_at,created_at"),
-        (supabase as any).from("studio_custom_orders").select("total_price,session_date,session_time,duration_hours,shoot_done_at,created_at"),
+        (supabase as any).from("outdoor_package_orders").select("id,contact_name,package_name,total_price,session_date,session_time,shoot_done_at,created_at"),
+        (supabase as any).from("studio_custom_orders").select("id,contact_name,package_name,total_price,session_date,session_time,duration_hours,shoot_done_at,created_at"),
       ]);
       return {
         orders: (ordersRes.data ?? []) as any[],
@@ -258,38 +269,41 @@ function IncomeSummary() {
     refetchInterval: 60000,
   });
 
-  const d = q.data;
-  let props = 0,
-    studio = 0,
-    newborn = 0,
-    other = 0;
   // Only work that was DONE counts (owner, 2026-11-26): props returned, studio hours over, shoot taken.
-  const now = new Date();
-  if (d) {
-    for (const o of d.orders) {
-      if (o.status === "cancelled" || !isPropsOrderDone(o, now)) continue;
-      if (inPeriod(o.scheduled_date ?? o.created_at, period)) props += Number(o.total ?? 0);
-    }
-    for (const b of d.bookings) {
-      if (b.status === "cancelled" || !isBookingDone(b, now)) continue;
-      if (!inPeriod(b.session_date ?? b.created_at, period)) continue;
-      // package "newborn" rows are the studio-blocking mirror of a
-      // newborn_package_orders row (syncNewbornBookingBlock, price =
-      // total_price) — already counted below from the order itself.
-      if (b.package === "newborn") continue;
-      if (b.package === "photography") other += Number(b.price ?? 0);
-      else studio += Number(b.price ?? 0);
-    }
-    for (const n of [...d.newborn, ...d.outdoor, ...d.studioCustom]) {
-      if (!isPackageDone(n, now)) continue;
-      if (inPeriod(n.session_date ?? n.created_at, period)) newborn += Number(n.total_price ?? 0);
-    }
-    for (const m of d.manual) {
-      if (inPeriod(m.received_on, period)) other += Number(m.amount ?? 0);
-    }
-  }
-  const total = props + studio + newborn + other;
+  // `upcoming` = booked in the same period but not done yet (never part of the big number).
+  const { done, upcoming, undated } = buildIncome(q.data, period, new Date());
+  const t = sumIncome(done);
+  const up = sumIncome(upcoming);
+  const { packages: newborn, props, studio, other, total } = t;
   const periodLabel = period === "month" ? "החודש" : period === "year" ? "השנה" : "מאז ומעולם";
+  const endLabel = period === "month" ? "עד סוף החודש" : "עד סוף השנה";
+
+  const dialog = (() => {
+    if (view.kind === "line") {
+      const rows = done.filter((r) => r.line === view.line);
+      return {
+        title: `${INCOME_LINE_LABELS[view.line]} · ${periodLabel}`,
+        description: "הלקוחות שנספרו בסכום הזה. נספרת רק עבודה שכבר בוצעה, ולכן שריונים עתידיים לא מופיעים כאן.",
+        rows,
+        mode: "byClient" as const,
+        link: LINE_PAGES[view.line],
+      };
+    }
+    return {
+      title: `צפוי ${endLabel}`,
+      description: "עבודות ששוריינו ועוד לא התקיימו, לפי תאריך. הן לא נכללות ב״כמה נכנס״ עד שהעבודה מתבצעת.",
+      rows: upcoming,
+      mode: "byDate" as const,
+      link: { to: "/admin/calendar", label: "ליומן" },
+      summaryNote: `נכנס עד היום ${ils(total)} · אם הכל יתקיים ${ils(total + up.total)}`,
+      footnote:
+        undated.count > 0
+          ? undated.count === 1
+            ? `הזמנה אחת בלי תאריך עבודה מוגדר (${ils(undated.amount)}) לא נכללה כאן. ברגע שייקבע לה תאריך היא תופיע.`
+            : `${undated.count} הזמנות בלי תאריך עבודה מוגדר (${ils(undated.amount)}) לא נכללו כאן. ברגע שייקבע להן תאריך הן יופיעו.`
+          : undefined,
+    };
+  })();
 
   return (
     <div className="rounded-3xl bg-primary p-5 text-primary-foreground shadow-sm sm:p-6">
@@ -314,25 +328,70 @@ function IncomeSummary() {
       <Link to="/admin/finance" className="mt-4 block font-display text-5xl leading-none text-primary-foreground hover:opacity-80">
         {q.isLoading ? "…" : ils(total)}
       </Link>
+
+      {/* "צפוי עד סוף החודש": reserved but not done yet. Tap = who and when. */}
+      {period !== "all" && !q.isLoading &&
+        (upcoming.length > 0 ? (
+          <button
+            type="button"
+            onClick={() => openView({ kind: "upcoming" })}
+            className="mt-3 flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-full bg-primary-foreground/10 px-3 py-1.5 text-right text-[13px] text-primary-foreground/90 transition-colors hover:bg-primary-foreground/20"
+          >
+            <CalendarClock className="h-3.5 w-3.5 shrink-0" />
+            <span>
+              צפוי {endLabel}: <strong className="font-semibold text-primary-foreground">{ils(up.total)}</strong>
+            </span>
+            <span className="text-primary-foreground/70">
+              · {upcoming.length} {upcoming.length === 1 ? "שריון" : "שריונים"}
+            </span>
+            <ChevronLeft className="h-3.5 w-3.5 shrink-0 opacity-70" />
+          </button>
+        ) : (
+          <div className="mt-3 text-[13px] text-primary-foreground/70">אין שריונים שממתינים {endLabel}</div>
+        ))}
+
       <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
         {[
-          { icon: Baby, label: "חבילות צילום", value: newborn, to: "/admin/newborn-packages" },
-          { icon: Package, label: "אביזרים", value: props, to: "/admin/orders" },
-          { icon: Home, label: "סטודיו", value: studio, to: "/admin/calendar" },
+          { icon: Baby, label: "חבילות צילום", value: newborn, line: "packages" as IncomeLine },
+          { icon: Package, label: "אביזרים", value: props, line: "props" as IncomeLine },
+          { icon: Home, label: "סטודיו", value: studio, line: "studio" as IncomeLine },
         ].map((s) => (
-          <Link key={s.label} to={s.to} className="min-w-0 rounded-2xl border border-primary-foreground/10 bg-primary-foreground/10 p-3 transition-colors hover:bg-primary-foreground/20">
-            <div className="flex items-center gap-1.5 text-xs text-primary-foreground/75">
+          <button
+            key={s.label}
+            type="button"
+            onClick={() => openView({ kind: "line", line: s.line })}
+            className="min-w-0 rounded-2xl border border-primary-foreground/10 bg-primary-foreground/10 p-2.5 text-right transition-colors hover:bg-primary-foreground/20 sm:p-3"
+            aria-label={`${s.label}: פירוט הלקוחות`}
+          >
+            <div className="flex items-center gap-1.5 text-[11px] text-primary-foreground/75 sm:text-xs">
               <s.icon className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">{s.label}</span>
+              <ChevronLeft className="mr-auto hidden h-3 w-3 shrink-0 opacity-60 sm:block" />
             </div>
             <div className="mt-1.5 truncate font-display text-lg text-primary-foreground">{q.isLoading ? "…" : ils(s.value)}</div>
-          </Link>
+          </button>
         ))}
       </div>
       {other > 0 && (
-        <div className="mt-4 text-[11px] text-primary-foreground/70">
-          הסכום הגדול כולל גם {ils(other)} מצילומים אחרים והכנסות ידניות.
-        </div>
+        <button
+          type="button"
+          onClick={() => openView({ kind: "line", line: "other" })}
+          className="mt-4 block text-right text-[11px] text-primary-foreground/70 underline-offset-2 hover:text-primary-foreground hover:underline"
+        >
+          הסכום הגדול כולל גם {ils(other)} מצילומים אחרים והכנסות ידניות · לפירוט
+        </button>
       )}
+
+      <IncomeBreakdownDialog
+        open={viewOpen}
+        onOpenChange={setViewOpen}
+        title={dialog.title}
+        description={dialog.description}
+        rows={dialog.rows}
+        mode={dialog.mode}
+        summaryNote={"summaryNote" in dialog ? dialog.summaryNote : undefined}
+        footnote={"footnote" in dialog ? dialog.footnote : undefined}
+        link={dialog.link}
+      />
     </div>
   );
 }
