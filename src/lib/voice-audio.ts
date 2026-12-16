@@ -85,7 +85,18 @@ export const VOICE_AUDIO_TEXTS: Record<string, string> = {
     "שלום, ברוכים הבאים לסטודיו סוויט בייבי. אחרי עשר בלילה אין מענה. איסוף והחזרת אביזרים אפשר לתאם משמונה בבוקר. אפשר להשאיר הודעה: מקישים אחת ומשאירים הודעה קצרה עם שם ובמה מדובר, והיא מגיעה ישר למייל של הצלמת מיכל סיבוני, שתשמח לחזור אליכם. הזמנות סטודיו ואביזרים באתר בלבד, לחפש בגוגל סטודיו סוויט בייבי.",
   no_choice: "לא זוהתה בחירה.",
   silence_goodbye: "לא התקבלה בחירה. אפשר להתקשר שוב בכל עת, ואפשר גם להשאיר הודעה לצלמת מיכל סיבוני. להתראות.",
+  // Added 2026-12-16 (owner: the temporary lost-phone notice in Maya's voice, then the regular opening and menu).
+  // Played ONLY while the option "voice_lost_phone_notice" is on, in front of the regular opening. Recorded in Maya
+  // only (see VOICE_AUDIO_MAYA_ONLY_KEYS). The number is written in words, as in the guide, so text-to-speech reads it right.
+  lost_phone_notice:
+    "שימו לב, יש כרגע תקלה זמנית בטלפון, והטלפון של מיכל אבד. אפשר לחייג בינתיים למספר אפס חמש שמונה, שלוש שתיים שבע, אפס אחת שמונה ארבע. אפשר גם להשאיר הודעה, ומיכל תחזור אליכם ממספר אחר.",
 };
+
+/**
+ * Recordings that exist in ONE voice only. The temporary lost-phone notice was recorded in Maya (the live voice) alone; for the
+ * other three voices the plan leaves the notice out, so its text is read by Yemot's text-to-speech instead of a missing file.
+ */
+export const VOICE_AUDIO_MAYA_ONLY_KEYS = ["lost_phone_notice"];
 
 /**
  * Which recordings carry the soft background music. Owner 2026-12-13: music ONLY under the opening
@@ -96,6 +107,11 @@ export const VOICE_AUDIO_TEXTS: Record<string, string> = {
 export const VOICE_AUDIO_MUSIC_KEYS = ["greeting", "greeting_night_late", "greeting_night_early"];
 
 export const VOICE_AUDIO_KEYS = Object.keys(VOICE_AUDIO_TEXTS);
+
+/** The recordings that exist for this voice (all of them for Maya; the Maya-only ones are left out for the other voices). */
+export function voiceAudioKeysFor(voice: VoiceAudioVoice): string[] {
+  return voice === "maya" ? VOICE_AUDIO_KEYS : VOICE_AUDIO_KEYS.filter((k) => !VOICE_AUDIO_MAYA_ONLY_KEYS.includes(k));
+}
 
 /** "+972 54-852-9277" / "972548529277" / "0548529277" -> "0548529277". */
 export function localPhone(phone: string): string {
@@ -117,7 +133,7 @@ export function buildAudioPlan(prefix: string, ext: string, voice: VoiceAudioVoi
   return {
     prefix,
     ext,
-    items: VOICE_AUDIO_KEYS.map((key) => ({ text: VOICE_AUDIO_TEXTS[key], file: voiceAudioFileName(key, voice) })),
+    items: voiceAudioKeysFor(voice).map((key) => ({ text: VOICE_AUDIO_TEXTS[key], file: voiceAudioFileName(key, voice) })),
   };
 }
 

@@ -1,11 +1,10 @@
 import { describe, expect, test } from "bun:test";
+import { VOICE_AUDIO_TEXTS } from "./voice-audio";
 import {
   CALL_DONE_AFTER_MIN,
   CALL_LOOKBACK_HOURS,
   LOST_PHONE_DONE_STAGE,
   LOST_PHONE_GOODBYE,
-  LOST_PHONE_NOTICE,
-  LOST_PHONE_PROMPT,
   LOST_PHONE_REPROMPT,
   LOST_PHONE_STAGE,
   LOST_PHONE_THANKS,
@@ -13,6 +12,7 @@ import {
   callAlertSubject,
   callTimeLabel,
   formatCallerPhone,
+  messageWasLeft,
   pickCallsToReport,
   renderCallAlertHtml,
   whatsappDigits,
@@ -47,15 +47,20 @@ describe("whatsappDigits", () => {
 
 describe("spoken texts are safe for Yemot", () => {
   test("no characters that the protocol uses as delimiters", () => {
-    for (const t of [LOST_PHONE_NOTICE, LOST_PHONE_PROMPT, LOST_PHONE_REPROMPT, LOST_PHONE_THANKS, LOST_PHONE_GOODBYE]) {
+    for (const t of [VOICE_AUDIO_TEXTS.lost_phone_notice, LOST_PHONE_REPROMPT, LOST_PHONE_THANKS, LOST_PHONE_GOODBYE]) {
       expect(/[-"'&|=]/.test(t)).toBe(false);
       expect(t.trim().length).toBeGreaterThan(20);
     }
   });
-  test("the notice says what the owner asked for", () => {
-    expect(LOST_PHONE_NOTICE).toContain("הטלפון של מיכל אבד");
-    expect(LOST_PHONE_NOTICE).toContain("הודעה קולית");
-    expect(LOST_PHONE_NOTICE).toContain("ממספר אחר");
+  test("the notice says what the owner asked for, including the number to dial", () => {
+    const n = VOICE_AUDIO_TEXTS.lost_phone_notice;
+    expect(n).toContain("הטלפון של מיכל אבד");
+    expect(n).toContain("להשאיר הודעה");
+    expect(n).toContain("ממספר אחר");
+    // 058-327-0184 read digit by digit in words (owner 2026-12-16), grouped 3-3-4
+    expect(n).toContain("אפס חמש שמונה, שלוש שתיים שבע, אפס אחת שמונה ארבע");
+    // the notice is spoken in front of the regular opening, so it must not greet twice
+    expect(n.startsWith("שלום")).toBe(false);
   });
 });
 
@@ -96,6 +101,17 @@ describe("pickCallsToReport", () => {
     );
     expect(r[0].leftMessage).toBe(true);
     expect(r[0].spokeToBot).toBe(true);
+  });
+  test("a message left through the regular menu (press 1) is noticed too", () => {
+    const thanks = `${VOICE_AUDIO_TEXTS.leave_message_thanks} ${VOICE_AUDIO_TEXTS.menu_prompt_dtmf}`;
+    const r = pickCallsToReport(
+      [row({ stage: "leaving_message_dtmf", messages: [{ role: "assistant", content: "x" }, { role: "user", content: "הודעה" }, { role: "assistant", content: thanks }] })],
+      new Set(),
+      NOW,
+    );
+    expect(r[0].leftMessage).toBe(true);
+    expect(messageWasLeft("menu_dtmf", [{ role: "assistant", content: VOICE_AUDIO_TEXTS.greeting }])).toBe(false);
+    expect(messageWasLeft("menu_dtmf", null)).toBe(false);
   });
   test("oldest first and capped", () => {
     const rows = Array.from({ length: MAX_CALLS_PER_MAIL + 5 }, (_, i) => row({ call_sid: `yemot:${i}`, created_at: ago(200 - i), updated_at: ago(199 - i) }));

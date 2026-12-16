@@ -17,8 +17,6 @@ import {
   LOST_PHONE_GOODBYE,
   LOST_PHONE_MESSAGE_CONTEXT,
   LOST_PHONE_NO_RECOGNITION,
-  LOST_PHONE_NOTICE,
-  LOST_PHONE_PROMPT,
   LOST_PHONE_REPROMPT,
   LOST_PHONE_STAGE,
   LOST_PHONE_THANKS,
@@ -303,19 +301,16 @@ async function handle(request: Request): Promise<Response> {
         } catch (e) {
           console.error("[SWEETBABY] call alert hook failed", e);
         }
-        // Temporary mode (owner 2026-12-16, her phone is lost; option "voice_lost_phone_notice" of the options center): every new
-        // call hears the notice and leaves a message, with no menu and no bot. The message is mailed by sendMessageToStudio in the
-        // LOST_PHONE_STAGE branch below; the call itself is listed in the "voice_call_alert_mail" mail by the scheduler.
-        let lostPhoneMode = false;
+        // Temporary notice (owner 2026-12-16, her phone is lost; option "voice_lost_phone_notice" of the options center). Changed
+        // 2026-12-16 (evening, owner: "בקול של מאיה ותמשיך לפתיחה הרגילה"): the notice is now ONE recording in Maya's voice
+        // (VOICE_AUDIO_TEXTS.lost_phone_notice, it also says the number to dial) played in front of the REGULAR opening and menu,
+        // so the caller continues exactly as on any other day (press 1 and leave a message, the other menu options, the bot).
+        // The old stand-alone "lost_phone" stage below stays only for calls that were already in it when this went live.
+        let lostPhoneNotice = "";
         try {
-          lostPhoneMode = await (await import("@/lib/site-options.server")).isSiteOptionOn("voice_lost_phone_notice");
+          if (await (await import("@/lib/site-options.server")).isSiteOptionOn("voice_lost_phone_notice")) lostPhoneNotice = VOICE_AUDIO_TEXTS.lost_phone_notice;
         } catch (e) {
           console.error("[SWEETBABY] lost-phone option read failed, normal greeting", e);
-        }
-        if (lostPhoneMode) {
-          const say = `${LOST_PHONE_NOTICE} ${LOST_PHONE_PROMPT}`;
-          await upsertVoiceSession(supabaseAdmin, { call_sid: callSid, from_number: callerPhone, messages: [{ role: "assistant", content: say }], stage: LOST_PHONE_STAGE });
-          return yemotSayAndListen(say);
         }
         // Genuinely the first hit of the call — no session yet. If there's a
         // message waiting for this number (a booking confirmation/reminder
@@ -345,7 +340,9 @@ async function handle(request: Request): Promise<Response> {
               nightNotice ? `${nightOpening(phrases.greeting, nightNotice)} ${menuText}` : `${phrases.greeting} ${menuText}`,
               callerPhone,
             );
-        const fullGreeting = pending ? `${pending} ${greetingWithMenu}` : greetingWithMenu;
+        const regularGreeting = pending ? `${pending} ${greetingWithMenu}` : greetingWithMenu;
+        // The temporary lost-phone notice (when its option is on) comes first, then everything as usual.
+        const fullGreeting = lostPhoneNotice ? `${lostPhoneNotice} ${regularGreeting}` : regularGreeting;
         const stage = menuMode === "dtmf" ? "menu_dtmf" : "menu";
         await supabaseAdmin.from("voice_call_sessions").upsert(
           { call_sid: callSid, from_number: callerPhone, messages: [{ role: "assistant", content: fullGreeting }], stage, updated_at: new Date().toISOString() },

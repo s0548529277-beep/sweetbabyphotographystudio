@@ -31,6 +31,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Mic, RotateCcw, Save, Sparkles, ListChecks, PhoneCall, CalendarCheck2, Keyboard, MicOff, VenusAndMars, User, UserRound, Timer, TimerOff, Volume2 } from "lucide-react";
 import { toast } from "sonner";
+import { VOICE_AUDIO_MAYA_ONLY_KEYS } from "@/lib/voice-audio";
 import { AdminPageHeader, EmptyState } from "@/components/admin/AdminUI";
 
 export const Route = createFileRoute("/_authenticated/admin/voice-bot-text")({
@@ -378,8 +379,10 @@ function VoiceAudioCard() {
     const bad: VoiceAudioUploadResult[] = [];
     let done = 0;
     try {
-      for (const key of q.data.keys) {
-        setProgress(`מעלה ${done + 1} מתוך ${q.data.keys.length}…`);
+      // The temporary lost-phone notice exists in Maya only; the other voices have no such file to upload.
+      const keys = q.data.keys.filter((k) => which === "maya" || !VOICE_AUDIO_MAYA_ONLY_KEYS.includes(k));
+      for (const key of keys) {
+        setProgress(`מעלה ${done + 1} מתוך ${keys.length}…`);
         const r = await doUpload({ data: { key, voice: which } });
         if (!r.ok) bad.push(r);
         done += 1;

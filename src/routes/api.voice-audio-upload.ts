@@ -43,9 +43,10 @@ export const Route = createFileRoute("/api/voice-audio-upload")({
           return json(200, { ok: r.ok, total: r.names.length, sbp: mine, sample, otherCount: others.length, others: others.slice(0, 30), message: r.message ?? null, raw: r.raw ?? null, ms: Date.now() - started });
           }
           if (body.action !== "upload") return json(400, { error: "action must be upload or list" });
-          const { VOICE_AUDIO_KEYS, parseVoiceAudioVoice } = await import("@/lib/voice-audio");
+          const { voiceAudioKeysFor, parseVoiceAudioVoice } = await import("@/lib/voice-audio");
           const voice = parseVoiceAudioVoice(body.voice);
-          const keys = Array.isArray(body.keys) ? body.keys.map(String).filter((k) => VOICE_AUDIO_KEYS.includes(k)) : VOICE_AUDIO_KEYS;
+          const known = voiceAudioKeysFor(voice);
+          const keys = Array.isArray(body.keys) ? body.keys.map(String).filter((k) => known.includes(k)) : known;
           const results: { key: string; ok: boolean; message: string; field?: string }[] = [];
           // Sequential on purpose: one file at a time keeps the request small and the order predictable.
           for (const key of keys) {

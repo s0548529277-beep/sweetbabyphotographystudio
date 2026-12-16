@@ -1,4 +1,4 @@
-import { VOICE_AUDIO_KEYS, voiceAudioFileName, type VoiceAudioUploadResult, type VoiceAudioVoice } from "@/lib/voice-audio";
+import { voiceAudioFileName, voiceAudioKeysFor, type VoiceAudioUploadResult, type VoiceAudioVoice } from "@/lib/voice-audio";
 
 // Server-only helpers that move the recorded phone-bot phrases from this site's own /voice-prompts/ folder into the Yemot
 // system (ivr2:/<file>.wav, automatic audio conversion) and list what Yemot holds. Shared by the admin button
@@ -17,7 +17,7 @@ function yemotToken(): string | null {
 /** Uploads ONE recording. The multipart field name of the file is undocumented, so the likely ones are tried in turn. */
 export async function uploadVoiceRecording(key: string, voice: VoiceAudioVoice): Promise<VoiceAudioUploadResult> {
   const fail = (message: string): VoiceAudioUploadResult => ({ ok: false, key, voice, message });
-  if (!VOICE_AUDIO_KEYS.includes(key)) return fail("מפתח לא מוכר");
+  if (!voiceAudioKeysFor(voice).includes(key)) return fail("מפתח לא מוכר, או שההקלטה הזו קיימת רק בקול של מאיה");
   const token = yemotToken();
   if (!token) return fail("חסרים פרטי ההתחברות לימות בהגדרות האתר");
 

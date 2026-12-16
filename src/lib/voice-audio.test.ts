@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   VOICE_AUDIO_KEYS,
+  VOICE_AUDIO_MAYA_ONLY_KEYS,
   VOICE_AUDIO_TEXTS,
   buildAudioPlan,
   isVoiceAudioActive,
@@ -9,6 +10,7 @@ import {
   parseVoiceAudioVoice,
   splitTextByAudio,
   voiceAudioFileName,
+  voiceAudioKeysFor,
   withRecordedTexts,
 } from "./voice-audio";
 
@@ -77,16 +79,39 @@ test("every recorded key has a text and unique file", () => {
   const files = new Set(VOICE_AUDIO_KEYS.map((k) => voiceAudioFileName(k)));
   assert.equal(files.size, VOICE_AUDIO_KEYS.length);
   for (const k of VOICE_AUDIO_KEYS) assert.ok(VOICE_AUDIO_TEXTS[k].length > 3);
-  assert.equal(VOICE_AUDIO_KEYS.length, 25);
+  assert.equal(VOICE_AUDIO_KEYS.length, 26); // 25 for every voice + the Maya-only lost-phone notice
 });
 
-test("every recorded phrase has both voices' files in public/voice-prompts", async () => {
+test("every recorded phrase has its file in public/voice-prompts, for every voice that has it", async () => {
   const { existsSync } = await import("node:fs");
-  for (const key of VOICE_AUDIO_KEYS) {
-    for (const voice of ["female", "male", "alma", "maya"] as const) {
+  for (const voice of ["female", "male", "alma", "maya"] as const) {
+    for (const key of voiceAudioKeysFor(voice)) {
       assert.ok(existsSync(`public/voice-prompts/${voiceAudioFileName(key, voice)}.wav`), `${voice} ${key}`);
     }
   }
+  assert.equal(voiceAudioKeysFor("maya").length, 26);
+  for (const voice of ["female", "male", "alma"] as const) assert.equal(voiceAudioKeysFor(voice).length, 25);
+});
+
+test("lost-phone notice (owner 2026-12-16): Maya only, in front of the regular opening, number in words", () => {
+  assert.deepEqual(VOICE_AUDIO_MAYA_ONLY_KEYS, ["lost_phone_notice"]);
+  const notice = VOICE_AUDIO_TEXTS.lost_phone_notice;
+  // Maya's plan plays the file, then the opening file, then the menu file: three files, nothing left to text-to-speech.
+  const maya = buildAudioPlan("/", "", "maya");
+  assert.deepEqual(splitTextByAudio(`${notice} ${VOICE_AUDIO_TEXTS.greeting} ${VOICE_AUDIO_TEXTS.menu_prompt_dtmf}`, maya.items), [
+    { kind: "file", file: "sbp_my_lost_phone_notice" },
+    { kind: "file", file: "sbp_my_greeting" },
+    { kind: "file", file: "sbp_my_menu_prompt_dtmf" },
+  ]);
+  // Another voice has no such file, so the notice stays text (Yemot reads it) instead of pointing at a file that is not there.
+  for (const voice of ["female", "male", "alma"] as const) {
+    const plan = buildAudioPlan("/", "", voice);
+    assert.ok(!plan.items.some((i) => i.file.includes("lost_phone_notice")), voice);
+    const parts = splitTextByAudio(`${notice} ${VOICE_AUDIO_TEXTS.greeting}`, plan.items);
+    assert.deepEqual(parts[0], { kind: "text", text: `${notice} ` });
+  }
+  assert.ok(notice.includes("אפס חמש שמונה, שלוש שתיים שבע, אפס אחת שמונה ארבע"));
+  assert.ok(!/\d/.test(notice), "no raw digits: the number is spelled in words so it is read right");
 });
 
 test("music only under the opening: the three greetings (owner 2026-12-13)", async () => {
@@ -106,7 +131,7 @@ test("night greetings: before midnight says tomorrow from eight, after midnight 
 });
 
 test("the new phrases are not contained in any other recorded text (and contain none), so the split is unambiguous", () => {
-  const added = ["greeting_night_late", "greeting_night_early", "no_choice", "silence_goodbye"];
+  const added = ["greeting_night_late", "greeting_night_early", "no_choice", "silence_goodbye", "lost_phone_notice"];
   for (const a of added) for (const b of VOICE_AUDIO_KEYS) {
     if (a === b) continue;
     assert.ok(!VOICE_AUDIO_TEXTS[b].includes(VOICE_AUDIO_TEXTS[a]), `${a} inside ${b}`);

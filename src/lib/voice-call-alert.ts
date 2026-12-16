@@ -11,11 +11,9 @@ export const LOST_PHONE_DONE_STAGE = "lost_phone_done";
 
 // The texts go through Yemot's text-to-speech (yemot.server.ts strips . - " ' & | = and splits at sentence ends), so no
 // quotation marks and no hyphens inside them.
-/** First thing every caller hears. */
-export const LOST_PHONE_NOTICE =
-  "שלום, הגעתם לסוויט בייבי. יש כרגע תקלה בטלפון, והטלפון של מיכל אבד. אפשר להשאיר הודעה קולית, ומיכל תחזור אליכם ממספר אחר. הזמנות סטודיו ואביזרים אפשר לעשות באתר.";
-/** Right after the notice. */
-export const LOST_PHONE_PROMPT = "אחרי הצליל אפשר להשאיר הודעה, עם שם ובמה מדובר, ומיכל תחזור אליכם בהקדם.";
+// The notice itself ("the phone was lost, dial this number, you can leave a message") is a Maya recording played in front of
+// the regular opening: VOICE_AUDIO_TEXTS.lost_phone_notice (voice-audio.ts). The texts below belong to the old stand-alone
+// "lost_phone" stage, which only calls that were already inside it when the notice changed still use.
 /** Once, when nothing was heard. */
 export const LOST_PHONE_REPROMPT = "לא שמעתי. אפשר להשאיר הודעה עם שם ובמה מדובר, ומיכל תחזור אליכם ממספר אחר.";
 /** After the message was sent to the studio's mailbox. */
@@ -73,6 +71,16 @@ export const CALL_DONE_AFTER_MIN = 3;
 export const CALL_LOOKBACK_HOURS = 72;
 export const MAX_CALLS_PER_MAIL = 25;
 
+/**
+ * A message was left in this call: either the old stand-alone stage finished, or (since the notice is played in front of the regular
+ * opening) the caller pressed 1 / asked to leave a message and heard that it was passed on ("ההודעה הועברה ...").
+ */
+export function messageWasLeft(stage: string | null | undefined, messages: unknown): boolean {
+  if (stage === LOST_PHONE_DONE_STAGE) return true;
+  if (!Array.isArray(messages)) return false;
+  return messages.some((m) => m && (m as { role?: string }).role === "assistant" && String((m as { content?: unknown }).content ?? "").includes("ההודעה הועברה"));
+}
+
 function userTurns(messages: unknown): number {
   if (!Array.isArray(messages)) return 0;
   return messages.filter((m) => m && (m as { role?: string }).role === "user" && String((m as { content?: unknown }).content ?? "").trim()).length;
@@ -97,7 +105,7 @@ export function pickCallsToReport(rows: VoiceSessionRow[], reported: ReadonlySet
       callSid: r.call_sid,
       phone: formatCallerPhone(r.from_number),
       at: new Date(started).toISOString(),
-      leftMessage: r.stage === LOST_PHONE_DONE_STAGE,
+      leftMessage: messageWasLeft(r.stage, r.messages),
       spokeToBot: turns > 0,
     });
   }
