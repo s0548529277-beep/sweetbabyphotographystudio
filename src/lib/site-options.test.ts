@@ -170,6 +170,16 @@ test("the mail panel switch exists, ships ON (it runs today) and explains itself
   assert.ok(item!.explain && item!.explain.length >= 2 && item!.explain.every((l) => l.trim().length > 0));
 });
 
+test("the ready-made WhatsApp buttons switch exists, ships ON, sits with the WhatsApp options and explains itself", () => {
+  const item = ALL_OPTION_ITEMS.find((i) => i.key === "whatsapp_quick_buttons");
+  assert.ok(item);
+  assert.equal(item!.defaultOn, true);
+  assert.equal(isOptionOn({}, "whatsapp_quick_buttons"), true);
+  assert.equal(isOptionOn({ whatsapp_quick_buttons: false }, "whatsapp_quick_buttons"), false);
+  assert.ok(item!.explain && item!.explain.length >= 2 && item!.explain.every((l) => l.trim().length > 0));
+  assert.ok(!OFF_BY_DEFAULT.includes("whatsapp_quick_buttons"));
+});
+
 test("the lead scoring and lead alert switches exist, ship OFF and explain themselves", () => {
   for (const key of ["admin_lead_scoring", "lead_alert_all_sources"]) {
     const item = ALL_OPTION_ITEMS.find((i) => i.key === key);

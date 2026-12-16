@@ -22,6 +22,7 @@ import {
   PenLine,
   ChevronDown,
   Mail,
+  Sparkles,
   X,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -55,6 +56,8 @@ import { Button } from "@/components/ui/button";
 import { WhatsAppMedia } from "@/components/WhatsAppMedia";
 import { WhatsAppEmailFileButton } from "@/components/WhatsAppEmailFileButton";
 import { PriceListMailDialog } from "@/components/PriceListMailDialog";
+import { WhatsAppQuickButtons } from "@/components/WhatsAppQuickButtons";
+import { useSiteOptions } from "@/lib/use-site-options";
 import { PRICE_LIST_LABELS, PRICE_LIST_TEMPLATE_IDS, buildWhatsAppReply, firstName } from "@/lib/price-list-templates";
 import { getTopicPhotoUrls } from "@/lib/price-list-photos.functions";
 import { PHOTO_TOPICS, type PhotoTopic } from "@/lib/price-list-photos";
@@ -265,6 +268,9 @@ function WhatsAppAdmin() {
   // message a number that hasn't written in within WhatsApp's 24h window.
   const [newConvoOpen, setNewConvoOpen] = useState(false);
   const [priceMailOpen, setPriceMailOpen] = useState(false);
+  // "כפתורים מוכנים": one-tap price-list pictures, photos, videos, links and texts (switch in /admin/options, on by default)
+  const [quickOpen, setQuickOpen] = useState(false);
+  const quickButtonsOn = useSiteOptions().on("whatsapp_quick_buttons");
   const [newPhone, setNewPhone] = useState("");
   const [newTemplateId, setNewTemplateId] = useState(WHATSAPP_TEMPLATES[0]?.id ?? "");
   const [newParams, setNewParams] = useState<Record<string, string>>(() => templateDefaultParams(WHATSAPP_TEMPLATES[0]?.id ?? ""));
@@ -612,6 +618,9 @@ function WhatsAppAdmin() {
       </div>
 
       <PriceListMailDialog open={priceMailOpen} onOpenChange={setPriceMailOpen} defaultName={firstName(activeRealName)} />
+      {quickButtonsOn && (
+        <WhatsAppQuickButtons open={quickOpen} onOpenChange={setQuickOpen} phone={activePhone} customerName={activeName} onSent={refreshAfterSend} />
+      )}
       <Dialog open={newConvoOpen} onOpenChange={setNewConvoOpen}>
         <DialogContent dir="rtl">
           <DialogHeader>
@@ -1173,6 +1182,18 @@ function WhatsAppAdmin() {
 
               <footer className="shrink-0 border-t" style={{ background: WA.panel, borderColor: WA.line }}>
                 <div className="px-3 pt-2 flex items-center gap-2 overflow-x-auto">
+                  {quickButtonsOn && (
+                    <button
+                      type="button"
+                      onClick={() => setQuickOpen(true)}
+                      disabled={!activePhone}
+                      className="shrink-0 whitespace-nowrap h-9 px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition hover:brightness-110 disabled:opacity-50"
+                      style={{ color: "#fff", background: WA.accent }}
+                      title="מחירון כתמונה, תמונות, סרטונים וקישורים — שליחה בלחיצה אחת"
+                    >
+                      <Sparkles className="h-4 w-4" /> כפתורים מוכנים
+                    </button>
+                  )}
                   <span className="shrink-0 text-[11px]" style={{ color: WA.muted }}>
                     מחירונים:
                   </span>
