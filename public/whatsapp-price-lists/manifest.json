@@ -1,0 +1,33 @@
+{
+  "template": 1,
+  "images": {
+    "newborn": {
+      "file": "newborn.png",
+      "fingerprint": "1d1a6119ad0d05"
+    },
+    "newborn_basket": {
+      "file": "newborn_basket.png",
+      "fingerprint": "15c1104a0c64a8"
+    },
+    "outdoor": {
+      "file": "outdoor.png",
+      "fingerprint": "0939786c1de113"
+    },
+    "halaka": {
+      "file": "halaka.png",
+      "fingerprint": "15a6e9d681c390"
+    },
+    "smash": {
+      "file": "smash.png",
+      "fingerprint": "199fc63e44fb60"
+    },
+    "lifestyle": {
+      "file": "lifestyle.png",
+      "fingerprint": "0fb5975828e4f9"
+    },
+    "studio": {
+      "file": "studio.png",
+      "fingerprint": "0b43a51f7f4d0c"
+    }
+  }
+}

@@ -43,7 +43,24 @@ export const OUTDOOR_CARD_PHOTOS = ["dream", "popular", "magic"].map((n) => `${S
 export const NEWBORN_CARD_PHOTOS = ["mini", "pamper", "luxury"].map((n) => `${SITE}/email/newborn-card-${n}.jpg`);
 export { OUTDOOR_HERO_PHOTO, BIRTH_BASKET_FORM_URL };
 
-const NEWBORN_TIMING = "מצלמים עד גיל שבועיים, ולבנים מומלץ מאוד לפני הברית.";
+export const NEWBORN_TIMING = "מצלמים עד גיל שבועיים, ולבנים מומלץ מאוד לפני הברית.";
+/** Travel line of the outdoor list (mail closing; also on the WhatsApp price-list image). */
+export const OUTDOOR_TRAVEL_NOTE = "צילום מחוץ לבית שמש, עד 40 דקות נסיעה, בתוספת נסיעות של 150₪.";
+
+/** Title + note of the three lists that reuse the outdoor packages (the mails and the WhatsApp price-list images share them). */
+export const OUTDOOR_LIKE_HEADINGS: Record<"halaka" | "smash" | "studio", { title: string; note: string }> = {
+  halaka: { title: "מחירון צילומי חלאקה", note: "בסטודיו או בחוץ, לפי מה שמתאים לכם." },
+  smash: { title: "מחירון סמאש קייק וגיל שנה", note: "סמאש קייק, גיל שנה וילדים — בסטודיו או בחוץ." },
+  studio: { title: "מחירון צילומי סטודיו", note: "משפחה, חלאקה, גיל שנה וילדים — בסטודיו בבית שמש." },
+};
+
+/** The one-line explanation under the WhatsApp price list of some topics (also on the WhatsApp price-list image). */
+export const PRICE_LIST_EXPLAINERS: Partial<Record<PriceListTemplateId, string>> = {
+  halaka: "את צילומי החלאקה אפשר לעשות בסטודיו או בחוץ, לפי מה שמתאים לכם.",
+  smash: "סמאש קייק, גיל שנה וילדים: בסטודיו או בחוץ, לפי מה שמתאים לכם.",
+  lifestyle: "צילומי לייף סטייל הם רגעים טבעיים בלי פוזות, כמו שזה קורה אצלכם: בבית, בטבע או בסטודיו.",
+  studio: "צילומי הסטודיו מתקיימים בבית שמש.",
+};
 
 // ---- WhatsApp -----------------------------------------------------------------------------------------------------------
 
@@ -63,17 +80,17 @@ export function buildWhatsAppReply(id: PriceListTemplateId): string {
   if (id === "newborn") return [list("newborn"), NEWBORN_TIMING].join("\n\n");
   if (id === "outdoor") return list("outdoor");
   if (id === "halaka") {
-    return [retitled(list("outdoor"), "מחירון צילומי חלאקה"), "את צילומי החלאקה אפשר לעשות בסטודיו או בחוץ, לפי מה שמתאים לכם."].join("\n\n");
+    return [retitled(list("outdoor"), OUTDOOR_LIKE_HEADINGS.halaka.title), PRICE_LIST_EXPLAINERS.halaka].join("\n\n");
   }
   if (id === "smash") {
-    return [retitled(list("outdoor"), "מחירון סמאש קייק וגיל שנה"), "סמאש קייק, גיל שנה וילדים: בסטודיו או בחוץ, לפי מה שמתאים לכם."].join("\n\n");
+    return [retitled(list("outdoor"), OUTDOOR_LIKE_HEADINGS.smash.title), PRICE_LIST_EXPLAINERS.smash].join("\n\n");
   }
   if (id === "lifestyle") {
-    return [list("lifestyle"), "צילומי לייף סטייל הם רגעים טבעיים בלי פוזות, כמו שזה קורה אצלכם: בבית, בטבע או בסטודיו."].join("\n\n");
+    return [list("lifestyle"), PRICE_LIST_EXPLAINERS.lifestyle].join("\n\n");
   }
   if (id === "studio") {
     // The same three packages as the outdoor list (the list itself says "בסטודיו או בחוץ").
-    return [list("outdoor"), "צילומי הסטודיו מתקיימים בבית שמש.", `לפרטים על הסטודיו: ${STUDIO_PAGE_URL}`].join("\n\n");
+    return [list("outdoor"), PRICE_LIST_EXPLAINERS.studio, `לפרטים על הסטודיו: ${STUDIO_PAGE_URL}`].join("\n\n");
   }
   // Birth basket: the process and what the package holds, never an amount.
   return [
@@ -184,7 +201,7 @@ export function buildPriceListMail(
         "תודה שפנית אליי, כיף לשמוע ממך!",
         "ספרי לי איזה סוג צילום מעניין אותך (משפחה, חלאקה, גיל שנה או ילדים), ולאיזה תאריך חשבת. מצרפת לך כאן את החבילות שלי:",
       ],
-      ["ספרי לי מה מעניין אותך ואבדוק לך זמינות.", "צילום מחוץ לבית שמש, עד 40 דקות נסיעה, בתוספת נסיעות של 150₪."],
+      ["ספרי לי מה מעניין אותך ואבדוק לך זמינות.", OUTDOOR_TRAVEL_NOTE],
       null,
       [worksCta],
     );
@@ -195,7 +212,7 @@ export function buildPriceListMail(
       "צילומי חלאקה — מחירון ופרטים · מיכל סיבוני",
       ["תודה שפנית אליי, כיף לשמוע ממך!", "את צילומי החלאקה אפשר לעשות בסטודיו או בחוץ, ואני מתאימה אותם לאווירה שלכם. מצרפת לך כאן את החבילות:"],
       ["ספרי לי באיזה תאריך החלאקה (עברי או לועזי), ואבדוק לך זמינות."],
-      { title: "מחירון צילומי חלאקה", note: "בסטודיו או בחוץ, לפי מה שמתאים לכם." },
+      OUTDOOR_LIKE_HEADINGS.halaka,
       [worksCta],
     );
   }
@@ -205,7 +222,7 @@ export function buildPriceListMail(
       "צילומי סמאש קייק — מחירון ופרטים · מיכל סיבוני",
       ["תודה שפנית אליי, כיף לשמוע ממך!", "סמאש קייק הוא צילום חגיגי ומתוק, בדרך כלל סביב יום ההולדת הראשון. מצרפת לך כאן את החבילות:"],
       ["ספרי לי מתי יום ההולדת ומה האווירה שאת חולמת עליה, ואבדוק לך זמינות."],
-      { title: "מחירון סמאש קייק וגיל שנה", note: "סמאש קייק, גיל שנה וילדים — בסטודיו או בחוץ." },
+      OUTDOOR_LIKE_HEADINGS.smash,
       [worksCta],
     );
   }
@@ -215,7 +232,7 @@ export function buildPriceListMail(
       "מחירון צילומי סטודיו — מיכל סיבוני",
       ["תודה שפנית אליי, כיף לשמוע ממך!", "צילומי הסטודיו שלי מתקיימים בבית שמש. מצרפת לך כאן את החבילות:"],
       ["ספרי לי איזה סוג צילום מעניין אותך ולאיזה תאריך חשבת, ואבדוק לך זמינות."],
-      { title: "מחירון צילומי סטודיו", note: "משפחה, חלאקה, גיל שנה וילדים — בסטודיו בבית שמש." },
+      OUTDOOR_LIKE_HEADINGS.studio,
       [{ label: "לפרטים על הסטודיו", url: STUDIO_PAGE_URL }, worksCta],
     );
   }
