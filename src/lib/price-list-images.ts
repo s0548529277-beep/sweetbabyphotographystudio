@@ -7,6 +7,7 @@
 // into each picture (prices, package lines, texts, photos, template version); price-list-images.test.ts fails when a price, a
 // text or a photo changed and the pictures were not drawn again, so a customer never gets an old price.
 import { LIFESTYLE, NEWBORN, OUTDOOR } from "./email-draft-design";
+import { buildPriceListImageHtml } from "./price-list-image-html";
 import { priceListImagePhotos } from "./price-list-image-photos";
 import { OUTDOOR_LIKE_HEADINGS, PRICE_LIST_LABELS, PRICE_LIST_TEMPLATE_IDS, type PriceListTemplateId } from "./price-list-templates";
 
@@ -44,11 +45,22 @@ export function hashText(text: string): string {
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, "0");
 }
 
-/** Everything that goes into the picture of `id`: the price list (names, prices, lines, add-ons), the headings, the photos. */
+/**
+ * Everything that goes into the picture of `id`: the price list (names, prices, lines, add-ons), the headings, the photos AND the
+ * complete HTML the picture is drawn from (so any change of the layout, a text, a colour or a font also changes the fingerprint).
+ */
 export function priceListImageInputs(id: PriceListImageId): unknown {
   const list = id === "newborn" ? NEWBORN : id === "lifestyle" ? LIFESTYLE : id === "newborn_basket" ? null : OUTDOOR;
   const headings = id === "halaka" || id === "smash" || id === "studio" ? OUTDOOR_LIKE_HEADINGS[id] : null;
-  return { version: PRICE_LIST_IMAGE_TEMPLATE_VERSION, id, label: PRICE_LIST_LABELS[id], list, headings, photos: priceListImagePhotos(id) };
+  return {
+    version: PRICE_LIST_IMAGE_TEMPLATE_VERSION,
+    id,
+    label: PRICE_LIST_LABELS[id],
+    list,
+    headings,
+    photos: priceListImagePhotos(id),
+    html: buildPriceListImageHtml(id),
+  };
 }
 
 /** Stable fingerprint of everything that is drawn into the picture of `id`; changes when a price, a text or a photo changes. */

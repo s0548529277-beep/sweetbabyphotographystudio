@@ -3,31 +3,31 @@
   "images": {
     "newborn": {
       "file": "newborn.png",
-      "fingerprint": "1d1a6119ad0d05"
+      "fingerprint": "1bbb49a2f1269a"
     },
     "newborn_basket": {
       "file": "newborn_basket.png",
-      "fingerprint": "15c1104a0c64a8"
+      "fingerprint": "09eaeffc6724f2"
     },
     "outdoor": {
       "file": "outdoor.png",
-      "fingerprint": "0939786c1de113"
+      "fingerprint": "133722ebb43f3f"
     },
     "halaka": {
       "file": "halaka.png",
-      "fingerprint": "15a6e9d681c390"
+      "fingerprint": "1040dc256e13c2"
     },
     "smash": {
       "file": "smash.png",
-      "fingerprint": "199fc63e44fb60"
+      "fingerprint": "10cbdb80c83987"
     },
     "lifestyle": {
       "file": "lifestyle.png",
-      "fingerprint": "0fb5975828e4f9"
+      "fingerprint": "1f6401b1543a5b"
     },
     "studio": {
       "file": "studio.png",
-      "fingerprint": "0b43a51f7f4d0c"
+      "fingerprint": "0df02776bdb006"
     }
   }
 }

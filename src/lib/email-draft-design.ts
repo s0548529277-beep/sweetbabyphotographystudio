@@ -193,7 +193,7 @@ export const LIFESTYLE: typeof NEWBORN = {
   addons: "צילום שאינו בחבילה — בהתאמה אישית, בפנייה.",
 };
 
-const PKG_LABELS: Record<string, string[]> = {
+export const PKG_LABELS: Record<string, string[]> = {
   newborn: ["MINI", "PAMPER", "LUXURY"],
   outdoor: ["MAGIC", "POPULAR", "DREAM"],
   lifestyle: ["PACKAGE A", "PACKAGE B", "PACKAGE C"],
