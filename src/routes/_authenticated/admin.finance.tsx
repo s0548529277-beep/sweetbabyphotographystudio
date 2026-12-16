@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { isBookingDone, isPackageDone, isPropsOrderDone } from "@/lib/income-done";
+import { isBookingDone, isPackageCounted, isPropsOrderDone, packageAmount } from "@/lib/income-done";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -740,7 +740,7 @@ function FinanceAdmin() {
     // Newborn packages are Michal's own photography work → "צילומים בסטודיו"
     // (owner, 2026-10-26). Same source /admin's "כמה נכנס" block uses.
     for (const n of (data.data?.newborn ?? []) as any[]) {
-      if (!isPackageDone(n, now)) continue;
+      if (!isPackageCounted(n, now) || packageAmount(n) <= 0) continue;
       out.push({
         id: `n-${n.id}`,
         kind: "income",
@@ -748,7 +748,7 @@ function FinanceAdmin() {
         title: "חבילת ניו בורן",
         client: n.contact_name ?? "",
         date: String(n.session_date ?? n.created_at).slice(0, 10),
-        amount: Number(n.total_price ?? 0),
+        amount: packageAmount(n),
         removable: null,
         depositStatus: null,
         debt: null,
@@ -760,7 +760,7 @@ function FinanceAdmin() {
     // (package "newborn", used only to block the studio hours) is skipped
     // above, so nothing is counted twice.
     for (const o of (data.data?.outdoor ?? []) as any[]) {
-      if (!isPackageDone(o, now)) continue;
+      if (!isPackageCounted(o, now) || packageAmount(o) <= 0) continue;
       out.push({
         id: `x-${o.id}`,
         kind: "income",
@@ -768,7 +768,7 @@ function FinanceAdmin() {
         title: o.package_name ? `צילומי חוץ · ${o.package_name}` : "צילומי חוץ",
         client: o.contact_name ?? "",
         date: String(o.session_date ?? o.created_at).slice(0, 10),
-        amount: Number(o.total_price ?? 0),
+        amount: packageAmount(o),
         removable: null,
         depositStatus: null,
         debt: null,
@@ -776,7 +776,7 @@ function FinanceAdmin() {
       });
     }
     for (const c of (data.data?.studioCustom ?? []) as any[]) {
-      if (!isPackageDone(c, now)) continue;
+      if (!isPackageCounted(c, now) || packageAmount(c) <= 0) continue;
       out.push({
         id: `c-${c.id}`,
         kind: "income",
@@ -784,7 +784,7 @@ function FinanceAdmin() {
         title: c.package_name ? `סטודיו מותאם · ${c.package_name}` : "סטודיו מותאם",
         client: c.contact_name ?? "",
         date: String(c.session_date ?? c.created_at).slice(0, 10),
-        amount: Number(c.total_price ?? 0),
+        amount: packageAmount(c),
         removable: null,
         depositStatus: null,
         debt: null,
@@ -853,9 +853,7 @@ function FinanceAdmin() {
     };
     for (const o of data.data?.orders ?? []) if (o.status !== "cancelled" && !isPropsOrderDone(o as any, now)) add(o.total);
     for (const b of data.data?.bookings ?? []) if (b.status !== "cancelled" && b.package !== "newborn" && !isBookingDone(b as any, now)) add(b.price);
-    for (const list of [data.data?.newborn, data.data?.outdoor, data.data?.studioCustom] as any[][]) {
-      for (const p of list ?? []) if (!isPackageDone(p, now)) add(p.total_price);
-    }
+    // Photography packages are counted as income from the moment they are booked (see PACKAGES_COUNT_WHEN_BOOKED), so none is "on the way".
     return { amount, count };
   }, [data.data]);
 

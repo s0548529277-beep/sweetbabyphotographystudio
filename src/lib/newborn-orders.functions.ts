@@ -249,7 +249,7 @@ async function assertAdmin(supabase: any, userId: string) {
 // entirely, so the date is at least blocked/visible on the calendar; a real
 // time can be added later via edit, which re-syncs.
 const DEFAULT_SESSION_TIME = "10:00";
-const NEWBORN_SESSION_HOURS = 2; // typical newborn session length — a real, exact per-order duration isn't tracked anywhere yet.
+const NEWBORN_SESSION_HOURS = 3; // newborn session length (owner, 2026-12-16: "3 שעות ניובורן", was 2) — a real, exact per-order duration isn't tracked anywhere yet.
 
 /** `[startTime, endTime]` (both "HH:MM"), given a possibly-missing session_time — shared by the calendar sync and the availability-blocking sync below so the two always agree on the exact same window. */
 function newbornSessionWindow(sessionTime: string | null): [string, string] {

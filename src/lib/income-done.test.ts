@@ -38,3 +38,13 @@ test("package with a duration ends at start + hours", () => {
   assert.equal(isPackageDone({ session_date: "2026-11-26", session_time: "11:00", duration_hours: 2 }, now), true);
   assert.equal(isPackageDone({ session_date: "2026-11-26", session_time: "13:00", duration_hours: 2 }, now), false);
 });
+
+import { packageAmount, isPackageCounted, PACKAGES_COUNT_WHEN_BOOKED } from "./income-done";
+
+test("photography packages count from the moment they are booked, at the larger of price and recorded payment", () => {
+  assert.equal(PACKAGES_COUNT_WHEN_BOOKED, true);
+  assert.equal(isPackageCounted({ session_date: "2099-01-01" }, new Date("2026-12-16T10:00:00Z")), true);
+  assert.equal(packageAmount({ total_price: 1300, amount_paid: 500 }), 1300);
+  assert.equal(packageAmount({ total_price: 500, amount_paid: 1300 }), 1300);
+  assert.equal(packageAmount({ total_price: null, amount_paid: undefined }), 0);
+});

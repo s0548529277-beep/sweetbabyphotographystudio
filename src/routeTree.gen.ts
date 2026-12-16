@@ -51,6 +51,7 @@ import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedEditOrderRouteImport } from './routes/_authenticated/edit-order'
 import { Route as AuthenticatedMyPhotosRouteImport } from './routes/_authenticated/my-photos'
 import { Route as ApiChatStreamRouteImport } from './routes/api.chat-stream'
+import { Route as ApiCrossSiteToolsRouteImport } from './routes/api.cross-site-tools'
 import { Route as ApiLeadStatusRouteImport } from './routes/api.lead-status'
 import { Route as ApiPhotographerSyncRouteImport } from './routes/api.photographer-sync'
 import { Route as ApiRunEmailDraftsRouteImport } from './routes/api.run-email-drafts'
@@ -349,6 +350,11 @@ const AuthenticatedMyPhotosRoute = AuthenticatedMyPhotosRouteImport.update({
 const ApiChatStreamRoute = ApiChatStreamRouteImport.update({
   id: '/api/chat-stream',
   path: '/api/chat-stream',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCrossSiteToolsRoute = ApiCrossSiteToolsRouteImport.update({
+  id: '/api/cross-site-tools',
+  path: '/api/cross-site-tools',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiLeadStatusRoute = ApiLeadStatusRouteImport.update({
@@ -902,6 +908,7 @@ export interface FileRoutesByFullPath {
   '/edit-order': typeof AuthenticatedEditOrderRoute
   '/my-photos': typeof AuthenticatedMyPhotosRoute
   '/api/chat-stream': typeof ApiChatStreamRoute
+  '/api/cross-site-tools': typeof ApiCrossSiteToolsRoute
   '/api/lead-status': typeof ApiLeadStatusRoute
   '/api/photographer-sync': typeof ApiPhotographerSyncRoute
   '/api/run-email-drafts': typeof ApiRunEmailDraftsRoute
@@ -1034,6 +1041,7 @@ export interface FileRoutesByTo {
   '/edit-order': typeof AuthenticatedEditOrderRoute
   '/my-photos': typeof AuthenticatedMyPhotosRoute
   '/api/chat-stream': typeof ApiChatStreamRoute
+  '/api/cross-site-tools': typeof ApiCrossSiteToolsRoute
   '/api/lead-status': typeof ApiLeadStatusRoute
   '/api/photographer-sync': typeof ApiPhotographerSyncRoute
   '/api/run-email-drafts': typeof ApiRunEmailDraftsRoute
@@ -1169,6 +1177,7 @@ export interface FileRoutesById {
   '/_authenticated/edit-order': typeof AuthenticatedEditOrderRoute
   '/_authenticated/my-photos': typeof AuthenticatedMyPhotosRoute
   '/api/chat-stream': typeof ApiChatStreamRoute
+  '/api/cross-site-tools': typeof ApiCrossSiteToolsRoute
   '/api/lead-status': typeof ApiLeadStatusRoute
   '/api/photographer-sync': typeof ApiPhotographerSyncRoute
   '/api/run-email-drafts': typeof ApiRunEmailDraftsRoute
@@ -1304,6 +1313,7 @@ export interface FileRouteTypes {
     | '/edit-order'
     | '/my-photos'
     | '/api/chat-stream'
+    | '/api/cross-site-tools'
     | '/api/lead-status'
     | '/api/photographer-sync'
     | '/api/run-email-drafts'
@@ -1436,6 +1446,7 @@ export interface FileRouteTypes {
     | '/edit-order'
     | '/my-photos'
     | '/api/chat-stream'
+    | '/api/cross-site-tools'
     | '/api/lead-status'
     | '/api/photographer-sync'
     | '/api/run-email-drafts'
@@ -1570,6 +1581,7 @@ export interface FileRouteTypes {
     | '/_authenticated/edit-order'
     | '/_authenticated/my-photos'
     | '/api/chat-stream'
+    | '/api/cross-site-tools'
     | '/api/lead-status'
     | '/api/photographer-sync'
     | '/api/run-email-drafts'
@@ -1701,6 +1713,7 @@ export interface RootRouteChildren {
   WebsiteRegulationsRoute: typeof WebsiteRegulationsRoute
   WishlistRoute: typeof WishlistRoute
   ApiChatStreamRoute: typeof ApiChatStreamRoute
+  ApiCrossSiteToolsRoute: typeof ApiCrossSiteToolsRoute
   ApiLeadStatusRoute: typeof ApiLeadStatusRoute
   ApiPhotographerSyncRoute: typeof ApiPhotographerSyncRoute
   ApiRunEmailDraftsRoute: typeof ApiRunEmailDraftsRoute
@@ -2029,6 +2042,13 @@ declare module '@tanstack/react-router' {
       path: '/api/chat-stream'
       fullPath: '/api/chat-stream'
       preLoaderRoute: typeof ApiChatStreamRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/cross-site-tools': {
+      id: '/api/cross-site-tools'
+      path: '/api/cross-site-tools'
+      fullPath: '/api/cross-site-tools'
+      preLoaderRoute: typeof ApiCrossSiteToolsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/lead-status': {
@@ -2901,6 +2921,7 @@ const rootRouteChildren: RootRouteChildren = {
   WebsiteRegulationsRoute: WebsiteRegulationsRoute,
   WishlistRoute: WishlistRoute,
   ApiChatStreamRoute: ApiChatStreamRoute,
+  ApiCrossSiteToolsRoute: ApiCrossSiteToolsRoute,
   ApiLeadStatusRoute: ApiLeadStatusRoute,
   ApiPhotographerSyncRoute: ApiPhotographerSyncRoute,
   ApiRunEmailDraftsRoute: ApiRunEmailDraftsRoute,

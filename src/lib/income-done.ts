@@ -61,3 +61,20 @@ export function isBookingDone(b: { status?: string | null; session_date?: string
 export function isPackageDone(p: { session_date?: string | null; session_time?: string | null; duration_hours?: number | string | null; shoot_done_at?: string | null }, now: Date = new Date()): boolean {
   return isIncomeDone({ date: p.session_date, endTime: endTimeFrom(p.session_time, p.duration_hours), doneAt: p.shoot_done_at }, now);
 }
+
+/**
+ * Michal's own photography packages (newborn, outdoor, custom studio) count as income from the moment they are booked, done or not
+ * (owner, 2026-12-16: "סמן גם אם לא בוצעו"), the same rule as the photographer site's finance screen, so the two screens agree.
+ * Props orders and studio rentals still count only after the work is done (isPropsOrderDone / isBookingDone). Set to false to go back
+ * to "only after the shoot happened" (isPackageDone).
+ */
+export const PACKAGES_COUNT_WHEN_BOOKED = true;
+
+export function isPackageCounted(p: Parameters<typeof isPackageDone>[0], now: Date = new Date()): boolean {
+  return PACKAGES_COUNT_WHEN_BOOKED ? true : isPackageDone(p, now);
+}
+
+/** Package money, the same on both sites: the package price, or a larger recorded payment when she entered one. */
+export function packageAmount(p: { total_price?: number | string | null; amount_paid?: number | string | null }): number {
+  return Math.max(Number(p.total_price ?? 0) || 0, Number(p.amount_paid ?? 0) || 0);
+}

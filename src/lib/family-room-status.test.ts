@@ -127,8 +127,8 @@ test("the door code never appears in what the badge shows", () => {
 });
 
 test("newbornWindow / customStudioWindow follow the calendar sync defaults", () => {
-  assert.deepEqual(newbornWindow("09:30:00"), ["09:30", "11:30"]);
-  assert.deepEqual(newbornWindow(null), ["10:00", "12:00"]);
+  assert.deepEqual(newbornWindow("09:30:00"), ["09:30", "12:30"]);
+  assert.deepEqual(newbornWindow(null), ["10:00", "13:00"]);
   assert.deepEqual(customStudioWindow("11:00", 3), ["11:00", "14:00"]);
   assert.deepEqual(customStudioWindow(null, null), ["10:00", "12:00"]);
   assert.deepEqual(customStudioWindow("22:00", 5), ["22:00", "23:59"]);
@@ -136,7 +136,7 @@ test("newbornWindow / customStudioWindow follow the calendar sync defaults", () 
 
 test("hubFamilyRoomSubject: newborn in the studio and custom studio only", () => {
   const nb = hubFamilyRoomSubject({ kind: "newborn", name: "דנה", date: "2026-12-20", raw: { session_time: "09:00:00", google_event_id: "evNb12345", session_place: "studio" } });
-  assert.deepEqual(nb, { eventId: "evNb12345", date: "2026-12-20", start: "09:00", end: "11:00", name: "דנה" });
+  assert.deepEqual(nb, { eventId: "evNb12345", date: "2026-12-20", start: "09:00", end: "12:00", name: "דנה" });
   // newborn at the family's home never uses the studio room
   assert.equal(hubFamilyRoomSubject({ kind: "newborn", name: "דנה", date: "2026-12-20", raw: { session_time: "09:00", session_place: "home" } }), null);
   const st = hubFamilyRoomSubject({ kind: "studio", name: "רבקה", date: "2026-12-21", raw: { session_time: "10:00", duration_hours: 3, google_event_id: "evSt12345" } });

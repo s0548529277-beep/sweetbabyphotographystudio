@@ -7,7 +7,9 @@ import type {} from "@tanstack/react-start";
 // transaction-local flag `app.syncing` is set and our own trigger does not echo the change back.
 //
 //  * native order of the photographer site  -> mirror row here (external_source = 'photographer');
-//    studio hours are blocked like for any studio order (only when date/time/name/phone changed)
+//    studio hours are blocked like for any studio order (only when date/time/name/phone changed): 3 hours
+//    (newborn session length, owner 2026-12-16), 10:00 when there is no time, plus a studio Google Calendar
+//    event (no attendees, so no invitation mail) so the family-room booking and its status badge work for it too
 //  * edit of the photographer site's mirror of one of OUR orders (external_source = 'studio')
 //    -> the same fields are copied onto our native order; its studio block + calendar event follow
 //  * delete of a native photographer order -> our mirror + its hours block are removed
@@ -15,7 +17,7 @@ const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
 const ORDER_COLS =
-  "id, contact_name, contact_phone, contact_email, session_date, session_time, total_price, blocking_booking_id, google_event_id";
+  "id, contact_name, contact_phone, contact_email, session_date, session_time, session_place, total_price, blocking_booking_id, google_event_id";
 
 export const Route = createFileRoute("/api/photographer-sync")({
   server: {
@@ -63,6 +65,14 @@ export const Route = createFileRoute("/api/photographer-sync")({
         if (op === "delete") {
           // The mirror row is gone; its hours block (a booking) is not tied to it by a cascade.
           if (before?.blocking_booking_id) await db.from("bookings").delete().eq("id", before.blocking_booking_id);
+          if (before?.google_event_id) {
+            try {
+              const cal = await import("@/integrations/google/calendar.server");
+              await cal.deleteGoogleCalendarEvent(before.google_event_id);
+            } catch (e) {
+              console.error("[SWEETBABY] photographer-sync: calendar event delete failed", e);
+            }
+          }
           return json(200, { ok: true, ...(res ?? {}) });
         }
 
@@ -81,8 +91,19 @@ export const Route = createFileRoute("/api/photographer-sync")({
           if (admin?.user_id) {
             const mod = await import("@/lib/newborn-orders.functions");
             block = await mod.syncNewbornBookingBlock(db, admin.user_id, o);
-            // Our own orders also have a Google Calendar event; mirrors of the photographer site's orders do not.
-            if (backToNative) calendarError = await mod.syncNewbornCalendarEvent(db, o);
+            // Our own orders have a Google Calendar event. A mirror of the photographer site's order gets one too (owner
+            // 2026-12-16: "שיריון סופי"), but only for a session that is still ahead and with NO attendee, so the client is not
+            // invited from this calendar. The photographer site sends its own confirmations.
+            if (backToNative) {
+              calendarError = await mod.syncNewbornCalendarEvent(db, o);
+            } else {
+              const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" });
+              if (o.session_date && String(o.session_date).slice(0, 10) >= today) {
+                calendarError = await mod.syncNewbornCalendarEvent(db, { ...o, contact_email: null });
+              } else if (o.google_event_id) {
+                calendarError = await mod.syncNewbornCalendarEvent(db, { ...o, session_date: null });
+              }
+            }
           }
         }
         return json(200, { ok: true, id: targetId, action: res?.action ?? null, block, calendarError });

@@ -250,12 +250,12 @@ function IncomeSummary() {
       const [ordersRes, bookingsRes, newbornRes, manualRes, outdoorRes, studioCustomRes] = await Promise.all([
         supabase.from("orders").select("id,contact_name,total,status,created_at,scheduled_date,session_date,return_date,return_at"),
         supabase.from("bookings").select("id,contact_name,price,status,package,session_date,end_time,created_at"),
-        (supabase as any).from("newborn_package_orders").select("id,contact_name,total_price,session_date,session_time,shoot_done_at,created_at"),
+        (supabase as any).from("newborn_package_orders").select("id,contact_name,total_price,amount_paid,session_date,session_time,shoot_done_at,created_at"),
         supabase.from("manual_income").select("id,title,notes,amount,received_on"),
         // Outdoor shoots + custom-studio packages share the clients page with
         // newborn orders, so they count in the same "חבילות צילום" tile.
-        (supabase as any).from("outdoor_package_orders").select("id,contact_name,package_name,total_price,session_date,session_time,shoot_done_at,created_at"),
-        (supabase as any).from("studio_custom_orders").select("id,contact_name,package_name,total_price,session_date,session_time,duration_hours,shoot_done_at,created_at"),
+        (supabase as any).from("outdoor_package_orders").select("id,contact_name,package_name,total_price,amount_paid,session_date,session_time,shoot_done_at,created_at"),
+        (supabase as any).from("studio_custom_orders").select("id,contact_name,package_name,total_price,amount_paid,session_date,session_time,duration_hours,shoot_done_at,created_at"),
       ]);
       return {
         orders: (ordersRes.data ?? []) as any[],

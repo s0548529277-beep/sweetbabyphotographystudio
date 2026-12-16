@@ -125,6 +125,7 @@ async function runAllJobs(source: SchedulerSource): Promise<Response> {
     // Reads Claude's "סיכום קביעת חדר סטודיו" mails (ROOM-STATUS lines) into the family-room ledger shown in the admin (owner 2026-12-16).
     // Reads only, never mails anyone — see family-room-ledger.ts / docs/family-room-status-mail.md.
     safe("familyRoomLedger", async () => (await import("@/lib/family-room-ledger.server")).runFamilyRoomLedgerSync()),
+    safe("syncWatchdog", async () => (await import("@/lib/sync-watchdog.server")).runSyncWatchdogAlert()),
   ]);
   // Heartbeat: lets the admin dashboard warn when the scheduler stops calling this route.
   await stamp("scheduler_last_run", new Date().toISOString());

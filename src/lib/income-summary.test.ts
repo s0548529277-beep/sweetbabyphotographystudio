@@ -46,20 +46,20 @@ test("this month: done rows add up per business line", () => {
   const t = sumIncome(done);
   assert.equal(t.props, 200); // o1 only
   assert.equal(t.studio, 150); // b1 only (b2 ends later today)
-  assert.equal(t.packages, 1300 + 600); // n1 + c1 (marked done)
+  assert.equal(t.packages, 1300 + 970 + 1750 + 600); // n1 + n2 + x1 + c1: photography packages count from the moment they are booked (2026-12-16)
   assert.equal(t.other, 400 + 80); // photography booking + manual income of this month
-  assert.equal(t.total, 200 + 150 + 1900 + 480);
+  assert.equal(t.total, 200 + 150 + 4620 + 480);
 });
 
-test("this month: upcoming rows are what is booked but did not happen yet", () => {
+test("this month: upcoming rows are what is booked but did not happen yet (never a photography package)", () => {
   const { upcoming } = buildIncome(src, "month", now);
   const ids = upcoming.map((r) => r.id).sort();
-  assert.deepEqual(ids, ["b-b2", "o-o2", "o-o3", "x-x1"]);
+  assert.deepEqual(ids, ["b-b2", "o-o2", "o-o3"]);
   const t = sumIncome(upcoming);
   assert.equal(t.props, 300 + 100);
   assert.equal(t.studio, 180);
-  assert.equal(t.packages, 1750);
-  assert.equal(t.total, 300 + 100 + 180 + 1750);
+  assert.equal(t.packages, 0);
+  assert.equal(t.total, 300 + 100 + 180);
   assert.equal(upcoming.find((r) => r.id === "o-o3")?.pending, true);
   assert.equal(upcoming.find((r) => r.id === "o-o2")?.pending, false);
 });
@@ -70,10 +70,12 @@ test("cancelled work, the newborn mirror booking and next month never appear", (
   for (const bad of ["o-o4", "b-b5", "b-b4", "o-o5", "m-m2"]) assert.equal(all.includes(bad), false, bad);
 });
 
-test("a booked package without a session date is not counted, only reported", () => {
+test("a booked package without a session date counts on the day it was created (same as the photographer site)", () => {
   const r = buildIncome(src, "month", now);
-  assert.deepEqual(r.undated, { count: 1, amount: 970 });
-  assert.equal([...r.done, ...r.upcoming].some((x) => x.id === "n-n2"), false);
+  assert.deepEqual(r.undated, { count: 0, amount: 0 });
+  const n2 = r.done.find((x) => x.id === "n-n2");
+  assert.equal(n2?.amount, 970);
+  assert.equal(n2?.date, "2026-12-03");
 });
 
 test("rows carry the client and a readable title", () => {
@@ -84,7 +86,7 @@ test("rows carry the client and a readable title", () => {
   assert.equal(o1.date, "2026-12-12");
   assert.equal(done.find((r) => r.id === "n-n1")?.title, "חבילת ניו בורן");
   assert.equal(done.find((r) => r.id === "c-c1")?.title, "סטודיו מותאם");
-  assert.equal(upcoming.find((r) => r.id === "x-x1")?.title, "צילומי חוץ · פופולארית");
+  assert.equal(done.find((r) => r.id === "x-x1")?.title, "צילומי חוץ · פופולארית");
   // manual income: the note is the client (same as /admin/finance)
   assert.equal(done.find((r) => r.id === "m-m1")?.client, "דנה");
 });

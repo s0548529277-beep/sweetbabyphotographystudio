@@ -162,10 +162,10 @@ export function resolveFamilyRoom(
 const DEFAULT_START = "10:00";
 const fmt = (min: number) => `${String(Math.floor(min / 60) % 24).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 
-/** Newborn session in the studio: session_time (default 10:00) + 2 hours (see `newbornSessionWindow` in newborn-orders.functions.ts). */
+/** Newborn session in the studio: session_time (default 10:00) + 3 hours (see `newbornSessionWindow` in newborn-orders.functions.ts). */
 export function newbornWindow(sessionTime: string | null | undefined): [string, string] {
   const start = hhmm(sessionTime) || DEFAULT_START;
-  return [start, fmt(toMin(start) + 120)];
+  return [start, fmt(toMin(start) + 180)];
 }
 
 /** Custom studio package: session_time (default 10:00) + duration_hours (default 2), see `studioCustomWindow`. */

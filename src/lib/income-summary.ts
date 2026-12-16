@@ -6,7 +6,7 @@
 //   done     = work that already HAPPENED in the chosen period (this is what "כמה נכנס" counts)
 //   upcoming = work that is booked / reserved in the chosen period but did not happen yet ("צפוי עד סוף החודש")
 // Pure and dependency-free, so the page and the tests share it.
-import { isBookingDone, isPackageDone, isPropsOrderDone, israelToday } from "./income-done";
+import { isBookingDone, isPackageCounted, isPropsOrderDone, israelToday, packageAmount } from "./income-done";
 
 export type IncomePeriod = "month" | "year" | "all";
 export type IncomeLine = "packages" | "props" | "studio" | "other";
@@ -138,9 +138,9 @@ export function buildIncome(src: Partial<IncomeSource> | null | undefined, perio
           client: name(p.contact_name),
           title: prefix === "n" || !pkg ? label : `${label} · ${pkg}`,
           date: day(p.session_date ?? p.created_at),
-          amount: num(p.total_price),
+          amount: packageAmount(p),
         },
-        isPackageDone(p, now),
+        isPackageCounted(p, now),
         validDay(p.session_date),
       );
     }
