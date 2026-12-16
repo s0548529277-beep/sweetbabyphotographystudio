@@ -79,8 +79,8 @@ export function quickTopicLabel(id: string): string {
 
 // ---- videos ------------------------------------------------------------------------------------------------------------
 
-/** The studio video: set the file name here once it is in public/whatsapp-videos/ ("studio.mp4") and its default button appears. */
-export const STUDIO_VIDEO_FILE: string | null = null;
+/** The studio video (a copy of the site's studio-reel, public/whatsapp-videos/studio.mp4, 3.9 MB, under WhatsApp's 16 MB); set to null to drop its default button. */
+export const STUDIO_VIDEO_FILE: string | null = "studio.mp4";
 
 const video = (id: string, label: string, file: string, order: number): QuickButton => ({
   id,

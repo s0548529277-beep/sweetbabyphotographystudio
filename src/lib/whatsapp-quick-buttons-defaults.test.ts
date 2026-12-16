@@ -93,9 +93,10 @@ describe("the studio defaults", () => {
     expect(TOPIC_STATIC_PHOTOS.lifestyle).toHaveLength(10);
     for (const pages of Object.values(TOPIC_PAGE_SOURCES)) for (const p of pages) expect(p).not.toMatch(/order|client|gallery-/i);
   });
-  test("the two lifestyle videos point at files that ship with the site, by full https address", () => {
+  test("the three videos point at files that ship with the site, by full https address", () => {
     const videos = QUICK_BUTTON_DEFAULTS.filter((b) => b.kind === "video");
-    expect(videos.map((b) => b.id).sort()).toEqual(["video-lifestyle", "video-lifestyle-rental"]);
+    expect(videos.map((b) => b.id).sort()).toEqual(["video-lifestyle", "video-lifestyle-rental", "video-studio"]);
+    expect(byId.get("video-studio")!.media).toEqual({ type: "url", url: "https://sweetbabyphoto.shop/whatsapp-videos/studio.mp4" });
     expect(byId.get("video-lifestyle")!.media).toEqual({ type: "url", url: "https://sweetbabyphoto.shop/whatsapp-videos/lifestyle.mp4" });
     expect(byId.get("video-lifestyle-rental")!.media).toEqual({ type: "url", url: "https://sweetbabyphoto.shop/whatsapp-videos/lifestyle-rental.mp4" });
     for (const b of videos) {
@@ -103,8 +104,7 @@ describe("the studio defaults", () => {
       expect([file, existsSync(new URL(`../../public${file}`, import.meta.url))]).toEqual([file, true]);
     }
   });
-  test("no empty buttons: a studio video and an inspiration button appear only when their files are set", () => {
-    expect(byId.has("video-studio")).toBe(false);
+  test("no empty buttons: the inspiration button appears only when its files are set", () => {
     expect(byId.has("photos-inspiration")).toBe(false);
     expect(TOPIC_STATIC_PHOTOS.inspiration).toEqual([]);
     expect(QUICK_TOPIC_IDS).not.toContain("inspiration");
