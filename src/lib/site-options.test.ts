@@ -18,6 +18,8 @@ const OFF_BY_DEFAULT = ["site_collages", "site_albums", "admin_photo_editor", "s
 OFF_BY_DEFAULT.push("admin_lead_scoring", "lead_alert_all_sources");
 // Added by the status designer / printable catalog package: both ship OFF.
 OFF_BY_DEFAULT.push("admin_status_designer", "admin_catalog");
+// Added by the temporary lost-phone package (2026-12-16): both ship OFF and are switched on live in the database after publishing.
+OFF_BY_DEFAULT.push("voice_lost_phone_notice", "voice_call_alert_mail");
 
 test("collages, albums and the AI photo editor are off by default, everything else on", () => {
   for (const key of OFF_BY_DEFAULT) assert.equal(isOptionOn({}, key), false, key);

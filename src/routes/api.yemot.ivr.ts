@@ -12,6 +12,17 @@ import { consumePendingVoiceNotification } from "@/lib/voice-pending-notificatio
 import { startNoAiBooking, continueNoAiBooking, currentNbQuestion, isNbStage, NB_TAP_STAGES, type DraftBooking, type NbInputMode } from "@/lib/voice-noai-booking.server";
 import { isWaStage, runWaStage, waEntryStep, waRepromptFor, WA_PROMPTS, WA_STAGE_INPUT, type WaDraft, type WaStage, type WaStep } from "@/lib/voice-whatsapp-admin.server";
 import { isAdminVoiceCaller } from "@/lib/voice-admin.server";
+import {
+  LOST_PHONE_DONE_STAGE,
+  LOST_PHONE_GOODBYE,
+  LOST_PHONE_MESSAGE_CONTEXT,
+  LOST_PHONE_NO_RECOGNITION,
+  LOST_PHONE_NOTICE,
+  LOST_PHONE_PROMPT,
+  LOST_PHONE_REPROMPT,
+  LOST_PHONE_STAGE,
+  LOST_PHONE_THANKS,
+} from "@/lib/voice-call-alert";
 
 // Keypad-only main menu ("dtmf" menu mode, MENU_MODE_KEY in
 // voice-phrases.server.ts) — added per a direct report that speech
@@ -284,6 +295,20 @@ async function handle(request: Request): Promise<Response> {
       }
 
       if (!existing) {
+        // Temporary mode (owner 2026-12-16, her phone is lost; option "voice_lost_phone_notice" of the options center): every new
+        // call hears the notice and leaves a message, with no menu and no bot. The message is mailed by sendMessageToStudio in the
+        // LOST_PHONE_STAGE branch below; the call itself is listed in the "voice_call_alert_mail" mail by the scheduler.
+        let lostPhoneMode = false;
+        try {
+          lostPhoneMode = await (await import("@/lib/site-options.server")).isSiteOptionOn("voice_lost_phone_notice");
+        } catch (e) {
+          console.error("[SWEETBABY] lost-phone option read failed, normal greeting", e);
+        }
+        if (lostPhoneMode) {
+          const say = `${LOST_PHONE_NOTICE} ${LOST_PHONE_PROMPT}`;
+          await upsertVoiceSession(supabaseAdmin, { call_sid: callSid, from_number: callerPhone, messages: [{ role: "assistant", content: say }], stage: LOST_PHONE_STAGE });
+          return yemotSayAndListen(say);
+        }
         // Genuinely the first hit of the call — no session yet. If there's a
         // message waiting for this number (a booking confirmation/reminder
         // that was only "flash"-rung, not actually spoken, to avoid Yemot
@@ -334,6 +359,13 @@ async function handle(request: Request): Promise<Response> {
       const priorMessages = ((existing.messages as VoiceMessage[] | undefined) ?? []) as VoiceMessage[];
       const phone = existing.from_number || callerPhone;
       const existingStage = (existing as { stage?: string }).stage ?? "menu";
+
+      // Temporary lost-phone mode: ask once more, then say goodbye. The call is listed in the call-alert mail either way.
+      if (existingStage === LOST_PHONE_STAGE) {
+        if (priorMessages.length >= 2) return yemotSayAndHangup(LOST_PHONE_GOODBYE);
+        await upsertVoiceSession(supabaseAdmin, { call_sid: callSid, from_number: phone, messages: [...priorMessages, { role: "assistant", content: LOST_PHONE_REPROMPT }], stage: LOST_PHONE_STAGE });
+        return yemotSayAndListen(LOST_PHONE_REPROMPT);
+      }
 
       // A "dtmf"-mode no-AI booking question was read with
       // yemotSayAndListenTap, not yemotSayAndListen — falling through to the
@@ -429,6 +461,25 @@ async function handle(request: Request): Promise<Response> {
 
     const save = (messages: VoiceMessage[], newStage: string, draft?: DraftBooking | null) =>
       upsertVoiceSession(supabaseAdmin, { call_sid: callSid, from_number: phone, messages, stage: newStage, draft_booking: draft ?? null });
+
+    // Temporary lost-phone mode (see the first-hit branch): the caller's words are the message. Mail it, thank, hang up.
+    if (stage === LOST_PHONE_STAGE) {
+      if (!speech) {
+        // Only digits were pressed: same as silence (one more ask, then goodbye).
+        if (priorMessages.length >= 2) return yemotSayAndHangup(LOST_PHONE_GOODBYE);
+        await save([...priorMessages, { role: "assistant", content: LOST_PHONE_REPROMPT }], LOST_PHONE_STAGE);
+        return yemotSayAndListen(LOST_PHONE_REPROMPT);
+      }
+      if (speech.includes("יחידות") && speech.includes("זיהוי דיבור")) {
+        console.error(`[SWEETBABY] yemot speech-recognition units exhausted (lost-phone mode) — callSid=${callSid}`);
+        await save([...priorMessages, { role: "assistant", content: LOST_PHONE_NO_RECOGNITION }], LOST_PHONE_DONE_STAGE);
+        return yemotSayAndHangup(LOST_PHONE_NO_RECOGNITION);
+      }
+      const result = await sendMessageToStudio({ message: speech, callerPhone: phone, context: LOST_PHONE_MESSAGE_CONTEXT });
+      const text = result.emailed ? LOST_PHONE_THANKS : LEAVE_MESSAGE_EMAIL_FAILED_TEXT;
+      await save([...priorMessages, { role: "user", content: speech }, { role: "assistant", content: text }], LOST_PHONE_DONE_STAGE);
+      return yemotSayAndHangup(text);
+    }
 
     // Yemot sends its OWN error text in the `speech` field when the account
     // has no speech-recognition units left ("אין מספיק יחידות לשימוש בזיהוי
