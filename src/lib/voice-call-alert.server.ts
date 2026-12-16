@@ -6,8 +6,9 @@
 // stay in the database and the first run after the quiet stretch reports them (up to 72 hours back).
 import { isOwnerTestContact } from "@/lib/lead-exclusions";
 import { isQuietForMail } from "@/lib/mail-quiet-hours";
+import { isSchedulerQuietHour } from "@/lib/scheduler-quiet";
 import { hebrewDate } from "@/lib/hebrew-date";
-import { callAlertSubject, pickCallsToReport, renderCallAlertHtml, type VoiceSessionRow } from "@/lib/voice-call-alert";
+import { callAlertSubject, formatCallerPhone, pickCallsToReport, renderCallAlertHtml, type CallToReport, type VoiceSessionRow } from "@/lib/voice-call-alert";
 
 const TO = "m0548529277@gmail.com";
 const STATE_KEY = "voice_call_alert_state";
@@ -60,7 +61,57 @@ export async function runVoiceCallAlert(): Promise<Record<string, unknown>> {
   });
   if (!res.ok) return { sent: false, reason: "send_failed", count: calls.length };
 
-  const ids = [...reported, ...calls.map((c) => c.callSid)].slice(-KEEP_IDS);
-  await db.from("app_settings").upsert({ key: STATE_KEY, value: JSON.stringify({ at: new Date().toISOString(), from, ids }), updated_at: new Date().toISOString() });
+  await markReported(db, calls.map((c) => c.callSid), from);
   return { sent: true, count: calls.length };
+}
+
+type AlertState = { ids: string[]; from: string | null };
+
+async function readState(db: any): Promise<AlertState> {
+  const { data } = await db.from("app_settings").select("value").eq("key", STATE_KEY).maybeSingle();
+  try {
+    const v = JSON.parse(data?.value || "{}");
+    return {
+      ids: Array.isArray(v.ids) ? v.ids.filter((x: unknown) => typeof x === "string") : [],
+      from: typeof v.from === "string" ? v.from : null,
+    };
+  } catch {
+    return { ids: [], from: null };
+  }
+}
+
+/** Adds ids to the reported list. Re-reads first so a call marked by the live line a moment ago is not lost. */
+async function markReported(db: any, callSids: string[], fallbackFrom: string): Promise<void> {
+  const cur = await readState(db);
+  const ids = Array.from(new Set([...cur.ids, ...callSids])).slice(-KEEP_IDS);
+  await db.from("app_settings").upsert({ key: STATE_KEY, value: JSON.stringify({ at: new Date().toISOString(), from: cur.from ?? fallbackFrom, ids }), updated_at: new Date().toISOString() });
+}
+
+/**
+ * Called by the Yemot route on the FIRST hit of every new call (owner 2026-12-16: "a notification for every phone that calls, even
+ * without a message"): one mail at once with the caller's number. Best effort: any failure is swallowed (the quarter-hour job then
+ * reports the call), and the line never waits more than a few seconds for it. Not around Shabbat / holidays and not between 01:00
+ * and 07:00 (those calls are reported by the scheduled job in the first allowed run).
+ */
+export async function notifyCallStarted(callSid: string, rawPhone: string): Promise<void> {
+  try {
+    const { isSiteOptionOn } = await import("@/lib/site-options.server");
+    if (!(await isSiteOptionOn("voice_call_alert_mail"))) return;
+    if (isQuietForMail() || isSchedulerQuietHour()) return;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    const state = await readState(db);
+    if (state.ids.includes(callSid)) return;
+    const call: CallToReport = { callSid, phone: formatCallerPhone(rawPhone), at: new Date().toISOString(), leftMessage: false, spokeToBot: false };
+    const { sendGmailDetailed } = await import("@/integrations/google/gmail.server");
+    const res = await sendGmailDetailed({
+      to: TO,
+      subject: callAlertSubject([call]),
+      html: renderCallAlertHtml([call], (d) => hebrewDate(d), (phone) => isOwnerTestContact({ phone }), { instant: true }),
+      fromName: "Sweetbaby · קו הטלפון",
+    });
+    if (res.ok) await markReported(db, [callSid], call.at);
+  } catch (e) {
+    console.error("[SWEETBABY] instant call alert failed (the scheduled job will report the call)", e);
+  }
 }

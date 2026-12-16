@@ -124,11 +124,18 @@ export function callTimeLabel(iso: string, hebrewDateOf: (d: Date) => string): s
 }
 
 /** The mail body: one card per call, newest last. RTL, inline styles (the studio shell adds the signature). */
-export function renderCallAlertHtml(calls: CallToReport[], hebrewDateOf: (d: Date) => string, ownerNumber: (phone: string) => boolean = () => false): string {
+export function renderCallAlertHtml(
+  calls: CallToReport[],
+  hebrewDateOf: (d: Date) => string,
+  ownerNumber: (phone: string) => boolean = () => false,
+  opts: { instant?: boolean } = {},
+): string {
   const rows = calls
     .map((c) => {
       const wa = whatsappDigits(c.phone);
-      const note = c.leftMessage
+      const note = opts.instant
+        ? "השיחה נכנסה עכשיו. אם יושאר הודעה, היא תגיע במייל נפרד."
+        : c.leftMessage
         ? "השאיר/ה הודעה (ההודעה עצמה מגיעה במייל נפרד)"
         : c.spokeToBot
           ? "דיבר/ה עם הבוט"
@@ -145,6 +152,6 @@ ${wa ? `<div style="margin-top:8px"><a href="https://wa.me/${wa}" style="display
   return `<div dir="rtl" style="direction:rtl;text-align:right;font-family:Arial,sans-serif;max-width:620px;margin:auto">
 <p style="font-size:15px;color:#3e3029;margin:0 0 6px">${calls.length === 1 ? "נכנסה שיחה לקו הטלפון של הסטודיו:" : "נכנסו שיחות לקו הטלפון של הסטודיו:"}</p>
 ${rows}
-<p style="font-size:12px;color:#6b6b6b">המייל נשלח כל רבע שעה לכל היותר, אחרי שהשיחה הסתיימה, ולא בשבת ובחגים. אפשר לכבות אותו ב״מרכז אפשרויות״ בניהול.</p>
+<p style="font-size:12px;color:#6b6b6b">${opts.instant ? "המייל נשלח ברגע שהשיחה נכנסה, ולא בשבת ובחגים ולא בלילה (שיחות כאלה מדווחות בבוקר)." : "המייל נשלח כל רבע שעה לכל היותר, אחרי שהשיחה הסתיימה, ולא בשבת ובחגים."} אפשר לכבות אותו ב״מרכז אפשרויות״ בניהול.</p>
 </div>`;
 }

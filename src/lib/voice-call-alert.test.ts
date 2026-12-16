@@ -145,3 +145,18 @@ describe("mail", () => {
     expect(label).toContain("14:35");
   });
 });
+
+describe("instant call mail", () => {
+  test("says the call came in just now and does not claim that no message was left", () => {
+    const html = renderCallAlertHtml([{ callSid: "yemot:x", phone: "050-123-4567", at: "2026-12-16T13:05:00.000Z", leftMessage: false, spokeToBot: false }], () => "ז׳ בטבת", () => false, { instant: true });
+    expect(html).toContain("השיחה נכנסה עכשיו");
+    expect(html).not.toContain("לא השאיר/ה הודעה");
+    expect(html).toContain("050-123-4567");
+    expect(html).toContain("ברגע שהשיחה נכנסה");
+  });
+  test("keeps the batch wording when it is not instant", () => {
+    const html = renderCallAlertHtml([{ callSid: "yemot:x", phone: "050-123-4567", at: "2026-12-16T13:05:00.000Z", leftMessage: false, spokeToBot: false }], () => "ז׳ בטבת");
+    expect(html).toContain("לא השאיר/ה הודעה");
+    expect(html).toContain("כל רבע שעה");
+  });
+});

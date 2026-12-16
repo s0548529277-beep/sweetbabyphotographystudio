@@ -295,6 +295,14 @@ async function handle(request: Request): Promise<Response> {
       }
 
       if (!existing) {
+        // Owner 2026-12-16: a mail at once for EVERY new call with the caller's number (switch "voice_call_alert_mail"), also when
+        // nothing is left. Best effort and capped at 3.5 seconds so the line never waits for Gmail; the 15-minute job is the fallback.
+        try {
+          const { notifyCallStarted } = await import("@/lib/voice-call-alert.server");
+          await Promise.race([notifyCallStarted(callSid, callerPhone), new Promise<void>((resolve) => setTimeout(resolve, 3500))]);
+        } catch (e) {
+          console.error("[SWEETBABY] call alert hook failed", e);
+        }
         // Temporary mode (owner 2026-12-16, her phone is lost; option "voice_lost_phone_notice" of the options center): every new
         // call hears the notice and leaves a message, with no menu and no bot. The message is mailed by sendMessageToStudio in the
         // LOST_PHONE_STAGE branch below; the call itself is listed in the "voice_call_alert_mail" mail by the scheduler.
