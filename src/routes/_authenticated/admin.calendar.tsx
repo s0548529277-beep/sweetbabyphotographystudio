@@ -8,6 +8,7 @@ import { he } from "date-fns/locale";
 import { Camera, CalendarDays, Clock, Package, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AdminPageHeader, AdminCard, StatTile, EmptyState } from "@/components/admin/AdminUI";
+import { FamilyRoomBadge } from "@/components/admin/FamilyRoomBadge";
 
 export const Route = createFileRoute("/_authenticated/admin/calendar")({
   component: CalendarAdmin,
@@ -23,6 +24,9 @@ type Entry = {
   amount: number;
   start_time?: string | null;
   end_time?: string | null;
+  google_event_id?: string | null;
+  family_room_slots?: string | null;
+  family_room_booked_at?: string | null;
 };
 
 const toLocalKey = (d: Date) => {
@@ -42,7 +46,7 @@ function CalendarAdmin() {
     queryFn: async (): Promise<Entry[]> => {
       const [ordersRes, bookingsRes] = await Promise.all([
         supabase.from("orders").select("id,contact_name,contact_phone,status,total,session_date,scheduled_date,created_at"),
-        supabase.from("bookings").select("id,contact_name,contact_phone,status,price,session_date,start_time,end_time,created_at"),
+        supabase.from("bookings").select("id,contact_name,contact_phone,status,price,session_date,start_time,end_time,created_at,google_event_id,family_room_slots,family_room_booked_at"),
       ]);
       const orders: Entry[] = (ordersRes.data ?? []).map((o: any) => ({
         id: o.id,
@@ -63,6 +67,9 @@ function CalendarAdmin() {
         amount: Number(b.price ?? 0),
         start_time: b.start_time,
         end_time: b.end_time,
+        google_event_id: b.google_event_id,
+        family_room_slots: b.family_room_slots,
+        family_room_booked_at: b.family_room_booked_at,
       })).filter((e) => e.date);
       return [...bookings, ...orders];
     },
@@ -181,6 +188,21 @@ function CalendarAdmin() {
                           {e.start_time && <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" />{e.start_time}–{e.end_time}</span>}
                           {e.contact_phone && <span>{e.contact_phone}</span>}
                         </div>
+                        {e.kind === "booking" && (
+                          <div className="mt-1">
+                            <FamilyRoomBadge
+                              subject={{
+                                eventId: e.google_event_id,
+                                date: e.date,
+                                start: e.start_time,
+                                end: e.end_time,
+                                name: e.contact_name,
+                                cancelled: e.status === "cancelled",
+                                legacy: e,
+                              }}
+                            />
+                          </div>
+                        )}
                       </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-3">

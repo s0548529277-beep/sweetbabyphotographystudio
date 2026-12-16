@@ -33,6 +33,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { NEWBORN_TIMELINE_STEPS } from "@/lib/newborn-packages";
+import { FamilyRoomBadge } from "@/components/admin/FamilyRoomBadge";
+import { hubFamilyRoomSubject } from "@/lib/family-room-status";
 import { formatDateIL, whatsappLink } from "@/lib/client-management";
 import { heError } from "@/lib/he-errors";
 import { galleryProgress, type GalleryCounts } from "@/lib/gallery-progress";
@@ -368,6 +370,8 @@ export function NewbornHubCard({
         }
       />
 
+      <FamilyRoomBadge variant="line" block subject={hubFamilyRoomSubject(row)} className="mb-3" />
+
       {/* Orders mirrored from the photographer site have no contract of their own here (same rule as the contract chip). */}
       {!o.external_source && (
         <button
@@ -574,6 +578,8 @@ export function StudioHubCard({
             ? "השריון ביומן לא נוצר — נסי לשמור שוב"
             : "אין תאריך — הסטודיו עדיין לא משוריין"}
       </div>
+
+      <FamilyRoomBadge variant="line" block subject={hubFamilyRoomSubject(row)} className="mb-3" />
 
       {row.notes && (
         <p className="mb-3 whitespace-pre-line rounded-lg bg-blush/40 p-2 text-xs text-muted-foreground">
@@ -928,6 +934,7 @@ function MiniRow({
         <div className="text-xs text-muted-foreground" dir="ltr">
           {row.phone}
         </div>
+        <FamilyRoomBadge block subject={hubFamilyRoomSubject(row)} className="mt-1" />
       </div>
       <div className="flex shrink-0 items-center gap-1">
         <button
@@ -1095,6 +1102,7 @@ export function HubTableView({ rows }: { rows: HubRow[] }) {
                     <>
                       {formatDateIL(r.date)}
                       {r.time ? <span className="text-muted-foreground"> · {r.time}</span> : null}
+                      <FamilyRoomBadge block subject={hubFamilyRoomSubject(r)} className="mt-1" />
                     </>
                   ) : (
                     <span className="text-muted-foreground">טרם נקבע</span>

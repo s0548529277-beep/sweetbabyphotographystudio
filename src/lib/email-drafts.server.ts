@@ -29,6 +29,7 @@ import { buildDraftHtml, buildDraftText, type DraftBrand, type PriceList } from 
 import { CTA_URLS, buildDraftLook } from "./draft-look";
 import { chatLinkUrl } from "./orderSummary";
 import { parseFamilyRoomReply, hourlySlots } from "./family-room-reply";
+import { looksLikeRoomStatusMail } from "./family-room-ledger";
 import { SITE_INQUIRY_QUERY, SITE_INQUIRY_SUBJECT, customerEmailInNotice } from "./site-inquiry";
 import { LEAD_SUBJECT_HEADER, LEAD_THREAD_QUERY, effectiveSubject } from "./lead-thread";
 import { isOwnStudioAddress } from "./studio-addresses";
@@ -893,6 +894,13 @@ export async function runEmailDraftAssistant(
         const subj = g.gmailHeaderValue(full.payload?.headers, "Subject") || "";
         // The site's own client mails ("חדר המשפחה נקבע" / "חדר המשפחה — עדכון", copy to the studio = "from me") must never be read back as answers.
         if (/לצילום של מיכל/.test(subj) || /^\s*(Re:\s*)?חדר המשפחה\s*(נקבע|—|-)/i.test(subj) || /אישור הזמנה|תזכורת/.test(subj)) {
+          remember(`fr:${fm.id}`);
+          remember(`frm:${fm.id}`);
+          continue;
+        }
+        // Claude's summary mail of the automatic Yaner booking ("סיכום קביעת חדר סטודיו" + ROOM-STATUS lines) is read by the family-room
+        // ledger job (family-room-ledger.server.ts), which only shows the result in the admin. It must never be read here as a client answer.
+        if (looksLikeRoomStatusMail(subj, body)) {
           remember(`fr:${fm.id}`);
           remember(`frm:${fm.id}`);
           continue;

@@ -1,4 +1,4 @@
-import { familyRoomStatus } from "@/lib/family-room-status";
+import { FamilyRoomBadge } from "@/components/admin/FamilyRoomBadge";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -386,12 +386,22 @@ function OrdersAdmin() {
                     <td className="p-3 align-top">
                       {r.date ? new Date(r.date).toLocaleDateString("he-IL") : "—"}
                       {r.time && <span className="text-muted-foreground text-xs block" dir="ltr" style={{ textAlign: "right" }}>{r.time}</span>}
-                      {r.kind === "booking" && (() => {
-                        const fr = familyRoomStatus(r.raw ?? {});
-                        return fr ? (
-                          <span className={`text-xs block ${fr.kind === "none" ? "text-red-600" : fr.kind === "partial" ? "text-amber-700" : "text-[#6b8a63]"}`}>🛋 חדר משפחה: {fr.text}</span>
-                        ) : null;
-                      })()}
+                      {r.kind === "booking" && (
+                        <FamilyRoomBadge
+                          variant="line"
+                          block
+                          className="mt-1"
+                          subject={{
+                            eventId: r.raw?.google_event_id,
+                            date: r.raw?.session_date ?? r.date,
+                            start: r.raw?.start_time,
+                            end: r.raw?.end_time,
+                            name: r.raw?.contact_name,
+                            cancelled: r.status === "cancelled",
+                            legacy: r.raw,
+                          }}
+                        />
+                      )}
                     </td>
                     <td className="p-3 align-top font-display text-peach-deep whitespace-nowrap">₪{r.total.toFixed(0)}</td>
                     <td className="p-3 align-top">

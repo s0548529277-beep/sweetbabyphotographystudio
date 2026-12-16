@@ -90,7 +90,7 @@ async function runAllJobs(source: SchedulerSource): Promise<Response> {
   await stamp("scheduler_last_call", now);
   if (source === "db") await stamp("scheduler_last_db_call", now);
 
-  const [followUpDigest, bookings, orders, pendingPhoneCalls, pendingPropsCalls, proofReminders, abandonedHolds, propsHolds, pendingPassApprovals, dataBackup, recurringExpenses, outdoorStylingCallReminders, clientManagement, emailDrafts, postSessionThanks, unfinishedBookings, preSessionReminders, whatsappUnanswered, leadHygiene, voiceCallAlert] = await Promise.all([
+  const [followUpDigest, bookings, orders, pendingPhoneCalls, pendingPropsCalls, proofReminders, abandonedHolds, propsHolds, pendingPassApprovals, dataBackup, recurringExpenses, outdoorStylingCallReminders, clientManagement, emailDrafts, postSessionThanks, unfinishedBookings, preSessionReminders, whatsappUnanswered, leadHygiene, voiceCallAlert, familyRoomLedger] = await Promise.all([
     // Hourly "who to call back and why" summary mail — see follow-up-digest.server.ts.
     safe("followUpDigest", async () => (await import("@/lib/follow-up-digest.server")).runHourlyFollowUpDigest()),
     safe("bookings", () => runDueBookingReminders()),
@@ -122,11 +122,14 @@ async function runAllJobs(source: SchedulerSource): Promise<Response> {
     safe("leadHygiene", async () => (await import("@/lib/lead-notice-cleanup.server")).runLeadHygiene()),
     // Mail with the caller's number for every call that came in to the phone line (owner 2026-12-16, switch "voice_call_alert_mail").
     safe("voiceCallAlert", async () => (await import("@/lib/voice-call-alert.server")).runVoiceCallAlert()),
+    // Reads Claude's "סיכום קביעת חדר סטודיו" mails (ROOM-STATUS lines) into the family-room ledger shown in the admin (owner 2026-12-16).
+    // Reads only, never mails anyone — see family-room-ledger.ts / docs/family-room-status-mail.md.
+    safe("familyRoomLedger", async () => (await import("@/lib/family-room-ledger.server")).runFamilyRoomLedgerSync()),
   ]);
   // Heartbeat: lets the admin dashboard warn when the scheduler stops calling this route.
   await stamp("scheduler_last_run", new Date().toISOString());
   await stamp("scheduler_last_errors", JSON.stringify({ at: new Date().toISOString(), errors }));
-  return json(200, { source, followUpDigest, bookings, orders, pendingPhoneCalls, pendingPropsCalls, proofReminders, abandonedHolds, propsHolds, pendingPassApprovals, dataBackup, recurringExpenses, outdoorStylingCallReminders, clientManagement, emailDrafts, postSessionThanks, unfinishedBookings, preSessionReminders, whatsappUnanswered, leadHygiene, voiceCallAlert });
+  return json(200, { source, followUpDigest, bookings, orders, pendingPhoneCalls, pendingPropsCalls, proofReminders, abandonedHolds, propsHolds, pendingPassApprovals, dataBackup, recurringExpenses, outdoorStylingCallReminders, clientManagement, emailDrafts, postSessionThanks, unfinishedBookings, preSessionReminders, whatsappUnanswered, leadHygiene, voiceCallAlert, familyRoomLedger });
 }
 
 export const Route = createFileRoute("/api/send-booking-reminders")({

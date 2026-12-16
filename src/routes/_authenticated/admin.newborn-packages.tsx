@@ -120,6 +120,8 @@ import {
   generalServiceLabel,
 } from "@/components/client-hub/HubViews";
 import { OutdoorOrderDialog, StudioOrderDialog, type ClientPrefill } from "@/components/client-hub/HubDialogs";
+import { FamilyRoomBadge } from "@/components/admin/FamilyRoomBadge";
+import { hubFamilyRoomSubject } from "@/lib/family-room-status";
 import { GeneralClientDialog } from "@/components/client-hub/GeneralClientDialog";
 import { OutdoorPackageTypesSection } from "@/components/client-hub/OutdoorPackageTypes";
 
@@ -1429,6 +1431,11 @@ function NewbornTableView({ rows }: { rows: OrderRow[] }) {
                       {o.session_time ? (
                         <span className="text-muted-foreground"> · {o.session_time}</span>
                       ) : null}
+                      <FamilyRoomBadge
+                        block
+                        className="mt-1"
+                        subject={hubFamilyRoomSubject({ kind: "newborn", name: o.contact_name, date: o.session_date, raw: o })}
+                      />
                     </>
                   ) : (
                     <span className="text-muted-foreground">טרם נקבע</span>

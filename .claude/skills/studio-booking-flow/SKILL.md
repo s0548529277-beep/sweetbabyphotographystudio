@@ -20,6 +20,7 @@ description: זרימת הזמנת סטודיו ואביזרים באתר — ש
 ## חדר משפחה
 - ללא תוספת, ללא התחייבות; נקבע ידנית בחינם במרכז יאנר, בית שמש (האזור האישי של בעלה של מיכל, מחובר אצלה ב-Chrome). **אם החדר תפוס — גם בשם מיכל — זה "אין חדר" בשעה ההיא**; חלקית פנוי = רק השעות הפנויות.
 - מחכים לתשובה שנכנסת כמייל (נושא "אישור חדר משפחה" / "חדר משפחה לא נקבע", או טקסט חופשי "קבעתי" מנתנאל — `family-room-reply.ts`) — האתר שומר את השעות ב-`bookings.family_room_slots`; מוצג ללקוחה ולאדמין (נקבע לשעות / חלקית / לא נקבע, `family-room-status.ts`).
+- **סטטוס חדר בניהול (מ-16.12.2026):** המשימה של Claude שולחת מייל "סיכום קביעת חדר סטודיו" מ-m0548529277@gmail.com אל עצמו, ובסופו שורות מכונה `ROOM-STATUS event=… status=BOOKED|NOT_BOOKED start=… end=… slots=… reason=…` (ואופציונלית `name="…" note="…"`). האתר קורא אותן כל 15 דקות (`family-room-ledger.server.ts`, שומר ב-`app_settings.family_room_ledger`) ומציג בניהול בלבד: **נקבע** / **נקבע חלקית** / **לא נקבע** (+סיבה, ורוד בולט) / **טרם נבדק** (אירוע עתידי בלי שורה), להזמנות סטודיו, ניו-בורן בסטודיו וחבילת סטודיו מותאמת (`FamilyRoomBadge`, `resolveFamilyRoom`). לא נשלח מייל ללקוחה ולא נחשף קוד דלת. התאמה: לפי מזהה אירוע + חלון זהה; אירוע שהוזז חוזר ל"טרם נבדק" עד מייל חדש. **החוזה המלא, דוגמאות ונוסח להדבקה בפרומפט: `docs/family-room-status-mail.md`** — לא לשנות את הפורמט בלי לעדכן את שני הצדדים (המשימה והפונקציה `parseRoomStatusMail`).
 - מייל ללקוחה על תוצאת החדר: **כבוי באתר** (`FAMILY_ROOM_SITE_MAIL_ENABLED=false`) כדי למנוע כפילות; יוצא ממשימה מתוזמנת של Claude מהיומן (כל שעה, ראשון–שישי). לצילום של מיכל עצמה ("ניו-בורן · …" ובכלל כל צילום שלה ביומן הסטודיו) — מייל **רק למיכל**, לא ללקוחה.
 - קוד הכניסה (`FAMILY_ROOM_DOOR_CODE`) רק במייל אחרי שהחדר אושר לשעות.
 
@@ -38,4 +39,4 @@ description: זרימת הזמנת סטודיו ואביזרים באתר — ש
 - אין "החזר" מקדמה; ביטול — `studio-prices-rules`.
 
 ## איפה זה חי
-- **Claude:** סקיל זה. **האתר:** `bookings.functions.ts`, `orders.functions.ts`, `order-edit.functions.ts`, `orderSummary.ts`, `email-drafts.server.ts` (קליטת מיילי חדר משפחה), `studio-intake.functions.ts`.
+- **Claude:** סקיל זה. **האתר:** `bookings.functions.ts`, `orders.functions.ts`, `order-edit.functions.ts`, `orderSummary.ts`, `email-drafts.server.ts` (קליטת מיילי חדר משפחה, הנתיב הישן), `family-room-ledger.ts` / `.server.ts` / `family-room-status.ts` (סטטוס חדר מהמייל המסכם), `studio-intake.functions.ts`.
