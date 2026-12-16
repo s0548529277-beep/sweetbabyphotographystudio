@@ -73,6 +73,7 @@ import {
 } from "@/lib/birthBasketInfo";
 import { PAGE_IMAGE_KEYS, resolveGalleryImages } from "@/lib/page-images";
 import { heError } from "@/lib/he-errors";
+import { optionalEmailField, requiredEmailField } from "@/lib/clean-email";
 
 const STUDIO_EMAIL = "m0548529277@gmail.com";
 // Michal's own address for anything photography-specific (this contract
@@ -473,7 +474,7 @@ const createSchema = z.object({
   addon_ids: z.array(z.string()).default([]),
   contact_name: z.string().trim().min(1).max(120),
   contact_phone: z.string().trim().min(5).max(40),
-  contact_email: z.string().trim().email().max(160).optional().or(z.literal("")).nullable(),
+  contact_email: optionalEmailField,
   session_date: z.string().min(10).max(10).optional().nullable(), // "YYYY-MM-DD"
   session_time: z
     .string()
@@ -683,15 +684,7 @@ const updateContactSchema = z.object({
   id: z.string().uuid(),
   contact_name: z.string().trim().min(1).max(120).optional(),
   contact_phone: z.string().trim().min(5).max(40).optional(),
-  contact_email: z
-    .string()
-    .trim()
-    .email()
-    .max(160)
-    .optional()
-    .or(z.literal(""))
-    .nullable()
-    .optional(),
+  contact_email: optionalEmailField,
   session_date: z.string().min(10).max(10).optional().nullable(),
   session_time: z
     .string()
@@ -2256,7 +2249,7 @@ export const requestBirthBasketInterest = createServerFn({ method: "POST" })
       .object({
         name: z.string().min(1, "נא למלא שם"),
         phone: z.string().min(1, "נא למלא טלפון"),
-        email: z.string().email("נא למלא מייל תקין"),
+        email: requiredEmailField,
         wants_album: z.boolean().optional().default(false),
       })
       .parse(d),

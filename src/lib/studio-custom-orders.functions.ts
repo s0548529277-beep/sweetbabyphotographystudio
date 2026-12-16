@@ -14,6 +14,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { heError } from "@/lib/he-errors";
+import { optionalEmailField } from "@/lib/clean-email";
 
 async function assertAdmin(supabase: any, userId: string) {
   const { data } = await supabase.from("user_roles").select("role").eq("user_id", userId);
@@ -209,7 +210,7 @@ const baseFields = {
   total_price: z.number().min(0).max(1_000_000).default(0),
   contact_name: z.string().trim().min(1).max(120),
   contact_phone: z.string().trim().min(5).max(40),
-  contact_email: z.string().trim().email().max(160).optional().or(z.literal("")).nullable(),
+  contact_email: optionalEmailField,
   session_date: z.string().length(10).optional().nullable(), // YYYY-MM-DD
   session_time: z
     .string()

@@ -7,6 +7,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import { newContractToken } from "@/lib/contract-token";
 import { heError } from "@/lib/he-errors";
+import { requiredEmailField } from "@/lib/clean-email";
 
 export const WORKFLOW_STAGES = ["booked", "date_confirmed", "proofs_ready", "edited_uploaded", "album_published"] as const;
 export type WorkflowStage = (typeof WORKFLOW_STAGES)[number];
@@ -187,7 +188,7 @@ export const startManualPhotoWorkflow = createServerFn({ method: "POST" })
   });
 
 const createClientSchema = z.object({
-  email: z.string().email(),
+  email: requiredEmailField,
   name: z.string().max(120).optional(),
   phone: z.string().max(40).optional(),
   sessionDate: z.string().max(10).optional(), // yyyy-mm-dd
