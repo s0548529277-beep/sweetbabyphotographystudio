@@ -14,6 +14,7 @@ import {
   checkQuickUpload,
   checkStepMedia,
   compactForSave,
+  interleavePhotoLists,
   mediaInfo,
   mergePhotoLists,
   mergeWithDefaults,
@@ -28,6 +29,8 @@ import {
   type QuickButtonsState,
 } from "./whatsapp-quick-buttons";
 import {
+  INSPIRATION_SOURCE_TOPICS,
+  INSPIRATION_TOPIC,
   QUICK_BUTTON_DEFAULTS,
   QUICK_SITE_ORIGIN,
   QUICK_TOPIC_IDS,
@@ -89,7 +92,19 @@ export async function saveQuickButtons(raw: unknown): Promise<SaveResult> {
  * site, then the files shipped with the site. Every source is best effort: a failed read leaves that source out.
  */
 export async function loadTopicPhotoMap(topics: readonly string[], limit: number = QUICK_LIMITS.topicPhotos): Promise<Record<string, string[]>> {
-  const wanted = Array.from(new Set(topics.filter(Boolean)));
+  const asked = Array.from(new Set(topics.filter(Boolean)));
+  const out: Record<string, string[]> = {};
+  if (!asked.length) return out;
+  const plain = asked.filter((t) => t !== INSPIRATION_TOPIC);
+  const wantsInspiration = asked.includes(INSPIRATION_TOPIC);
+  // "השראה" is built from the six categories: the first photo of each, then the second of each, and so on (never a private gallery).
+  const categories = await loadCategoryPhotos(wantsInspiration ? Array.from(new Set([...plain, ...INSPIRATION_SOURCE_TOPICS])) : plain, limit);
+  for (const t of plain) out[t] = categories[t] ?? [];
+  if (wantsInspiration) out[INSPIRATION_TOPIC] = interleavePhotoLists(INSPIRATION_SOURCE_TOPICS.map((t) => categories[t] ?? []), limit);
+  return out;
+}
+
+async function loadCategoryPhotos(wanted: readonly string[], limit: number): Promise<Record<string, string[]>> {
   const out: Record<string, string[]> = {};
   if (!wanted.length) return out;
 

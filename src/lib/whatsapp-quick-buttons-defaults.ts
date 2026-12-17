@@ -42,10 +42,16 @@ export const TOPIC_STATIC_PHOTOS: Record<string, string[]> = {
     "duvet-04-face-to-face",
   ].map((n) => `/lifestyle/photos/${n}.jpg`),
   smash: [1, 2, 3, 4].map((n) => `/email/smash-photo-${n}.jpg`),
-  // "תמונות השראה": put the files in public/whatsapp-inspiration/ and list their paths here (one line each); the topic and its
-  // default button below appear by themselves as soon as the list is not empty.
-  inspiration: [],
 };
+
+/**
+ * "תמונות השראה" is not a gallery of its own: it is the public photos of the categories below, mixed by turns (the first photo of
+ * every category, then the second of every category, and so on, up to ten), so one press shows the range of the work. The server
+ * builds it from the category lists (whatsapp-quick-buttons.server.ts), so it follows the galleries and the sets she chose in
+ * /admin/email-photos by itself and never reads a client's private gallery.
+ */
+export const INSPIRATION_TOPIC = "inspiration";
+export const INSPIRATION_SOURCE_TOPICS = ["newborn", "lifestyle", "halaka", "smash", "outdoor", "studio"] as const;
 
 /** The public galleries (page_images pages) that feed a category, in order. Hidden and configuration rows are never used. */
 export const TOPIC_PAGE_SOURCES: Record<string, string[]> = {
@@ -68,7 +74,7 @@ const SHORT: Record<PhotoTopic, string> = {
 /** The categories a photos button can use, in the order of the default buttons. */
 export const QUICK_TOPICS: Array<{ id: string; label: string }> = [
   ...(["newborn", "lifestyle", "halaka", "smash", "outdoor", "studio"] as PhotoTopic[]).map((id) => ({ id, label: SHORT[id] })),
-  ...(TOPIC_STATIC_PHOTOS.inspiration.length ? [{ id: "inspiration", label: "השראה" }] : []),
+  { id: INSPIRATION_TOPIC, label: "השראה" },
 ];
 
 export const QUICK_TOPIC_IDS: string[] = QUICK_TOPICS.map((t) => t.id);
@@ -127,9 +133,8 @@ function buildDefaults(): QuickButton[] {
   (["newborn", "lifestyle", "halaka", "smash", "outdoor", "studio"] as PhotoTopic[]).forEach((topic, i) =>
     out.push({ id: `photos-${topic}`, label: `תמונות ${SHORT[topic]}`, kind: "photos", group: "photos", enabled: true, order: (i + 1) * 10, builtin: true, topic }),
   );
-  if (TOPIC_STATIC_PHOTOS.inspiration.length) {
-    out.push({ id: "photos-inspiration", label: "תמונות השראה", kind: "photos", group: "photos", enabled: true, order: 70, builtin: true, topic: "inspiration" });
-  }
+  // Inspiration: a mix of every category (always there, it needs no files of its own).
+  out.push({ id: "photos-inspiration", label: "תמונות השראה", kind: "photos", group: "photos", enabled: true, order: 70, builtin: true, topic: INSPIRATION_TOPIC });
 
   // Videos (the files are shipped with the site in public/whatsapp-videos/).
   out.push(video("video-lifestyle", "סרטון לייף סטייל", "lifestyle.mp4", 10));

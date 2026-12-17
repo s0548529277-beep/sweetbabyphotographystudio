@@ -14,6 +14,7 @@ import {
   differsFromDefault,
   emptyButton,
   groupsWithButtons,
+  interleavePhotoLists,
   isHttpsUrl,
   isImageHttpsUrl,
   makeCustomId,
@@ -318,6 +319,21 @@ describe("the sending plan", () => {
     expect(mergePhotoLists([[photo(1), photo(2)], [photo(2), photo(3)], ["/rel.jpg"]], 3)).toEqual([photo(1), photo(2), photo(3)]);
     expect(mergePhotoLists([[photo(1), photo(2), photo(3)]], 2)).toHaveLength(2);
     expect(mergePhotoLists([])).toEqual([]);
+  });
+  test("interleavePhotoLists: the first photo of every list, then the second of every list, one of each, at most the limit", () => {
+    const a = [photo(1), photo(2), photo(3)];
+    const b = [photo(11), photo(12)];
+    const c = [photo(21)];
+    expect(interleavePhotoLists([a, b, c], 10)).toEqual([photo(1), photo(11), photo(21), photo(2), photo(12), photo(3)]);
+    expect(interleavePhotoLists([a, b, c], 4)).toEqual([photo(1), photo(11), photo(21), photo(2)]);
+    // an empty list is skipped, a photo that is in two lists is taken once (from the first list), non-pictures are left out
+    expect(interleavePhotoLists([[], [photo(1), photo(2)], [photo(1), "https://a.example.com/x.webp", "/rel.jpg", photo(3)]], 10)).toEqual([photo(1), photo(2), photo(3)]);
+    expect(interleavePhotoLists([])).toEqual([]);
+    expect(interleavePhotoLists([[], []])).toEqual([]);
+    // the default limit is the ten of a send
+    const many = Array.from({ length: 6 }, (_, i) => Array.from({ length: 5 }, (_, j) => photo(100 * i + j)));
+    expect(interleavePhotoLists(many)).toHaveLength(QUICK_LIMITS.topicPhotos);
+    expect(interleavePhotoLists(many).slice(0, 6)).toEqual(many.map((l) => l[0]));
   });
   test("resolveMediaUrl: https as is, a site path made absolute, a storage path signed", async () => {
     const sign = async (p: string) => `https://signed.example.com/${p}?t=1`;

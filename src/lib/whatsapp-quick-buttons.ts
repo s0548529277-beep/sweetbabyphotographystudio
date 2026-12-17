@@ -558,6 +558,27 @@ export function mergePhotoLists(lists: ReadonlyArray<ReadonlyArray<string>>, lim
 }
 
 /**
+ * Mixes several photo lists into ONE list by turns: the first photo of every list, then the second of every list, and so on
+ * (a "photos of every category" button). Only https jpg / png addresses, each address once (a photo that sits in two lists is
+ * taken from the first list it appears in), a list that runs out is skipped, at most `limit`.
+ */
+export function interleavePhotoLists(lists: ReadonlyArray<ReadonlyArray<string>>, limit: number = QUICK_LIMITS.topicPhotos): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  const longest = lists.reduce((n, l) => Math.max(n, l.length), 0);
+  for (let i = 0; i < longest; i++) {
+    for (const list of lists) {
+      const u = list[i];
+      if (u === undefined || !isImageHttpsUrl(u) || seen.has(u)) continue;
+      seen.add(u);
+      out.push(u);
+      if (out.length >= limit) return out;
+    }
+  }
+  return out;
+}
+
+/**
  * What one press sends, in order. `topicPhotoUrls` are the https photos of the button's category (the caller reads them
  * from the site's photo sets and galleries). Photos: her own list when she chose one, else up to 10 of the category. Every
  * photo is its own image message and only the first carries the caption. Returns {error} (Hebrew) when there is nothing to send.

@@ -7,6 +7,8 @@ import { BIRTH_BASKET_FORM_URL } from "./email-draft-design";
 import { PRICE_LIST_IMAGE_IDS, priceListImageLabel, priceListImagePath } from "./price-list-images";
 import { PHOTO_TOPICS } from "./price-list-photos";
 import {
+  INSPIRATION_SOURCE_TOPICS,
+  INSPIRATION_TOPIC,
   QUICK_BUTTON_DEFAULTS,
   QUICK_IMAGE_PRESETS,
   QUICK_TOPICS,
@@ -85,7 +87,8 @@ describe("the studio defaults", () => {
     for (const p of PHOTO_TOPICS) expect(QUICK_TOPIC_IDS).toContain(p.id);
   });
   test("every category has a public source: a gallery page or files shipped with the site; shipped files exist", () => {
-    for (const t of QUICK_TOPIC_IDS) expect((TOPIC_PAGE_SOURCES[t]?.length ?? 0) + (TOPIC_STATIC_PHOTOS[t]?.length ?? 0)).toBeGreaterThan(0);
+    // the inspiration mix has no source of its own: it is built from the six categories, each of which has one
+    for (const t of QUICK_TOPIC_IDS.filter((x) => x !== INSPIRATION_TOPIC)) expect((TOPIC_PAGE_SOURCES[t]?.length ?? 0) + (TOPIC_STATIC_PHOTOS[t]?.length ?? 0)).toBeGreaterThan(0);
     for (const [topic, files] of Object.entries(TOPIC_STATIC_PHOTOS)) {
       for (const f of files) expect([topic, f, existsSync(new URL(`../../public${f}`, import.meta.url))]).toEqual([topic, f, true]);
       expect(new Set(files).size).toBe(files.length);
@@ -104,10 +107,12 @@ describe("the studio defaults", () => {
       expect([file, existsSync(new URL(`../../public${file}`, import.meta.url))]).toEqual([file, true]);
     }
   });
-  test("no empty buttons: the inspiration button appears only when its files are set", () => {
-    expect(byId.has("photos-inspiration")).toBe(false);
-    expect(TOPIC_STATIC_PHOTOS.inspiration).toEqual([]);
-    expect(QUICK_TOPIC_IDS).not.toContain("inspiration");
+  test("the inspiration button is always there: a mix of the public photos of the six categories, with no files of its own", () => {
+    expect(byId.get("photos-inspiration")).toMatchObject({ kind: "photos", group: "photos", label: "תמונות השראה", topic: INSPIRATION_TOPIC, enabled: true, builtin: true, order: 70 });
+    expect(QUICK_TOPIC_IDS).toContain(INSPIRATION_TOPIC);
+    expect(TOPIC_STATIC_PHOTOS[INSPIRATION_TOPIC]).toBeUndefined();
+    expect([...INSPIRATION_SOURCE_TOPICS]).toEqual(["newborn", "lifestyle", "halaka", "smash", "outdoor", "studio"]);
+    for (const t of INSPIRATION_SOURCE_TOPICS) expect(QUICK_TOPIC_IDS).toContain(t);
   });
   test("the two site links are https with one short neutral sentence", () => {
     expect(byId.get("link-studio")).toMatchObject({ kind: "link", url: "https://sweetbabyphoto.shop" });
