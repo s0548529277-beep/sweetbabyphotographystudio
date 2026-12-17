@@ -19,12 +19,17 @@
 //  - Leumit Gold (official page): recovery nights for a mother are NOT charged to the pregnancy package (so they do not lower the basket).
 //  - Clalit Platinum, Leumit Gold, Meuhedet Shia: secondary sources only (comparison sites): the same shape, 75%, up to 4 pregnancies.
 //
-// The ASSUMPTIONS that are not in the prospectus (and are waiting for Shulamit's answers, see the questions in AGENTS.md):
-//  - a service that already used the basket lowers it by the amount the kupa refunded for it (the customer types it, or a fixed amount
-//    is set); backed by Maccabi's official page, not yet by Clalit's or Leumit's own pages;
-//  - receipts for a partial redemption scale in the same ratio as the full one (receiptsForFull / basket);
-//  - the credit is the rate times the amount redeemed.
-// The page therefore says the result is an estimate and that the exact numbers are set with Shulamit.
+// CONFIRMED BY SHULAMIT (her mails of 2026-12-17, 13:38 and 13:50 Israel):
+//  - the numbers of the day per kupa (see DEFAULT_CALC_CONFIG), Meuhedet she does not handle;
+//  - a service that already used the basket lowers it by what the kupa refunded for it (a doula leaves almost nothing);
+//  - the receipts are always the basket plus a third, because the kupa refunds 75% of what is written on the receipt, also for a partial basket
+//    (so receipts for a partial redemption scale in the same ratio as the full one: receiptsForFull / basket);
+//  - the customer writes what the kupa refunded; if she has no refund yet it is 75% of the receipt;
+//  - Clalit and Maccabi: a prep course comes out of the basket; Leumit: the first one sits outside the basket (about 400), a second one,
+//    after a course was already redeemed outside the basket in the past, comes only out of the basket;
+//  - she consults face to face, usually in a fixed list of places (CONSULTATION_PLACES).
+// STILL ASSUMED (not asked): the credit is the rate times the amount redeemed (Shulamit's own "credit" figures 1,190 / 1,180 / 1,175 are
+// the same, rounded). The page says the result is an estimate and that the exact numbers are set with Shulamit.
 //
 // 2026-12-17 (owner: "התשובה היא לא ב-100%" + Shulamit's own list of what she asks a customer):
 //  - the result is shown as an estimate, NOT 100% exact (ESTIMATE_NOTE), on the page and in the WhatsApp text;
@@ -92,14 +97,18 @@ export const CALC_SETTING_KEY = "birth_basket_calc";
 
 export const DEFAULT_CALC_CONFIG: CalcConfig = {
   kupot: {
+    // Shulamit, 2026-12-17 13:38 ("כללית היום", etc.). Her own figures: Clalit 2,376 / 3,175 (difference she wrote: 800), Leumit 2,360 / 3,150
+    // (790), Maccabi 2,350 / 3,150 (800). They change during the year (Jan 2026 and Jul 2026 files differed), so check again before the new year.
     maccabi: { basket: 2350, receiptsForFull: 3150 },
-    clalit: { basket: 2350, receiptsForFull: 3150 },
-    leumit: { basket: 2350, receiptsForFull: 3150 },
+    clalit: { basket: 2376, receiptsForFull: 3175 },
+    leumit: { basket: 2360, receiptsForFull: 3150 },
   },
   minPartial: 1000,
   services: [
     { id: "doula", label: "דולה", amount: null },
     // Shulamit (2026-12-17): in Leumit a prep course outside the basket is about 400; what is paid above that usually comes off the basket.
+    // Clalit and Maccabi: the course comes out of the basket. In Leumit, whoever already redeemed a course outside the basket in the past has the
+    // whole new course taken off the basket (CalcInput.used[id].outsideUsedBefore).
     { id: "prep_course", label: "קורס הכנה ללידה פרטי", amount: null, outsideBasket: { leumit: 400 } },
     // Maccabi: recovery nights (births 1-3) come out of the package cap. Leumit's own page: not charged to the package.
     { id: "recovery", label: "הבראה אחרי לידה (חופשה, מלונית)", amount: null, exemptKupot: ["leumit"] },
@@ -186,7 +195,7 @@ export function sanitizeCalcConfig(raw: unknown): CalcConfig {
 export type CalcInput = {
   kupa: KupaChoice | null;
   /** Per service id: did she use it, and (for a service without a fixed amount) the amount the kupa refunded. */
-  used: Record<string, { used: boolean; amount?: number | string }>;
+  used: Record<string, { used: boolean; amount?: number | string; /** She already redeemed this service outside the basket in the past (Leumit course): no allowance now. */ outsideUsedBefore?: boolean }>;
   /** In how many EARLIER pregnancies she already redeemed the pregnancy-and-birth package of her kupa (0 = none, or not sure). */
   previousRedeemed?: number;
   /** A multiple pregnancy (twins or more): the kupot double the basket, so this one is worked out personally. */
@@ -197,6 +206,8 @@ export type CalcInput = {
   city?: string;
   /** ...and who sent her (it tells which advertising works). */
   source?: string;
+  /** The supplementary insurance in her kupa: the highest tier (Maccabi Sheli / Leumit Gold / Clalit Platinum, TOP_INSURANCE) or another one. */
+  insurance?: "top" | "other";
 };
 
 export type CalcResult =
@@ -246,7 +257,7 @@ export function priorAmount(
   if (!entry?.used) return 0;
   const a = service.amount ?? money(entry.amount, 0);
   // the part of the service that sits outside the basket in this kupa does not lower it
-  const outside = kupa ? (service.outsideBasket?.[kupa as KupaId] ?? 0) : 0;
+  const outside = kupa && !entry.outsideUsedBefore ? (service.outsideBasket?.[kupa as KupaId] ?? 0) : 0;
   return Math.min(basket, Math.max(0, a - outside));
 }
 
@@ -320,6 +331,18 @@ export const BIRTH_BASKET_CALC_URL = "https://sweetbabyphoto.shop/birth-basket-c
 /** Said next to every result (owner, 2026-12-17): the numbers are an estimate, not 100% exact. */
 export const ESTIMATE_NOTE = "זו הערכה בלבד ולא מדויקת ב-100%. את המספרים הסופיים קובעת שולמית מול הקופה.";
 
+/** The kupa refunds 75% of what is written on the receipt (Shulamit, 2026-12-17: "קבלה של 800, תקבל מזה 600"). */
+export const RECEIPT_REFUND_RATE = 0.75;
+export const REFUND_FROM_RECEIPT_HINT = `אם עוד לא קיבלת החזר, הקופה מחזירה ${Math.round(RECEIPT_REFUND_RATE * 100)}% מהסכום שרשום בקבלה (למשל על קבלה של ${shekel(800)} מחזירים ${shekel(800 * RECEIPT_REFUND_RATE)}).`;
+
+/** Where Shulamit usually consults (face to face; she writes: "if a group forms, more places are possible, without commitment"). */
+export const CONSULTATION_PLACES = ["ירושלים", "בני ברק", "מודיעין עילית", "אלעד", "בית שמש", "רכסים", "עפולה", "ביתר"];
+export const CONSULTATION_PLACES_NOTE = `הייעוץ אצל שולמית הוא פרונטלי, לא בטלפון. המקומות הרגילים שלה: ${CONSULTATION_PLACES.slice(0, -1).join(", ")} ו${CONSULTATION_PLACES[CONSULTATION_PLACES.length - 1]}. אם מתגבשת קבוצה אפשר גם במקומות אחרים, בלי התחייבות.`;
+
+/** The highest supplementary insurance of each kupa (Shulamit's table column "ביטוח הכי גבוה"). */
+export const TOP_INSURANCE: Record<KupaId, string> = { maccabi: "מכבי שלי", clalit: "כללית פלטינום", leumit: "לאומית זהב" };
+export const topInsuranceLabel = (kupa: KupaChoice | null | undefined): string => (kupa && kupa in TOP_INSURANCE ? TOP_INSURANCE[kupa as KupaId] : "");
+
 /** The births a customer can pick (5 = five or more). */
 export const BIRTH_NUMBERS = [1, 2, 3, 4, 5];
 export const birthNumberLabel = (n: number): string => (n >= BIRTH_NUMBERS[BIRTH_NUMBERS.length - 1] ? "5 ומעלה" : String(n));
@@ -333,6 +356,8 @@ export const cleanFreeText = (v: unknown, max = 60): string =>
 /** The lines of the WhatsApp text that carry what Shulamit asks first (only what the customer filled in). */
 function intakeLines(input: CalcInput): string[] {
   const out: string[] = [];
+  if (input.insurance === "top" && topInsuranceLabel(input.kupa)) out.push(`הביטוח המשלים שלי: ${topInsuranceLabel(input.kupa)}`);
+  else if (input.insurance === "other" && topInsuranceLabel(input.kupa)) out.push("הביטוח המשלים שלי: אחר (לא הגבוה ביותר)");
   const n = Math.floor(Number(input.birthNumber) || 0);
   if (n >= 1) out.push(`זו לידה מספר ${birthNumberLabel(n)}${birthNeedsBasketCheck(n) ? " (אשמח שתבדקו שהסל עדיין קיים)" : ""}`);
   const city = cleanFreeText(input.city);

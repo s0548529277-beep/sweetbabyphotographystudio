@@ -85,9 +85,10 @@ const MEETING_ITEMS = [
 ];
 
 const KUPOT = [
-  { name: "קופת חולים לאומית", basket: 2350, receipts: 3150, pay: 3150, refund: 2350, diff: 800 },
+  // Shulamit's own figures of 2026-12-17 (they change during the year; Clalit's difference is the one she wrote, 800)
+  { name: "קופת חולים לאומית", basket: 2360, receipts: 3150, pay: 3150, refund: 2360, diff: 790 },
   { name: "קופת חולים מכבי", basket: 2350, receipts: 3150, pay: 3150, refund: 2350, diff: 800 },
-  { name: "קופת חולים כללית", basket: 2340, receipts: 3125, pay: 3125, refund: 2340, diff: 785 },
+  { name: "קופת חולים כללית", basket: 2376, receipts: 3175, pay: 3175, refund: 2376, diff: 800 },
 ];
 
 const GALLERY = [

@@ -1,8 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import {
   BIRTH_BASKET_CALC_URL,
+  CONSULTATION_PLACES,
+  CONSULTATION_PLACES_NOTE,
   DEFAULT_CALC_CONFIG,
   ESTIMATE_NOTE,
+  REFUND_FROM_RECEIPT_HINT,
+  TOP_INSURANCE,
+  topInsuranceLabel,
   birthNeedsBasketCheck,
   birthNumberLabel,
   buildCalcSummary,
@@ -21,17 +26,20 @@ const cfg = DEFAULT_CALC_CONFIG;
 const none = (kupa: CalcInput["kupa"]): CalcInput => ({ kupa, used: {} });
 
 describe("birth-basket calculator", () => {
-  test("a full basket matches the prospectus: 2,350 basket, receipts 3,150, refund 2,350, difference 800", () => {
+  test("a full basket follows Shulamit's numbers of 17.12.2026 per kupa (basket, receipts, difference, credit)", () => {
+    // her own figures: Clalit 2,376 / 3,175 (she wrote a difference of 800, the subtraction gives 799), Leumit 2,360 / 3,150 / 790 / 1,180, Maccabi 2,350 / 3,150 / 800 / 1,175
+    const expected = { maccabi: [2350, 3150, 800, 1175], clalit: [2376, 3175, 799, 1188], leumit: [2360, 3150, 790, 1180] } as const;
     for (const kupa of ["maccabi", "clalit", "leumit"] as const) {
       const r = calculate(cfg, none(kupa));
       expect(r.status).toBe("ok");
       if (r.status !== "ok") continue;
+      const [basket, receipts, difference, credit] = expected[kupa];
       expect(r.kind).toBe("full");
-      expect(r.remaining).toBe(2350);
-      expect(r.receipts).toBe(3150);
-      expect(r.kupaRefund).toBe(2350);
-      expect(r.difference).toBe(800);
-      expect(r.credit).toBe(1175); // half of the amount redeemed
+      expect(r.remaining).toBe(basket);
+      expect(r.receipts).toBe(receipts);
+      expect(r.kupaRefund).toBe(basket);
+      expect(r.difference).toBe(difference);
+      expect(r.credit).toBe(credit); // half of the amount redeemed
       expect(r.free).toBe(true); // a full basket = the session is free
       expect(r.toPay).toBe(0);
     }
@@ -43,13 +51,13 @@ describe("birth-basket calculator", () => {
     if (r.status !== "ok") return;
     expect(r.kind).toBe("partial");
     expect(r.usedTotal).toBe(850);
-    expect(r.remaining).toBe(1500);
-    expect(r.receipts).toBe(Math.round((1500 * 3150) / 2350)); // 2011
-    expect(r.kupaRefund).toBe(1500);
-    expect(r.difference).toBe(r.receipts - 1500);
-    expect(r.credit).toBe(750);
+    expect(r.remaining).toBe(1526); // Clalit 2,376 - 850
+    expect(r.receipts).toBe(Math.round((1526 * 3175) / 2376)); // always the same ratio as the full basket (the kupa refunds 75% of the receipt)
+    expect(r.kupaRefund).toBe(1526);
+    expect(r.difference).toBe(r.receipts - 1526);
+    expect(r.credit).toBe(763);
     expect(r.free).toBe(false);
-    expect(r.toPay).toBe(1300 - 750);
+    expect(r.toPay).toBe(1300 - 763);
   });
 
   test("an unchecked service counts for nothing even when an amount was typed", () => {
@@ -61,14 +69,14 @@ describe("birth-basket calculator", () => {
     const r = calculate(cfg, { kupa: "leumit", used: { doula: { used: true, amount: 1500 } } });
     expect(r.status).toBe("not_eligible");
     if (r.status === "not_eligible" && r.reason === "too_little") {
-      expect(r.remaining).toBe(850);
+      expect(r.remaining).toBe(860); // Leumit 2,360 - 1,500
       expect(r.minPartial).toBe(1000);
       expect(r.discountPercent).toBe(10);
     } else {
       throw new Error("expected too_little");
     }
     // exactly the minimum is enough
-    const edge = calculate(cfg, { kupa: "leumit", used: { doula: { used: true, amount: 1350 } } });
+    const edge = calculate(cfg, { kupa: "leumit", used: { doula: { used: true, amount: 1360 } } });
     expect(edge.status).toBe("ok");
   });
 
@@ -82,7 +90,7 @@ describe("birth-basket calculator", () => {
   test("a fixed-amount service needs no typing", () => {
     const c = sanitizeCalcConfig({ ...cfg, services: [{ id: "doula", label: "דולה", amount: 500 }] });
     const r = calculate(c, { kupa: "clalit", used: { doula: { used: true } } });
-    expect(r.status === "ok" && r.remaining === 1850).toBe(true);
+    expect(r.status === "ok" && r.remaining === 1876).toBe(true);
   });
 
   test("Meuhedet is offered the discount; no kupa chosen asks for one; 'don't know' says to check", () => {
@@ -100,7 +108,7 @@ describe("birth-basket calculator", () => {
   test("Michal can turn 'full basket = free' off", () => {
     const c = sanitizeCalcConfig({ ...cfg, fullBasketFree: false });
     const r = calculate(c, none("clalit"));
-    expect(r.status === "ok" && r.free === false && r.toPay === 1300 - 1175).toBe(true);
+    expect(r.status === "ok" && r.free === false && r.toPay === 1300 - 1188).toBe(true);
   });
 
   test("every number comes from the settings (Shulamit's and Michal's)", () => {
@@ -114,7 +122,7 @@ describe("birth-basket calculator", () => {
     expect(r.status === "ok" && r.receipts === 2800 && r.difference === 800 && r.credit === 800).toBe(true);
     // the other kupot keep the defaults
     const k = calculate(c, none("clalit"));
-    expect(k.status === "ok" && k.receipts === 3150).toBe(true);
+    expect(k.status === "ok" && k.receipts === 3175).toBe(true);
   });
 });
 
@@ -147,7 +155,7 @@ describe("pregnancy number, multiple pregnancy and the discount for whoever cann
     const m = calculate(cfg, { kupa: "maccabi", used });
     expect(m.status === "ok" && m.usedTotal === 900 && m.remaining === 1450).toBe(true);
     const l = calculate(cfg, { kupa: "leumit", used });
-    expect(l.status === "ok" && l.kind === "full" && l.usedTotal === 0 && l.remaining === 2350).toBe(true);
+    expect(l.status === "ok" && l.kind === "full" && l.usedTotal === 0 && l.remaining === 2360).toBe(true);
     // used up by the recovery nights alone in Maccabi -> the discount
     const gone = calculate(cfg, { kupa: "maccabi", used: { recovery: { used: true, amount: 1413 }, doula: { used: true, amount: 600 } } });
     expect(gone.status).toBe("not_eligible");
@@ -217,7 +225,7 @@ describe("summary for Michal", () => {
     expect(t).toContain("מילאתי את טופס ההרשמה");
     expect(t).toContain("כללית");
     expect(t).toContain("דולה");
-    expect(t).toContain(shekel(1750));
+    expect(t).toContain(shekel(1776)); // Clalit 2,376 - 600
     expect(t).toContain("משולמית לחזור");
   });
 
@@ -260,9 +268,9 @@ describe("2026-12-17: estimate, Shulamit's intake questions, Leumit prep course 
   test("a Leumit prep course: about 400 sits outside the basket, only what is above it comes off the basket", () => {
     expect(outsideBasketAmount(cfg.services.find((s) => s.id === "prep_course")!, "leumit")).toBe(400);
     const lower = calculate(cfg, { kupa: "leumit", used: { prep_course: { used: true, amount: 400 } } });
-    expect(lower.status === "ok" && lower.kind === "full" && lower.usedTotal === 0 && lower.remaining === 2350).toBe(true);
+    expect(lower.status === "ok" && lower.kind === "full" && lower.usedTotal === 0 && lower.remaining === 2360).toBe(true);
     const over = calculate(cfg, { kupa: "leumit", used: { prep_course: { used: true, amount: 900 } } });
-    expect(over.status === "ok" && over.usedTotal === 500 && over.remaining === 1850).toBe(true);
+    expect(over.status === "ok" && over.usedTotal === 500 && over.remaining === 1860).toBe(true);
     // the other kupot have no such allowance
     const clalit = calculate(cfg, { kupa: "clalit", used: { prep_course: { used: true, amount: 400 } } });
     expect(clalit.status === "ok" && clalit.usedTotal === 400).toBe(true);
@@ -318,5 +326,45 @@ describe("2026-12-17: estimate, Shulamit's intake questions, Leumit prep course 
     expect(cleanFreeText(5)).toBe("");
     const input: CalcInput = { ...none("clalit"), city: "<script>x</script>" };
     expect(buildCalcSummary(cfg, input, calculate(cfg, input))).not.toContain("<script>");
+  });
+});
+
+describe("2026-12-17 (afternoon): Shulamit's answers", () => {
+  test("Leumit: whoever already redeemed a course outside the basket has the whole new course taken off the basket", () => {
+    const first = calculate(cfg, { kupa: "leumit", used: { prep_course: { used: true, amount: 400 } } });
+    expect(first.status === "ok" && first.usedTotal === 0).toBe(true);
+    const again = calculate(cfg, { kupa: "leumit", used: { prep_course: { used: true, amount: 400, outsideUsedBefore: true } } });
+    expect(again.status === "ok" && again.usedTotal === 400 && again.remaining === 1960).toBe(true);
+    // Clalit and Maccabi: the course always comes off the basket, the flag changes nothing
+    const clalit = calculate(cfg, { kupa: "clalit", used: { prep_course: { used: true, amount: 400, outsideUsedBefore: true } } });
+    expect(clalit.status === "ok" && clalit.usedTotal === 400).toBe(true);
+  });
+
+  test("the kupa refunds 75% of the receipt: the hint says it with her own example (a receipt of 800 gives 600)", () => {
+    expect(REFUND_FROM_RECEIPT_HINT).toContain("75%");
+    expect(REFUND_FROM_RECEIPT_HINT).toContain(shekel(800));
+    expect(REFUND_FROM_RECEIPT_HINT).toContain(shekel(600));
+  });
+
+  test("the usual consultation places are the ones she listed, with the group exception and no commitment", () => {
+    expect(CONSULTATION_PLACES).toEqual(["ירושלים", "בני ברק", "מודיעין עילית", "אלעד", "בית שמש", "רכסים", "עפולה", "ביתר"]);
+    expect(CONSULTATION_PLACES_NOTE).toContain("ירושלים");
+    expect(CONSULTATION_PLACES_NOTE).toContain("וביתר");
+    expect(CONSULTATION_PLACES_NOTE).toContain("בלי התחייבות");
+  });
+
+  test("the highest supplementary insurance of each kupa, and what goes into the text to Michal", () => {
+    expect(TOP_INSURANCE).toEqual({ maccabi: "מכבי שלי", clalit: "כללית פלטינום", leumit: "לאומית זהב" });
+    expect(topInsuranceLabel("clalit")).toBe("כללית פלטינום");
+    expect(topInsuranceLabel("meuhedet")).toBe("");
+    expect(topInsuranceLabel(null)).toBe("");
+    const top: CalcInput = { ...none("leumit"), insurance: "top" };
+    expect(buildCalcSummary(cfg, top, calculate(cfg, top))).toContain("הביטוח המשלים שלי: לאומית זהב");
+    const other: CalcInput = { ...none("maccabi"), insurance: "other" };
+    expect(buildCalcSummary(cfg, other, calculate(cfg, other))).toContain("הביטוח המשלים שלי: אחר");
+    // not asked -> no line; Meuhedet has no tier here
+    expect(buildCalcSummary(cfg, none("clalit"), calculate(cfg, none("clalit")))).not.toContain("הביטוח המשלים");
+    const meu: CalcInput = { ...none("meuhedet"), insurance: "top" };
+    expect(buildCalcSummary(cfg, meu, calculate(cfg, meu))).not.toContain("הביטוח המשלים");
   });
 });
