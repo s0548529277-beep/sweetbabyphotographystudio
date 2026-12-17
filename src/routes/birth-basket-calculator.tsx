@@ -10,7 +10,7 @@
 // Linked from the birth-basket mail and the WhatsApp text. Not for search engines (it is a tool for people who got the link).
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { AlertCircle, ArrowRight, Calculator, CheckCircle2, ClipboardList, Gift, MessageCircle } from "lucide-react";
+import { AlertCircle, ArrowRight, Calculator, CheckCircle2, ClipboardList, Gift, Mail, MessageCircle, Phone } from "lucide-react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { HOUSE_VARS } from "@/components/lifestyle/house-utils";
@@ -35,9 +35,10 @@ import {
   type CalcResult,
   type KupaChoice,
 } from "@/lib/birth-basket-calculator";
-import { BIRTH_BASKET_FORM_URL, NEWBORN } from "@/lib/email-draft-design";
+import { BASKET_CONTACTS, BIRTH_BASKET_FORM_URL, NEWBORN } from "@/lib/email-draft-design";
 
 const WHATSAPP_LINE = "972534181051";
+const MICHAL_EMAIL = "m0548529277@gmail.com";
 
 export const Route = createFileRoute("/birth-basket-calculator")({
   loader: () => getBirthBasketCalc(),
@@ -141,6 +142,31 @@ function DiscountCard({ percent }: { percent: number }) {
 
 
 
+/** "לשאלות ולתיאום": tap-to-call numbers (owner 2026-12-17: "מספרי טלפון תשים"); whoever cannot redeem sees only Michal's number. */
+function ContactBox({ withShulamit }: { withShulamit: boolean }) {
+  const rows = withShulamit ? BASKET_CONTACTS : BASKET_CONTACTS.filter((c) => c.name.startsWith("מיכל"));
+  return (
+    <div className="mt-6 rounded-2xl bg-[var(--h-wash)] p-4">
+      <div className="mb-1 flex items-center gap-2 font-display text-lg text-[var(--h-forest)]">
+        <Phone className="size-5 text-[var(--h-clay)]" />
+        לשאלות ולתיאום
+      </div>
+      <ul className="divide-y divide-[var(--h-line)]">
+        {rows.map((c) => (
+          <li key={c.phone} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+            <span>
+              <strong className="font-medium">{c.name}</strong>, {c.role}
+            </span>
+            <a href={`tel:${c.phone.replace(/-/g, "")}`} dir="ltr" className="shrink-0 whitespace-nowrap text-base underline decoration-[var(--h-sage)] decoration-2 underline-offset-4">
+              {c.phone}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function BirthBasketCalculator() {
   const config = Route.useLoaderData();
   const [kupa, setKupa] = useState<KupaChoice | null>(null);
@@ -161,6 +187,7 @@ function BirthBasketCalculator() {
   const result = useMemo(() => calculate(config, input), [config, input]);
   const summary = useMemo(() => buildCalcSummary(config, input, result), [config, input, result]);
   const whatsappHref = `https://wa.me/${WHATSAPP_LINE}?text=${encodeURIComponent(summary)}`;
+  const mailHref = `mailto:${MICHAL_EMAIL}?subject=${encodeURIComponent("מחשבון סל לידה: הפרטים שלי")}&body=${encodeURIComponent(summary)}`;
   const realKupa = !!kupa && kupa !== "meuhedet" && kupa !== "unknown";
   const kupaLabel = KUPOT.find((k) => k.id === kupa)?.label ?? "";
   // when the answer is already clear from the pregnancies or a multiple birth, the list of services would only confuse
@@ -457,10 +484,17 @@ function BirthBasketCalculator() {
                         <Question>{notEligibleCopy(result).title}</Question>
                         <p className="mt-3 text-sm leading-relaxed">{notEligibleCopy(result).text}</p>
                         {result.discountPercent > 0 && <DiscountCard percent={result.discountPercent} />}
-                        <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className={`${BTN_PRIMARY} mt-6`}>
-                          <MessageCircle className="size-5" />
-                          שליחה למיכל בוואטסאפ
-                        </a>
+                        <div className="mt-6 flex flex-wrap gap-3">
+                          <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className={BTN_PRIMARY}>
+                            <MessageCircle className="size-5" />
+                            שליחה למיכל בוואטסאפ
+                          </a>
+                          <a href={mailHref} className={BTN_SECONDARY}>
+                            <Mail className="size-5" />
+                            שליחה למיכל במייל
+                          </a>
+                        </div>
+                        <ContactBox withShulamit={false} />
                       </div>
                     )}
 
@@ -525,10 +559,16 @@ function BirthBasketCalculator() {
                             <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[var(--h-forest)] text-sm text-[var(--h-cream)]">2</span>
                             <div>
                               <div className="text-base">מעדכנות את מיכל שמילאת</div>
-                              <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className={`${BTN_SECONDARY} mt-2`}>
-                                <MessageCircle className="size-5" />
-                                שליחה למיכל בוואטסאפ
-                              </a>
+                              <div className="mt-2 flex flex-wrap gap-3">
+                                <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className={BTN_SECONDARY}>
+                                  <MessageCircle className="size-5" />
+                                  שליחה למיכל בוואטסאפ
+                                </a>
+                                <a href={mailHref} className={BTN_SECONDARY}>
+                                  <Mail className="size-5" />
+                                  שליחה למיכל במייל
+                                </a>
+                              </div>
                             </div>
                           </li>
                           <li className="flex gap-3">
@@ -536,6 +576,7 @@ function BirthBasketCalculator() {
                             <div className="text-base">מיכל מבקשת משולמית בן נאים לחזור אלייך לתיאום הקורס (ייעוץ פרונטלי, בוקר אחד), ואחרי השיחה קובעים מועד צילומים</div>
                           </li>
                         </ol>
+                        <ContactBox withShulamit />
                       </section>
                     )}
 
