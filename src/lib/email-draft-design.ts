@@ -24,6 +24,8 @@ const SIGNATURE_GIF_URL = "https://sweetbabyphoto.shop/email/michal-signature.gi
 const STUDIO_SIGNATURE_GIF_URL = "https://sweetbabyphoto.shop/email/studio-signature.gif";
 const STUDIO_WAZE = "https://waze.com/ul?q=%D7%AA%D7%9C%D7%9E%D7%95%D7%93%20%D7%99%D7%A8%D7%95%D7%A9%D7%9C%D7%9E%D7%99%2024%2C%20%D7%91%D7%99%D7%AA%20%D7%A9%D7%9E%D7%A9&navigate=yes";
 const SITE_PHONE = "053-418-1051";
+/** The sleep consultant of the birth-basket arrangement; shown at the bottom of the birth-basket mails (owner, 2026-12-17). */
+export const SHULAMIT_PHONE = "052-712-6888";
 const SITE_MAIL = "m0548529277@gmail.com";
 const SIG_BROWN = "#3e3029";
 const SIG_CREAM = "#f7f3ee";
@@ -392,6 +394,26 @@ export function outdoorStrip(family: string[]): { photos: string[]; heroPhoto: s
   return { photos: [...own, OUTDOOR_HERO_PHOTO, OUTDOOR_EXTRA_PHOTO].slice(0, 4), heroPhoto: null };
 }
 
+/** The two people a birth-basket customer may need, with their numbers (owner, 2026-12-17: "תחזיר את מספרי מיכל ושולמית למיילים בהכנה אוטומטית, שיהיה את המספרים למטה"). */
+export const BASKET_CONTACTS: Array<{ name: string; role: string; phone: string }> = [
+  { name: "שולמית בן נאים", role: "יועצת שינה", phone: SHULAMIT_PHONE },
+  { name: "מיכל סיבוני", role: "צלמת ניו בורן", phone: SITE_PHONE },
+];
+
+/** The small contact box at the bottom of a birth-basket mail (inside the card, above the signature). RTL, numbers kept left-to-right. */
+export function basketContactBoxHtml(t: { border: string; text: string; soft: string; accent: string }): string {
+  const rows = BASKET_CONTACTS.map(
+    (c) =>
+      `<div style="margin:3px 0"><strong>${esc(c.name)}</strong>, ${esc(c.role)}: <a href="tel:${c.phone.replace(/-/g, "")}" dir="ltr" style="color:${t.accent};text-decoration:none;white-space:nowrap">${esc(c.phone)}</a></div>`,
+  ).join("");
+  return `<div dir="rtl" style="margin:18px 0 4px;padding:12px 16px;background:#f8ece8;border:1px solid ${t.border};border-radius:12px;direction:rtl;text-align:right;font-size:14px;line-height:1.7;color:${t.text}"><div style="font-weight:bold;margin-bottom:4px;color:${t.accent}">לשאלות ולתיאום</div>${rows}</div>`;
+}
+
+/** The same box as plain text (the text/plain part of the mail). */
+export function basketContactBoxText(): string {
+  return `\nלשאלות ולתיאום:\n${BASKET_CONTACTS.map((c) => `${c.name}, ${c.role}: ${c.phone}`).join("\n")}\n`;
+}
+
 /**
  * The registration form of the birth-basket course (the link inside the owner's own "פרוספקט מימוש סל לידה" PDF, under
  * "רוצה להצטרף? לחצי כאן למילוי טופס הרשמה"). Verified from the PDF's link annotations on 2026-12-15.
@@ -419,6 +441,8 @@ export function buildDraftHtml(opts: {
   extraHtml?: string;
   /** One wide photo above the text (photographer brand only), e.g. the child-in-a-stream photo of the outdoor mails. */
   heroPhoto?: string | null;
+  /** Birth-basket mails (photographer brand): Shulamit's and Michal's phone numbers in a small box at the bottom of the card. */
+  contactBox?: boolean;
 }): string {
   // Personal replies ("general": suppliers, colleagues, everything else) look exactly like the photographer's
   // — soft contract-style frame, Michal's animated signature logo, her heart. Only the studio brand differs.
@@ -480,6 +504,7 @@ export function buildDraftHtml(opts: {
       ${lists}
       ${cta}
       ${opts.extraHtml ?? ""}
+      ${opts.contactBox && opts.brand !== "studio" ? basketContactBoxHtml(t) : ""}
     </td></tr>
     ${heart}
     <tr><td style="padding:${branded ? "14px 28px 26px" : "16px 28px 20px"};${branded ? "" : `border-top:1px solid ${t.border};`}font-size:13px;color:${t.soft};text-align:center;line-height:1.6">
@@ -505,6 +530,8 @@ export function buildDraftText(opts: {
   cta?: { label: string; url: string } | null;
   extraCtas?: Array<{ label: string; url: string }>;
   siteSignature?: boolean;
+  /** Birth-basket mails: the phone numbers of Shulamit and Michal before the signature. */
+  contactBox?: boolean;
 }): string {
   const sig = SIGNATURES[opts.brand];
   const listText = (l: typeof NEWBORN) =>
@@ -516,7 +543,7 @@ export function buildDraftText(opts: {
         (opts.priceList === "lifestyle" ? listText(LIFESTYLE) : "")
       : "";
   const body = opts.body.replace(/^##\s+/gm, "").replace(/^>\s?/gm, "").replace(/\*\*/g, "");
-  return `${body}\n${lists}${[...(opts.cta ? [opts.cta] : []), ...(opts.extraCtas ?? [])].map((c) => `\n${c.label}: ${c.url}`).join("")}${opts.cta || opts.extraCtas?.length ? "\n" : ""}\n--\n${
+  return `${body}\n${lists}${[...(opts.cta ? [opts.cta] : []), ...(opts.extraCtas ?? [])].map((c) => `\n${c.label}: ${c.url}`).join("")}${opts.cta || opts.extraCtas?.length ? "\n" : ""}${opts.contactBox && opts.brand !== "studio" ? basketContactBoxText() : ""}\n--\n${
     opts.brand !== "studio" && opts.siteSignature !== false
       ? `MICHAL SIBONI\nצילומי ניו בורן | משפחה | מימוש סל לידה | סטודיו סוויט בייבי\n${SITE_PHONE} · ${SITE_MAIL} · michalsiboni.co.il`
       : `${sig.name}\n${sig.lines.join(" · ")}${sig.site ? `\n${sig.site.label}` : ""}`

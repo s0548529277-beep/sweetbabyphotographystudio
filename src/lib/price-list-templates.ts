@@ -139,7 +139,6 @@ const BASKET_BODY = [
   "## הצעד הבא",
   "1. קודם כול ממלאים את טופס ההרשמה (הכפתור למטה).\n2. מעדכנות אותי שמילאת, ואני מבקשת משולמית שתחזור אלייך לתיאום הקורס.\n3. אחרי השיחה איתה נקבע מועד צילומים.",
   "אם עוד לא כתבת לי: באיזו קופה את (מכבי, כללית, מאוחדת או לאומית) ומה תאריך הלידה המשוער?",
-  "> **מיכל סיבוני**, צלמת ניו בורן: 053-418-1051\n> **שולמית בן נאים**, יועצת שינה, תחזור אלייך אחרי שתעדכני אותי.",
 ].join("\n\n");
 
 const paragraph = (l: string) => `<p style="margin:0 0 12px;overflow-wrap:anywhere;word-break:break-word">${esc(l)}</p>`;
@@ -281,8 +280,9 @@ export function buildPriceListMail(
   const body = [hello, "מזל טוב!", BASKET_BODY].join("\n\n");
   return {
     subject: "מימוש סל לידה — צילומי ניו בורן עם מיכל סיבוני",
-    html: buildDraftHtml({ brand: "photographer", body, priceList: "none", photos: strip, cta: basketCta, extraCtas: [calcCta, worksCta] }),
-    text: buildDraftText({ brand: "photographer", body, priceList: "none", cta: basketCta, extraCtas: [calcCta, worksCta] }),
+    // The phone numbers of Shulamit and Michal close the mail (owner, 2026-12-17).
+    html: buildDraftHtml({ brand: "photographer", body, priceList: "none", photos: strip, cta: basketCta, extraCtas: [calcCta, worksCta], contactBox: true }),
+    text: buildDraftText({ brand: "photographer", body, priceList: "none", cta: basketCta, extraCtas: [calcCta, worksCta], contactBox: true }),
   };
 }
 

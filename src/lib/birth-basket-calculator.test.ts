@@ -2,8 +2,13 @@ import { describe, expect, test } from "bun:test";
 import {
   BIRTH_BASKET_CALC_URL,
   DEFAULT_CALC_CONFIG,
+  ESTIMATE_NOTE,
+  birthNeedsBasketCheck,
+  birthNumberLabel,
   buildCalcSummary,
   calculate,
+  cleanFreeText,
+  outsideBasketAmount,
   discountedPrice,
   priceNumber,
   sanitizeCalcConfig,
@@ -241,5 +246,77 @@ describe("summary for Michal", () => {
   test("shekel formats thousands", () => {
     expect(shekel(3150)).toBe("₪3,150");
     expect(BIRTH_BASKET_CALC_URL).toBe("https://sweetbabyphoto.shop/birth-basket-calculator");
+  });
+});
+
+describe("2026-12-17: estimate, Shulamit's intake questions, Leumit prep course outside the basket", () => {
+  test("the estimate note says the result is not 100% exact and that Shulamit sets the final numbers", () => {
+    expect(ESTIMATE_NOTE).toContain("לא מדויקת ב-100%");
+    expect(ESTIMATE_NOTE).toContain("שולמית");
+    const input = none("clalit");
+    expect(buildCalcSummary(cfg, input, calculate(cfg, input))).toContain("הערכה, לא 100%");
+  });
+
+  test("a Leumit prep course: about 400 sits outside the basket, only what is above it comes off the basket", () => {
+    expect(outsideBasketAmount(cfg.services.find((s) => s.id === "prep_course")!, "leumit")).toBe(400);
+    const lower = calculate(cfg, { kupa: "leumit", used: { prep_course: { used: true, amount: 400 } } });
+    expect(lower.status === "ok" && lower.kind === "full" && lower.usedTotal === 0 && lower.remaining === 2350).toBe(true);
+    const over = calculate(cfg, { kupa: "leumit", used: { prep_course: { used: true, amount: 900 } } });
+    expect(over.status === "ok" && over.usedTotal === 500 && over.remaining === 1850).toBe(true);
+    // the other kupot have no such allowance
+    const clalit = calculate(cfg, { kupa: "clalit", used: { prep_course: { used: true, amount: 400 } } });
+    expect(clalit.status === "ok" && clalit.usedTotal === 400).toBe(true);
+    // a negative or missing amount never goes below zero
+    const none400 = calculate(cfg, { kupa: "leumit", used: { prep_course: { used: true, amount: 100 } } });
+    expect(none400.status === "ok" && none400.usedTotal === 0).toBe(true);
+  });
+
+  test("the allowance is a setting: a saved list from before keeps the default, an explicit empty one clears it", () => {
+    // saved before the field existed (no outsideBasket at all): the default prep course gets its 400 back
+    const old = sanitizeCalcConfig({ services: [{ id: "prep_course", label: "קורס הכנה", amount: null }, { id: "doula", label: "דולה", amount: null }] });
+    expect(old.services[0].outsideBasket).toEqual({ leumit: 400 });
+    expect("outsideBasket" in old.services[1]).toBe(false);
+    // she cleared it in the admin: an empty object is kept as her choice
+    const cleared = sanitizeCalcConfig({ services: [{ id: "prep_course", label: "קורס הכנה", amount: null, outsideBasket: {} }] });
+    expect(cleared.services[0].outsideBasket).toEqual({});
+    expect(calculate(cleared, { kupa: "leumit", used: { prep_course: { used: true, amount: 400 } } }).status === "ok").toBe(true);
+    const c2 = calculate(cleared, { kupa: "leumit", used: { prep_course: { used: true, amount: 400 } } });
+    expect(c2.status === "ok" && c2.usedTotal === 400).toBe(true);
+    // her own numbers: other kupot, nonsense dropped
+    const own = sanitizeCalcConfig({ services: [{ id: "x", label: "ייעוץ", amount: null, outsideBasket: { clalit: "250", maccabi: -5, bogus: 9 } }] });
+    expect(own.services[0].outsideBasket).toEqual({ clalit: 250 });
+  });
+
+  test("the text to Michal carries what Shulamit asks first, only what was filled in", () => {
+    const input: CalcInput = { ...none("clalit"), birthNumber: 5, city: "בית שמש", source: "קבוצת וואטסאפ של אמהות" };
+    const t = buildCalcSummary(cfg, input, calculate(cfg, input));
+    expect(t).toContain("זו לידה מספר 5 ומעלה");
+    expect(t).toContain("שהסל עדיין קיים");
+    expect(t).toContain("המגורים שלי: בית שמש");
+    expect(t).toContain("הגעתי אלייך דרך: קבוצת וואטסאפ של אמהות");
+    // nothing filled in -> none of those lines
+    const plain = buildCalcSummary(cfg, none("clalit"), calculate(cfg, none("clalit")));
+    expect(plain).not.toContain("המגורים שלי");
+    expect(plain).not.toContain("הגעתי אלייך");
+    expect(plain).not.toContain("זו לידה מספר");
+    // also in the text of someone who cannot redeem
+    const meu: CalcInput = { ...none("meuhedet"), source: "חברה" };
+    expect(buildCalcSummary(cfg, meu, calculate(cfg, meu))).toContain("הגעתי אלייך דרך: חברה");
+  });
+
+  test("birth number labels and the 'are you sure you have a basket' check start at the fifth birth", () => {
+    expect(birthNumberLabel(2)).toBe("2");
+    expect(birthNumberLabel(5)).toBe("5 ומעלה");
+    expect(birthNeedsBasketCheck(4)).toBe(false);
+    expect(birthNeedsBasketCheck(5)).toBe(true);
+    expect(birthNeedsBasketCheck(undefined)).toBe(false);
+  });
+
+  test("free text from the customer is one short clean line", () => {
+    expect(cleanFreeText("  <b>בית   שמש</b> [x] ")).toBe("b בית שמש /b x");
+    expect(cleanFreeText("א".repeat(200)).length).toBe(60);
+    expect(cleanFreeText(5)).toBe("");
+    const input: CalcInput = { ...none("clalit"), city: "<script>x</script>" };
+    expect(buildCalcSummary(cfg, input, calculate(cfg, input))).not.toContain("<script>");
   });
 });

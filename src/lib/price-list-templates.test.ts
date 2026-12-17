@@ -155,9 +155,24 @@ describe("designed mail", () => {
     expect(m.html).toContain("קודם כול ממלאים את טופס ההרשמה");
     expect(m.html).toContain("מעדכנות אותי שמילאת");
     expect(m.html).toContain("אני מבקשת משולמית שתחזור אלייך");
-    expect(m.html).not.toContain("052-712-6888");
+    // the numbers of Shulamit and Michal close the mail, in a small RTL box above the signature (owner, 2026-12-17)
+    expect(m.html).toContain("לשאלות ולתיאום");
+    expect(m.html).toContain("052-712-6888");
+    expect(m.html).toContain("053-418-1051");
+    expect(m.html.indexOf("052-712-6888")).toBeGreaterThan(m.html.indexOf("טופס ההרשמה"));
+    expect(m.text).toContain("שולמית בן נאים, יועצת שינה: 052-712-6888");
+    expect(m.text).toContain("מיכל סיבוני, צלמת ניו בורן: 053-418-1051");
     expect(m.html).not.toContain("מתקשרים לשולמית");
     expect(m.text).toContain("12 תמונות מעובדות");
+  });
+
+  test("only the birth-basket mail carries Shulamit's number; the price-list mails do not", () => {
+    for (const id of PRICE_LIST_TEMPLATE_IDS) {
+      if (id === "newborn_basket") continue;
+      const m = buildPriceListMail(id, { name: "נועה" });
+      expect(m.html).not.toContain("052-712-6888");
+      expect(m.text).not.toContain("052-712-6888");
+    }
   });
 
   test("the newborn photo strip uses the photos it is given (max 4), the studio mail uses site photos", () => {

@@ -26,6 +26,13 @@
 //  - the credit is the rate times the amount redeemed.
 // The page therefore says the result is an estimate and that the exact numbers are set with Shulamit.
 //
+// 2026-12-17 (owner: "התשובה היא לא ב-100%" + Shulamit's own list of what she asks a customer):
+//  - the result is shown as an estimate, NOT 100% exact (ESTIMATE_NOTE), on the page and in the WhatsApp text;
+//  - the page also collects what Shulamit asks first: which birth this is, where she lives, who sent her (CalcInput.birthNumber / city /
+//    source; all optional, all go into the WhatsApp text to Michal);
+//  - Leumit: a prep course outside the basket costs about 400 and sits outside the basket; only what is above that comes off the basket
+//    (PriorService.outsideBasket, Shulamit's words, waiting for her confirmation).
+//
 // Pure module (no I/O): the page, the admin editor and the tests share it.
 
 export type KupaId = "maccabi" | "clalit" | "leumit";
@@ -53,7 +60,14 @@ export type KupaNumbers = {
  * A service that may already have used part of the basket. amount = a fixed amount, null = the customer types the amount the kupa
  * refunded. exemptKupot = kupot whose refund for this service does NOT come out of the basket (it has its own entitlement there).
  */
-export type PriorService = { id: string; label: string; amount: number | null; exemptKupot?: KupaId[] };
+export type PriorService = {
+  id: string;
+  label: string;
+  amount: number | null;
+  exemptKupot?: KupaId[];
+  /** Per kupa: the first part (in shekels) of this service that sits OUTSIDE the basket; only what is above it comes off the basket. */
+  outsideBasket?: Partial<Record<KupaId, number>>;
+};
 
 export type CalcConfig = {
   // Shulamit's numbers
@@ -85,7 +99,8 @@ export const DEFAULT_CALC_CONFIG: CalcConfig = {
   minPartial: 1000,
   services: [
     { id: "doula", label: "דולה", amount: null },
-    { id: "prep_course", label: "קורס הכנה ללידה פרטי", amount: null },
+    // Shulamit (2026-12-17): in Leumit a prep course outside the basket is about 400; what is paid above that usually comes off the basket.
+    { id: "prep_course", label: "קורס הכנה ללידה פרטי", amount: null, outsideBasket: { leumit: 400 } },
     // Maccabi: recovery nights (births 1-3) come out of the package cap. Leumit's own page: not charged to the package.
     { id: "recovery", label: "הבראה אחרי לידה (חופשה, מלונית)", amount: null, exemptKupot: ["leumit"] },
     { id: "other_counsel", label: "ייעוץ אחר אחרי לידה (שינה, אחות, תזונה)", amount: null },
@@ -133,7 +148,22 @@ export function sanitizeCalcConfig(raw: unknown): CalcConfig {
       seen.add(id);
       const amount = s?.amount === null || s?.amount === undefined || s?.amount === "" ? null : money(s.amount, 0);
       const exempt: KupaId[] = Array.isArray(s?.exemptKupot) ? KUPA_IDS.filter((k) => s.exemptKupot.includes(k)) : [];
-      services.push({ id, label, amount, ...(exempt.length ? { exemptKupot: exempt } : {}) });
+      // A list saved before this field existed has no `outsideBasket` at all: a default service of the same id then takes the default.
+      // An object that is there, even an empty one, is what she chose (so she can clear it).
+      const ownOutside = s?.outsideBasket && typeof s.outsideBasket === "object";
+      const outsideSource = ownOutside ? s.outsideBasket : d.services.find((x) => x.id === id)?.outsideBasket;
+      const outside: Partial<Record<KupaId, number>> = {};
+      for (const k of KUPA_IDS) {
+        const n = money(outsideSource?.[k], 0);
+        if (n > 0) outside[k] = n;
+      }
+      services.push({
+        id,
+        label,
+        amount,
+        ...(exempt.length ? { exemptKupot: exempt } : {}),
+        ...(ownOutside || Object.keys(outside).length ? { outsideBasket: outside } : {}),
+      });
     }
   }
 
@@ -161,6 +191,12 @@ export type CalcInput = {
   previousRedeemed?: number;
   /** A multiple pregnancy (twins or more): the kupot double the basket, so this one is worked out personally. */
   multiple?: boolean;
+  /** What Shulamit asks every customer first (all optional, only sent to Michal in the WhatsApp text): which birth this is (5 = five or more)... */
+  birthNumber?: number;
+  /** ...where she lives (the consultation is face to face, so a far-away customer is not always a fit)... */
+  city?: string;
+  /** ...and who sent her (it tells which advertising works). */
+  source?: string;
 };
 
 export type CalcResult =
@@ -201,10 +237,22 @@ export type CalcResult =
     };
 
 /** The amount of one service that is taken off the basket. */
-export function priorAmount(service: PriorService, entry: CalcInput["used"][string] | undefined, basket: number): number {
+export function priorAmount(
+  service: PriorService,
+  entry: CalcInput["used"][string] | undefined,
+  basket: number,
+  kupa?: KupaChoice | null,
+): number {
   if (!entry?.used) return 0;
   const a = service.amount ?? money(entry.amount, 0);
-  return Math.min(basket, Math.max(0, a));
+  // the part of the service that sits outside the basket in this kupa does not lower it
+  const outside = kupa ? (service.outsideBasket?.[kupa as KupaId] ?? 0) : 0;
+  return Math.min(basket, Math.max(0, a - outside));
+}
+
+/** The part (in shekels) of this service that sits outside the basket in this kupa (0 = none). */
+export function outsideBasketAmount(service: PriorService, kupa: KupaChoice | null): number {
+  return kupa ? (service.outsideBasket?.[kupa as KupaId] ?? 0) : 0;
 }
 
 /** Does the refund of this service come out of the basket in this kupa? (false = the kupa has a separate entitlement for it.) */
@@ -228,7 +276,7 @@ export function calculate(config: CalcConfig, input: CalcInput): CalcResult {
   const usedTotal = Math.min(
     k.basket,
     config.services.reduce(
-      (sum, s) => sum + (countsAgainstBasket(s, input.kupa) ? priorAmount(s, input.used[s.id], k.basket) : 0),
+      (sum, s) => sum + (countsAgainstBasket(s, input.kupa) ? priorAmount(s, input.used[s.id], k.basket, input.kupa) : 0),
       0,
     ),
   );
@@ -269,6 +317,31 @@ export const discountedPrice = (price: number, percent: number): number =>
 
 export const BIRTH_BASKET_CALC_URL = "https://sweetbabyphoto.shop/birth-basket-calculator";
 
+/** Said next to every result (owner, 2026-12-17): the numbers are an estimate, not 100% exact. */
+export const ESTIMATE_NOTE = "זו הערכה בלבד ולא מדויקת ב-100%. את המספרים הסופיים קובעת שולמית מול הקופה.";
+
+/** The births a customer can pick (5 = five or more). */
+export const BIRTH_NUMBERS = [1, 2, 3, 4, 5];
+export const birthNumberLabel = (n: number): string => (n >= BIRTH_NUMBERS[BIRTH_NUMBERS.length - 1] ? "5 ומעלה" : String(n));
+/** Shulamit asks a mother of a fifth birth or more whether she is sure she still has a basket. */
+export const birthNeedsBasketCheck = (n: number | undefined): boolean => Number(n) >= 5;
+
+/** Free text typed by the customer: one line, no markup, short. */
+export const cleanFreeText = (v: unknown, max = 60): string =>
+  typeof v === "string" ? v.replace(/[<>{}\[\]]/g, " ").replace(/\s+/g, " ").trim().slice(0, max) : "";
+
+/** The lines of the WhatsApp text that carry what Shulamit asks first (only what the customer filled in). */
+function intakeLines(input: CalcInput): string[] {
+  const out: string[] = [];
+  const n = Math.floor(Number(input.birthNumber) || 0);
+  if (n >= 1) out.push(`זו לידה מספר ${birthNumberLabel(n)}${birthNeedsBasketCheck(n) ? " (אשמח שתבדקו שהסל עדיין קיים)" : ""}`);
+  const city = cleanFreeText(input.city);
+  if (city) out.push(`המגורים שלי: ${city}`);
+  const source = cleanFreeText(input.source);
+  if (source) out.push(`הגעתי אלייך דרך: ${source}`);
+  return out;
+}
+
 /** The message a customer sends to Michal on WhatsApp with her result (so Michal gets the numbers without a form). */
 export function buildCalcSummary(config: CalcConfig, input: CalcInput, result: CalcResult): string {
   const kupaLabel = KUPOT.find((k) => k.id === input.kupa)?.label ?? "";
@@ -285,6 +358,7 @@ export function buildCalcSummary(config: CalcConfig, input: CalcInput, result: C
     return [
       "היי מיכל, ניסיתי את מחשבון סל הלידה 💗",
       kupaLabel ? `הקופה: ${kupaLabel}` : "",
+      ...intakeLines(input),
       `${why}, ולכן אי אפשר לממש את הסל.`,
       result.discountPercent > 0 ? `אשמח לקבל את ${result.discountPercent}% ההנחה מהמחירון 🙏` : "אשמח שתעזרי לי לבחור חבילה 🙏",
     ]
@@ -292,12 +366,12 @@ export function buildCalcSummary(config: CalcConfig, input: CalcInput, result: C
       .join("\n");
   }
 
-  const lines = ["היי מיכל, מילאתי את טופס ההרשמה לסל לידה 💗", kupaLabel ? `הקופה: ${kupaLabel}` : ""];
+  const lines = ["היי מיכל, מילאתי את טופס ההרשמה לסל לידה 💗", kupaLabel ? `הקופה: ${kupaLabel}` : "", ...intakeLines(input)];
   const basket = input.kupa && input.kupa !== "meuhedet" && input.kupa !== "unknown" ? config.kupot[input.kupa].basket : MAX_MONEY;
   for (const s of config.services) {
     const e = input.used[s.id];
     if (!e?.used || !countsAgainstBasket(s, input.kupa)) continue;
-    const a = priorAmount(s, e, basket);
+    const a = priorAmount(s, e, basket, input.kupa);
     lines.push(`מימשתי ${s.label}${a ? ` (${shekel(a)} מהסל)` : ""}`);
   }
   const prev = Math.max(0, Math.floor(Number(input.previousRedeemed) || 0));
@@ -306,7 +380,7 @@ export function buildCalcSummary(config: CalcConfig, input: CalcInput, result: C
     lines.push("זה הריון מרובה עוברים, אז הסל גדול יותר. אשמח שנחשב ביחד עם שולמית.");
   } else if (result.status === "ok") {
     lines.push(
-      `לפי המחשבון: נשאר בסל ${shekel(result.remaining)}, קבלות ${shekel(result.receipts)}, החזר מהקופה ${shekel(result.kupaRefund)}, הפרש ${shekel(result.difference)}.`,
+      `לפי המחשבון (הערכה, לא 100%): נשאר בסל ${shekel(result.remaining)}, קבלות ${shekel(result.receipts)}, החזר מהקופה ${shekel(result.kupaRefund)}, הפרש ${shekel(result.difference)}.`,
     );
   }
   lines.push("אשמח שתבקשי משולמית לחזור אליי 🙏");

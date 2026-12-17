@@ -62,6 +62,8 @@ export type DraftLook = {
   heroPhoto: string | null;
   cta: { label: string; url: string } | null;
   extraCtas: Array<{ label: string; url: string }>;
+  /** Birth-basket mails close with a box holding Shulamit's and Michal's phone numbers (owner, 2026-12-17). */
+  contactBox: boolean;
 };
 
 const button = (key: string) => ({ label: CTA_LABELS[key], url: CTA_URLS[key] });
@@ -117,5 +119,6 @@ export function buildDraftLook(a: DraftLookInput, sets: DraftLookSets): DraftLoo
     heroPhoto,
     cta,
     extraCtas,
+    contactBox: photographer && a.topic === "birth_basket",
   };
 }

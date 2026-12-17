@@ -3,19 +3,26 @@
 // receipts, the refund, the transfer difference and Michal's photo credit. Whoever cannot redeem (Meuhedet, a basket already used up,
 // all pregnancies already redeemed) is offered a discount on the price list instead. Every number comes from the settings
 // (birth-basket-calculator.ts; edited in /admin/birth-basket-calc), never from here.
+// 2026-12-17: the result says it is an estimate, NOT 100% exact (owner), and the page asks what Shulamit asks first (which birth, where she lives,
+// who sent her; all optional, all go into the WhatsApp text to Michal).
 // Linked from the birth-basket mail and the WhatsApp text. Not for search engines (it is a tool for people who got the link).
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { Calculator, CheckCircle2, ClipboardList, Gift, MessageCircle } from "lucide-react";
+import { AlertCircle, Calculator, CheckCircle2, ClipboardList, Gift, MessageCircle } from "lucide-react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { getBirthBasketCalc } from "@/lib/birth-basket-calculator.functions";
 import {
+  BIRTH_NUMBERS,
+  ESTIMATE_NOTE,
   KUPOT,
+  birthNeedsBasketCheck,
+  birthNumberLabel,
   buildCalcSummary,
   calculate,
   countsAgainstBasket,
   discountedPrice,
+  outsideBasketAmount,
   priceNumber,
   shekel,
   type CalcInput,
@@ -111,8 +118,15 @@ function BirthBasketCalculator() {
   const [previous, setPrevious] = useState(0);
   const [multiple, setMultiple] = useState(false);
   const [used, setUsed] = useState<CalcInput["used"]>({});
+  // what Shulamit asks first (all optional)
+  const [birthNumber, setBirthNumber] = useState(0);
+  const [city, setCity] = useState("");
+  const [source, setSource] = useState("");
 
-  const input: CalcInput = useMemo(() => ({ kupa, used, previousRedeemed: previous, multiple }), [kupa, used, previous, multiple]);
+  const input: CalcInput = useMemo(
+    () => ({ kupa, used, previousRedeemed: previous, multiple, birthNumber, city, source }),
+    [kupa, used, previous, multiple, birthNumber, city, source],
+  );
   const result = useMemo(() => calculate(config, input), [config, input]);
   const summary = useMemo(() => buildCalcSummary(config, input, result), [config, input, result]);
   const whatsappHref = `https://wa.me/${WHATSAPP_LINE}?text=${encodeURIComponent(summary)}`;
@@ -247,6 +261,11 @@ function BirthBasketCalculator() {
                           />
                         </label>
                       )}
+                      {on && outsideBasketAmount(s, kupa) > 0 && (
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          ב{kupaLabel} עד כ-{shekel(outsideBasketAmount(s, kupa))} מזה הם מחוץ לסל, ורק מה שמעל זה יורד מהסל. כתבי את הסכום כולו, אנחנו מחשבים לבד.
+                        </p>
+                      )}
                     </div>
                   );
                 })}
@@ -323,9 +342,67 @@ function BirthBasketCalculator() {
                     </>
                   )}
                 </div>
+
+                <div className="mt-4 flex gap-2 rounded-2xl border border-dashed border-primary/25 p-3 text-sm text-primary" role="note">
+                  <AlertCircle className="mt-0.5 size-4 shrink-0 text-forest" />
+                  <span>{ESTIMATE_NOTE}</span>
+                </div>
               </div>
             )}
           </section>
+
+          {/* what Shulamit asks first: optional, goes into the WhatsApp text to Michal */}
+          {(result.status === "ok" || result.status === "multiple") && (
+            <fieldset className="mt-10">
+              <legend className="mb-1 font-display text-xl text-primary">עוד כמה פרטים לשולמית (לא חובה)</legend>
+              <p className="mb-3 text-sm text-muted-foreground">אלה השאלות שהיא שואלת כל לקוחה בהתחלה. מה שתמלאי יישלח למיכל יחד עם החישוב.</p>
+              <div className="text-sm text-primary">איזו לידה זו?</div>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {BIRTH_NUMBERS.map((n) => {
+                  const on = birthNumber === n;
+                  return (
+                    <button
+                      key={n}
+                      type="button"
+                      onClick={() => setBirthNumber(on ? 0 : n)}
+                      aria-pressed={on}
+                      className={`min-h-11 rounded-full border px-5 text-base transition-colors ${
+                        on ? "border-primary bg-primary text-primary-foreground" : "border-primary/15 bg-card text-primary hover:border-primary/40"
+                      }`}
+                    >
+                      {birthNumberLabel(n)}
+                    </button>
+                  );
+                })}
+              </div>
+              {birthNeedsBasketCheck(birthNumber) && (
+                <p className="mt-2 text-xs text-muted-foreground">בלידה חמישית ומעלה שולמית בודקת איתך שהסל עדיין קיים.</p>
+              )}
+              <label className="mt-4 block text-sm text-primary">
+                מאיפה את?
+                <input
+                  type="text"
+                  value={city}
+                  maxLength={60}
+                  onChange={(ev) => setCity(ev.target.value)}
+                  placeholder="עיר או יישוב"
+                  className="mt-1 h-11 w-full rounded-xl border border-primary/15 bg-background px-3 text-base text-primary"
+                />
+              </label>
+              <p className="mt-1 text-xs text-muted-foreground">הייעוץ אצל שולמית הוא פרונטלי, לא בטלפון, ולכן המרחק משנה.</p>
+              <label className="mt-4 block text-sm text-primary">
+                ממי הגעת אלינו?
+                <input
+                  type="text"
+                  value={source}
+                  maxLength={60}
+                  onChange={(ev) => setSource(ev.target.value)}
+                  placeholder="חברה, קבוצה, מודעה..."
+                  className="mt-1 h-11 w-full rounded-xl border border-primary/15 bg-background px-3 text-base text-primary"
+                />
+              </label>
+            </fieldset>
+          )}
 
           {/* next steps (only for whoever can redeem) */}
           {(result.status === "ok" || result.status === "multiple") && (
@@ -366,7 +443,7 @@ function BirthBasketCalculator() {
                 </li>
                 <li className="flex gap-3">
                   <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-sm text-primary-foreground">3</span>
-                  <div className="text-base text-primary">מיכל מבקשת משולמית בן נאים לחזור אלייך לתיאום הקורס, ואחרי השיחה קובעים מועד צילומים</div>
+                  <div className="text-base text-primary">מיכל מבקשת משולמית בן נאים לחזור אלייך לתיאום הקורס (ייעוץ פרונטלי, בוקר אחד), ואחרי השיחה קובעים מועד צילומים</div>
                 </li>
               </ol>
             </section>
@@ -375,7 +452,7 @@ function BirthBasketCalculator() {
           <p className="mt-10 flex gap-2 text-xs leading-relaxed text-muted-foreground">
             <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
             <span>
-              החישוב הוא הערכה לפי הנתונים הנוכחיים. הסכומים הסופיים נקבעים מול שולמית והקופה. הזכאות תלויה בקופה, בתוכנית הביטוח (הסל קיים בתוכנית המורחבת) ובתקופת המתנה, בדרך כלל 6 חודשים מההצטרפות. כדאי לבדוק מול הקופה שלך.
+              החישוב הוא הערכה ואינו מדויק ב-100%, לפי הנתונים הנוכחיים. הסכומים הסופיים נקבעים מול שולמית והקופה. הזכאות תלויה בקופה, בתוכנית הביטוח (הסל קיים בתוכנית המורחבת) ובתקופת המתנה, בדרך כלל 6 חודשים מההצטרפות. כדאי לבדוק מול הקופה שלך.
             </span>
           </p>
         </div>

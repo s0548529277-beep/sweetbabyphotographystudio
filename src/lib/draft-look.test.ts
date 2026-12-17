@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { buildDraftLook, photoTopicForDraft, CTA_URLS, type DraftLookSets } from "./draft-look";
-import { BIRTH_BASKET_FORM_URL, OUTDOOR_HERO_PHOTO, buildDraftHtml } from "./email-draft-design";
+import { BIRTH_BASKET_FORM_URL, OUTDOOR_HERO_PHOTO, buildDraftHtml, buildDraftText } from "./email-draft-design";
 
 const u = (n: string) => `https://x.test/${n}.jpg`;
 const sets: DraftLookSets = {
@@ -106,5 +106,36 @@ describe("buildDraftLook (reply and nudge drafts)", () => {
       expect(html).toContain("לגלריה של מיכל");
       expect(html).not.toContain("&gt;");
     }
+  });
+});
+
+describe("birth-basket drafts close with the phone numbers of Shulamit and Michal (owner, 2026-12-17)", () => {
+  const basket = buildDraftLook({ brand: "photographer", topic: "birth_basket", priceList: "none", photos: "newborn" }, sets);
+
+  test("only a photographer's birth-basket draft gets the contact box", () => {
+    expect(basket.contactBox).toBe(true);
+    expect(buildDraftLook({ brand: "photographer", topic: "newborn", priceList: "newborn", photos: "newborn" }, sets).contactBox).toBe(false);
+    expect(buildDraftLook({ brand: "studio", topic: "birth_basket", priceList: "none" }, sets).contactBox).toBe(false);
+  });
+
+  test("the box is RTL, sits below the buttons, above the signature, and the text twin has the numbers too", () => {
+    const html = buildDraftHtml({ brand: "photographer", body: "היי, מזל טוב!", cta: basket.cta, extraCtas: basket.extraCtas, contactBox: basket.contactBox });
+    expect(html).toContain("לשאלות ולתיאום");
+    expect(html).toContain("052-712-6888");
+    expect(html).toContain("tel:0527126888");
+    expect(html).toContain("053-418-1051");
+    const box = html.indexOf("לשאלות ולתיאום");
+    expect(box).toBeGreaterThan(html.indexOf("לטופס הרשמה לסל לידה"));
+    expect(box).toBeLessThan(html.indexOf("michal-signature.gif"));
+    expect(html).toContain('<div dir="rtl" style="margin:18px 0 4px');
+    expect(html.indexOf('<div dir="rtl" style="margin:18px 0 4px')).toBeLessThan(box);
+    const text = buildDraftText({ brand: "photographer", body: "היי", cta: basket.cta, extraCtas: basket.extraCtas, contactBox: true });
+    expect(text).toContain("שולמית בן נאים, יועצת שינה: 052-712-6888");
+    expect(text.indexOf("052-712-6888")).toBeLessThan(text.indexOf("--"));
+  });
+
+  test("without the flag no number of Shulamit appears", () => {
+    expect(buildDraftHtml({ brand: "photographer", body: "היי" })).not.toContain("052-712-6888");
+    expect(buildDraftText({ brand: "photographer", body: "היי" })).not.toContain("052-712-6888");
   });
 });

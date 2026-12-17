@@ -274,6 +274,35 @@ function BirthBasketCalcAdmin() {
                       </label>
                     ))}
                   </div>
+                  <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+                    <span>חלק מחוץ לסל (₪), רק מה שמעליו יורד מהסל:</span>
+                    {KUPA_IDS.map((kid) => (
+                      <label key={kid} className="flex items-center gap-1.5">
+                        {KUPOT.find((k) => k.id === kid)?.label}
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          value={s.outsideBasket?.[kid] ?? ""}
+                          onChange={(e) =>
+                            update((c) => ({
+                              ...c,
+                              services: c.services.map((x, j) => {
+                                if (j !== i) return x;
+                                const next = { ...(x.outsideBasket ?? {}) };
+                                if (e.target.value === "" || Number(e.target.value) <= 0) delete next[kid];
+                                else next[kid] = Number(e.target.value);
+                                return { ...x, outsideBasket: next };
+                              }),
+                            }))
+                          }
+                          placeholder="0"
+                          dir="ltr"
+                          className="h-9 w-20 rounded-lg border border-primary/15 bg-background px-2 text-sm"
+                        />
+                      </label>
+                    ))}
+                  </div>
                 </div>
               ))}
             </div>
