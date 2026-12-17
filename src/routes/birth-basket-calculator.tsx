@@ -206,7 +206,9 @@ function BirthBasketCalculator() {
   const idx = Math.min(step, steps.length - 1);
   const cur = steps[idx];
   const go = (n: number) => setStep(Math.max(0, Math.min(steps.length - 1, n)));
-  const progressPct = Math.round(((idx + 1) / steps.length) * 100);
+  // before a real kupa is chosen the list is only [kupa, result]; the bar and the "question N of M" count already show the whole flow
+  const totalQuestions = realKupa ? steps.length - 1 : hasServices ? 5 : 4;
+  const progressPct = cur === "result" ? 100 : Math.round(((idx + 1) / (totalQuestions + 1)) * 100);
   const pregnancyOptions = Array.from({ length: config.maxPregnancies + 1 }, (_, i) => i);
   const pregnancyLabel = (i: number) => (i === 0 ? "אף אחד" : i === config.maxPregnancies ? `${i} ומעלה` : String(i));
 
@@ -262,7 +264,7 @@ function BirthBasketCalculator() {
               {/* the forest band with the progress, like the lifestyle page's dark sections */}
               <div className="bg-[var(--h-forest)] px-6 pb-4 pt-5 text-[var(--h-cream)]">
                 <div className="flex items-center justify-between text-sm">
-                  <span>{cur === "result" ? "התוצאה" : `שאלה ${idx + 1} מתוך ${steps.length - 1}`}</span>
+                  <span>{cur === "result" ? "התוצאה" : `שאלה ${idx + 1} מתוך ${totalQuestions}`}</span>
                   <span className="tabular-nums opacity-80" dir="ltr">
                     {progressPct}%
                   </span>
